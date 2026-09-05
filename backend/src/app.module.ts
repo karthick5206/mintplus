@@ -9,6 +9,8 @@ import { AddressModule } from './addresses/address.module.js';
 import { CouponsModule } from './coupons/coupons.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { AccountModule } from './account/account.module.js';
+import { WishlistModule } from './wishlist/wishlist.module.js';
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { SettingsModule } from './settings/settings.module.js';
     CouponsModule,
     OrdersModule,
     SettingsModule,
+    AccountModule,
+    WishlistModule,
   ],
   controllers: [AppController],
   providers: [AppService],
