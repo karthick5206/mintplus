@@ -2,8 +2,10 @@ package com.mintplus.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -11,12 +13,15 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mintplus.ui.theme.MintSpacing
 import kotlinx.coroutines.delay
@@ -53,15 +58,35 @@ fun HomeBannerCarousel(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxWidth()) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
             val banner = HOME_BANNERS[page]
-            NetworkImage(
-                url = banner.imageUrl,
-                contentDescription = banner.title,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(2.25f)
                     .padding(horizontal = MintSpacing.md)
-                    .clip(RoundedCornerShape(16.dp)),
-            )
+                    .clip(MaterialTheme.shapes.large),
+            ) {
+                NetworkImage(
+                    url = banner.imageUrl,
+                    contentDescription = banner.title,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.6f)),
+                            ),
+                        ),
+                )
+                Column(modifier = Modifier.align(Alignment.BottomStart).padding(MintSpacing.md)) {
+                    Text(
+                        text = banner.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                    )
+                }
+            }
         }
 
         Row(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = MintSpacing.sm)) {

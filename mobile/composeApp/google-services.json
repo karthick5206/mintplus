@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "669088441295",
+    "project_id": "mintplus-30c54",
+    "storage_bucket": "mintplus-30c54.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:669088441295:android:ca2273a94cbc5f22aae8ba",
+        "android_client_info": {
+          "package_name": "com.mintplus"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "669088441295-rmebpmr8l96sqdhtmoqjc8hctosv3q7o.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBXNse_FjlPrsA6BIkdHpeHTVMycOqWWso"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "669088441295-rmebpmr8l96sqdhtmoqjc8hctosv3q7o.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

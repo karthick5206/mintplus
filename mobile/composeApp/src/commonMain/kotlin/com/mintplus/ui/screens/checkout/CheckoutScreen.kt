@@ -5,17 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -25,10 +25,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.mintplus.shared.network.dto.AddressDto
 import com.mintplus.shared.viewmodel.CheckoutViewModel
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.PrimaryButton
+import com.mintplus.ui.components.SectionHeader
+import com.mintplus.ui.components.SelectableOptionCard
 import com.mintplus.ui.theme.MintSpacing
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -59,32 +62,30 @@ fun CheckoutScreen(
             modifier = Modifier.padding(padding).fillMaxWidth().padding(MintSpacing.md),
             verticalArrangement = Arrangement.spacedBy(MintSpacing.md),
         ) {
-            Text("Delivery address", style = MaterialTheme.typography.titleMedium)
+            SectionHeader(title = "Delivery address")
             if (uiState.addresses.isEmpty()) {
                 Text("No saved addresses yet.", style = MaterialTheme.typography.bodyMedium)
             } else {
-                uiState.addresses.forEach { address ->
-                    AddressOption(
-                        address = address,
-                        selected = uiState.selectedAddressId == address.id,
-                        onSelect = { viewModel.selectAddress(address.id) },
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(MintSpacing.sm)) {
+                    uiState.addresses.forEach { address ->
+                        AddressOption(
+                            address = address,
+                            selected = uiState.selectedAddressId == address.id,
+                            onSelect = { viewModel.selectAddress(address.id) },
+                        )
+                    }
                 }
             }
 
-            Text("Payment method", style = MaterialTheme.typography.titleMedium)
-            PaymentOption(
-                label = "Cash on delivery",
-                selected = true,
-                onSelect = {},
-            )
+            SectionHeader(title = "Payment method")
+            PaymentOption(label = "Cash on delivery", selected = true, onSelect = {})
             Text(
                 "Online payment coming soon",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Text("Coupon", style = MaterialTheme.typography.titleMedium)
+            SectionHeader(title = "Coupon")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = uiState.couponCode,
@@ -116,12 +117,8 @@ fun CheckoutScreen(
 
 @Composable
 private fun AddressOption(address: AddressDto, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = onSelect)
-        Column(modifier = Modifier.padding(start = MintSpacing.xs)) {
+    SelectableOptionCard(selected = selected, onSelect = onSelect) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(address.addressLine, style = MaterialTheme.typography.bodyMedium)
             Text(
                 listOfNotNull(address.city, address.state, address.pincode).joinToString(", "),
@@ -134,18 +131,23 @@ private fun AddressOption(address: AddressDto, selected: Boolean, onSelect: () -
 
 @Composable
 private fun PaymentOption(label: String, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = onSelect)
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = MintSpacing.xs))
+    SelectableOptionCard(selected = selected, onSelect = onSelect) {
+        Icon(
+            Icons.Filled.LocalShipping,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(end = MintSpacing.sm),
+        )
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun OrderSummaryCard(uiState: com.mintplus.shared.viewmodel.CheckoutUiState) {
-    Card {
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
         Column(modifier = Modifier.padding(MintSpacing.md), verticalArrangement = Arrangement.spacedBy(MintSpacing.xs)) {
             SummaryRow("Subtotal", uiState.cart.subtotal)
             SummaryRow("GST", uiState.cart.gstTotal)
