@@ -38,6 +38,23 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum AdminRole {
+  ADMIN
+  STAFF
+}
+
+model AdminUser {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         AdminRole @default(STAFF)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("admin_users")
+}
+
 model Customer {
   id               String    @id @default(uuid())
   email            String    @unique

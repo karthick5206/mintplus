@@ -11,6 +11,12 @@ import { OrdersModule } from './orders/orders.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { AccountModule } from './account/account.module.js';
 import { WishlistModule } from './wishlist/wishlist.module.js';
+import { AdminAuthModule } from './admin/auth/admin-auth.module.js';
+import { AdminOrdersModule } from './admin/orders/admin-orders.module.js';
+import { AdminProductsModule } from './admin/products/admin-products.module.js';
+import { AdminCategoriesModule } from './admin/categories/admin-categories.module.js';
+import { AdminCustomersModule } from './admin/customers/admin-customers.module.js';
+import { AdminCouponsModule } from './admin/coupons/admin-coupons.module.js';
 
 @Module({
   imports: [
@@ -24,6 +30,12 @@ import { WishlistModule } from './wishlist/wishlist.module.js';
     SettingsModule,
     AccountModule,
     WishlistModule,
+    AdminAuthModule,
+    AdminOrdersModule,
+    AdminProductsModule,
+    AdminCategoriesModule,
+    AdminCustomersModule,
+    AdminCouponsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

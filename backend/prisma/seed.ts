@@ -1,8 +1,22 @@
 import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
+const DEV_ADMIN_EMAIL = 'admin@vaidhika.in';
+const DEV_ADMIN_PASSWORD = 'ChangeMe123!';
+
 async function main() {
+  await prisma.adminUser.upsert({
+    where: { email: DEV_ADMIN_EMAIL },
+    update: {},
+    create: {
+      email: DEV_ADMIN_EMAIL,
+      passwordHash: await bcrypt.hash(DEV_ADMIN_PASSWORD, 10),
+      name: 'MintPlus Admin',
+      role: 'ADMIN',
+    },
+  });
   const vendor = await prisma.vendor.upsert({
     where: { id: '00000000-0000-0000-0000-000000000001' },
     update: {},
