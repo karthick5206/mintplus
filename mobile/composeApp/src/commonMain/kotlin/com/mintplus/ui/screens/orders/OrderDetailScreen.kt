@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -22,11 +24,17 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.mintplus.shared.network.dto.OrderItemDto
 import com.mintplus.shared.viewmodel.OrderDetailViewModel
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.FullScreenLoading
+import com.mintplus.ui.components.NetworkImage
+import com.mintplus.ui.components.StatusBadge
 import com.mintplus.ui.theme.MintSpacing
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -42,7 +50,7 @@ fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
             TopAppBar(
                 title = { Text("Order #${orderId.take(8)}") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
             )
         },
@@ -57,19 +65,28 @@ fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
                     modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(MintSpacing.md),
                     verticalArrangement = Arrangement.spacedBy(MintSpacing.md),
                 ) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(order.orderStatus, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                        Text(order.paymentMode, style = MaterialTheme.typography.bodyMedium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StatusBadge(order.orderStatus)
+                        Text(order.paymentMode, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
-                    order.items.forEach { item -> OrderItemRow(item) }
+                    Column(verticalArrangement = Arrangement.spacedBy(MintSpacing.sm)) {
+                        order.items.forEach { item -> OrderItemRow(item) }
+                    }
 
-                    HorizontalDivider()
-
-                    SummaryLine("GST", order.gstTotal)
-                    SummaryLine("Delivery", order.deliveryTotal)
-                    if (order.couponAmount > 0) SummaryLine("Coupon discount", -order.couponAmount)
-                    SummaryLine("Total", order.orderAmount, emphasize = true)
+                    Card(shape = MaterialTheme.shapes.medium, elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+                        Column(modifier = Modifier.padding(MintSpacing.md), verticalArrangement = Arrangement.spacedBy(MintSpacing.xs)) {
+                            SummaryLine("GST", order.gstTotal)
+                            SummaryLine("Delivery", order.deliveryTotal)
+                            if (order.couponAmount > 0) SummaryLine("Coupon discount", -order.couponAmount)
+                            HorizontalDivider(modifier = Modifier.padding(vertical = MintSpacing.xs))
+                            SummaryLine("Total", order.orderAmount, emphasize = true)
+                        }
+                    }
                 }
             }
         }
@@ -78,10 +95,22 @@ fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
 
 @Composable
 private fun OrderItemRow(item: OrderItemDto) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(MintSpacing.md).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("${item.productName} x ${item.quantity}", style = MaterialTheme.typography.bodyMedium)
-            Text("₹${item.price * item.quantity}", style = MaterialTheme.typography.bodyMedium)
+    Card(shape = MaterialTheme.shapes.medium, elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+        Row(modifier = Modifier.padding(MintSpacing.sm).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            NetworkImage(
+                url = item.productLogo,
+                contentDescription = item.productName,
+                modifier = Modifier.size(52.dp).clip(MaterialTheme.shapes.small),
+            )
+            Column(modifier = Modifier.weight(1f).padding(horizontal = MintSpacing.sm)) {
+                Text(item.productName, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                Text("Qty ${item.quantity}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(
+                "₹${item.price * item.quantity}",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -89,7 +118,7 @@ private fun OrderItemRow(item: OrderItemDto) {
 @Composable
 private fun SummaryLine(label: String, amount: Double, emphasize: Boolean = false) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        val style = if (emphasize) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
+        val style = if (emphasize) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold) else MaterialTheme.typography.bodyMedium
         Text(label, style = style)
         Text("₹$amount", style = style)
     }

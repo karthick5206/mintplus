@@ -1,13 +1,17 @@
 package com.mintplus.ui.screens.account
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocationCity
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -22,6 +26,7 @@ import androidx.compose.ui.Modifier
 import com.mintplus.shared.network.dto.UpsertAddressRequest
 import com.mintplus.shared.viewmodel.AddEditAddressViewModel
 import com.mintplus.ui.components.ErrorMessage
+import com.mintplus.ui.components.MintTextField
 import com.mintplus.ui.components.PrimaryButton
 import com.mintplus.ui.components.ScreenScaffoldColumn
 import org.koin.compose.viewmodel.koinViewModel
@@ -51,18 +56,18 @@ fun AddEditAddressScreen(
             TopAppBar(
                 title = { Text(if (addressId == null) "Add address" else "Edit address") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
             )
         },
     ) { padding ->
         ScreenScaffoldColumn(modifier = Modifier.padding(padding)) {
-            OutlinedTextField(value = houseNo, onValueChange = { houseNo = it }, label = { Text("House / flat no.") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = addressLine, onValueChange = { addressLine = it }, label = { Text("Address") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = landmark, onValueChange = { landmark = it }, label = { Text("Landmark") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text("City") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = state, onValueChange = { state = it }, label = { Text("State") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = pincode, onValueChange = { pincode = it }, label = { Text("Pincode") }, modifier = Modifier.fillMaxWidth())
+            MintTextField(value = houseNo, onValueChange = { houseNo = it }, label = "House / flat no.", leadingIcon = Icons.Filled.Home)
+            MintTextField(value = addressLine, onValueChange = { addressLine = it }, label = "Address", leadingIcon = Icons.Filled.LocationOn)
+            MintTextField(value = landmark, onValueChange = { landmark = it }, label = "Landmark", leadingIcon = Icons.Filled.MyLocation)
+            MintTextField(value = city, onValueChange = { city = it }, label = "City", leadingIcon = Icons.Filled.LocationCity)
+            MintTextField(value = state, onValueChange = { state = it }, label = "State", leadingIcon = Icons.Filled.Map)
+            MintTextField(value = pincode, onValueChange = { pincode = it }, label = "Pincode", leadingIcon = Icons.Filled.Pin)
 
             uiState.errorMessage?.let { ErrorMessage(it) }
 

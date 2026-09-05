@@ -1,20 +1,18 @@
 package com.mintplus.ui.screens.auth
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import com.mintplus.shared.viewmodel.AuthViewModel
+import com.mintplus.ui.components.AuthHeader
 import com.mintplus.ui.components.ErrorMessage
+import com.mintplus.ui.components.MintTextField
 import com.mintplus.ui.components.PrimaryButton
 import com.mintplus.ui.components.ScreenScaffoldColumn
 import org.koin.compose.viewmodel.koinViewModel
@@ -28,15 +26,14 @@ fun ForgotPasswordScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     ScreenScaffoldColumn {
-        Text("Forgot your password?", style = MaterialTheme.typography.headlineMedium)
-        Text("We'll send an OTP to your registered email.", style = MaterialTheme.typography.bodyMedium)
+        AuthHeader(title = "Forgot your password?", subtitle = "We'll send an OTP to your registered email")
 
-        OutlinedTextField(
+        MintTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            modifier = Modifier.fillMaxWidth(),
+            label = "Email",
+            leadingIcon = Icons.Filled.Email,
+            keyboardType = KeyboardType.Email,
         )
 
         uiState.errorMessage?.let { ErrorMessage(it) }

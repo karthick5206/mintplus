@@ -162,6 +162,7 @@ fun App() {
 
                         is Screen.OrderConfirmation -> OrderConfirmationScreen(
                             orderId = screen.orderId,
+                            onViewOrder = { orderId -> navigator.replaceAll(Screen.OrderDetail(orderId)) },
                             onContinueShopping = { navigator.switchTab(Screen.Home) },
                         )
 

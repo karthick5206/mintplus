@@ -1,9 +1,9 @@
 package com.mintplus.ui.screens.auth
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,10 +12,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import com.mintplus.shared.viewmodel.AuthViewModel
+import com.mintplus.ui.components.AuthHeader
 import com.mintplus.ui.components.ErrorMessage
+import com.mintplus.ui.components.MintTextField
 import com.mintplus.ui.components.PrimaryButton
 import com.mintplus.ui.components.ScreenScaffoldColumn
 import org.koin.compose.viewmodel.koinViewModel
@@ -32,26 +33,21 @@ fun SignupScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     ScreenScaffoldColumn {
-        Text("Create your account", style = MaterialTheme.typography.headlineMedium)
+        AuthHeader(title = "Create your account", subtitle = "Join MintPlus for fresh groceries delivered fast")
 
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = { Text("Full name") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
+        MintTextField(value = name, onValueChange = { name = it }, label = "Full name", leadingIcon = Icons.Filled.Person)
+        MintTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            modifier = Modifier.fillMaxWidth(),
+            label = "Email",
+            leadingIcon = Icons.Filled.Email,
+            keyboardType = KeyboardType.Email,
         )
-        OutlinedTextField(
+        MintTextField(
             value = referralCode,
             onValueChange = { referralCode = it },
-            label = { Text("Referral code (optional)") },
-            modifier = Modifier.fillMaxWidth(),
+            label = "Referral code (optional)",
+            leadingIcon = Icons.Filled.CardGiftcard,
         )
 
         uiState.errorMessage?.let { ErrorMessage(it) }

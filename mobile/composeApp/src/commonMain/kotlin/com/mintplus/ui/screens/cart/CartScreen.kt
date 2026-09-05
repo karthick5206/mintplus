@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mintplus.shared.domain.CartLineItem
 import com.mintplus.shared.viewmodel.CartViewModel
+import com.mintplus.ui.components.EmptyState
 import com.mintplus.ui.components.NetworkImage
 import com.mintplus.ui.components.PrimaryButton
 import com.mintplus.ui.theme.MintSpacing
@@ -83,21 +84,11 @@ fun CartScreen(
         },
     ) { padding ->
         if (cart.items.isEmpty()) {
-            Box(modifier = Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Filled.RemoveShoppingCart,
-                        contentDescription = null,
-                        modifier = Modifier.size(56.dp),
-                        tint = MaterialTheme.colorScheme.outline,
-                    )
-                    Text(
-                        "Your cart is empty",
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(top = MintSpacing.md),
-                    )
-                }
-            }
+            EmptyState(
+                icon = Icons.Filled.RemoveShoppingCart,
+                message = "Your cart is empty",
+                modifier = Modifier.padding(padding),
+            )
         } else {
             LazyColumn(
                 modifier = Modifier.padding(padding).fillMaxSize(),
