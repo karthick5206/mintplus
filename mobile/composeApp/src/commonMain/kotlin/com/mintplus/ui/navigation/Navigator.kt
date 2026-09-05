@@ -24,6 +24,11 @@ class Navigator(startScreen: Screen) {
         backStack.clear()
         backStack.add(screen)
     }
+
+    /** Switches to a bottom-nav tab root, collapsing any deep stack built up under the old tab. */
+    fun switchTab(screen: Screen) {
+        replaceAll(screen)
+    }
 }
 
 @Composable

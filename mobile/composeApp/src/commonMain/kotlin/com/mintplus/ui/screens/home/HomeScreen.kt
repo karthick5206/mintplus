@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,6 +51,7 @@ fun HomeScreen(
     onCartClick: () -> Unit,
     onCategoryClick: (CategoryDto) -> Unit,
     onProductClick: (String) -> Unit,
+    onSeeAllCategories: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -73,6 +76,7 @@ fun HomeScreen(
                 topSelling = uiState.topSelling,
                 onCategoryClick = onCategoryClick,
                 onProductClick = onProductClick,
+                onSeeAllCategories = onSeeAllCategories,
                 modifier = Modifier.padding(padding),
             )
         }
@@ -85,6 +89,7 @@ private fun HomeContent(
     topSelling: List<com.mintplus.shared.network.dto.ProductDto>,
     onCategoryClick: (CategoryDto) -> Unit,
     onProductClick: (String) -> Unit,
+    onSeeAllCategories: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
@@ -96,7 +101,10 @@ private fun HomeContent(
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
             Column {
-                Text("Categories", style = MaterialTheme.typography.titleLarge)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Categories", style = MaterialTheme.typography.titleLarge)
+                    TextButton(onClick = onSeeAllCategories) { Text("See all") }
+                }
                 CategoryRail(categories, onCategoryClick)
                 Text(
                     "Top selling",

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class AuthStep { ENTER_DETAILS, ENTER_OTP, VERIFIED }
+enum class AuthStep { ENTER_DETAILS, ENTER_OTP, VERIFIED, ENTER_NEW_PASSWORD }
 
 data class AuthUiState(
     val step: AuthStep = AuthStep.ENTER_DETAILS,
@@ -62,6 +62,31 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 .onSuccess {
                     _uiState.update { it.copy(isLoading = false, step = AuthStep.VERIFIED) }
                     onVerified()
+                }
+                .onFailure { error -> _uiState.update { it.copy(isLoading = false, errorMessage = error.friendlyMessage()) } }
+        }
+    }
+
+    fun startForgotPassword(mobile: String) {
+        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        viewModelScope.launch {
+            runCatching { authRepository.requestOtp(mobile, "RESET_PASSWORD") }
+                .onSuccess { response ->
+                    _uiState.update {
+                        it.copy(isLoading = false, step = AuthStep.ENTER_OTP, mobile = mobile, devOtpHint = response.devOtp)
+                    }
+                }
+                .onFailure { error -> _uiState.update { it.copy(isLoading = false, errorMessage = error.friendlyMessage()) } }
+        }
+    }
+
+    fun resetPassword(code: String, newPassword: String, onDone: () -> Unit) {
+        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        viewModelScope.launch {
+            runCatching { authRepository.resetPassword(_uiState.value.mobile, code, newPassword) }
+                .onSuccess {
+                    _uiState.update { it.copy(isLoading = false, step = AuthStep.VERIFIED) }
+                    onDone()
                 }
                 .onFailure { error -> _uiState.update { it.copy(isLoading = false, errorMessage = error.friendlyMessage()) } }
         }

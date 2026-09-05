@@ -16,6 +16,7 @@ import type { SignupDto } from './dto/signup.dto.js';
 import type { RequestOtpDto } from './dto/request-otp.dto.js';
 import type { VerifyOtpDto } from './dto/verify-otp.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
+import type { ResetPasswordDto } from './dto/reset-password.dto.js';
 import type { JwtAccessPayload } from './jwt-payload.interface.js';
 
 const OTP_TTL_MINUTES = 5;
@@ -105,26 +106,32 @@ export class AuthService {
     return { mobile: dto.mobile, devOtp };
   }
 
-  async verifyOtp(dto: VerifyOtpDto) {
+  private async consumeOtp(mobile: string, code: string, purpose: OtpPurpose) {
     const otp = await this.prisma.otpCode.findFirst({
-      where: { mobile: dto.mobile, purpose: dto.purpose, consumedAt: null },
+      where: { mobile, purpose, consumedAt: null },
       orderBy: { createdAt: 'desc' },
     });
 
     if (!otp || otp.expiresAt < new Date()) {
       throw new UnauthorizedException('OTP has expired or was not requested');
     }
-    const matches = await bcrypt.compare(dto.code, otp.codeHash);
+    const matches = await bcrypt.compare(code, otp.codeHash);
     if (!matches) {
       throw new UnauthorizedException('Incorrect OTP');
     }
 
     await this.prisma.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
 
-    let customer = await this.prisma.customer.findUnique({ where: { mobile: dto.mobile } });
+    const customer = await this.prisma.customer.findUnique({ where: { mobile } });
     if (!customer) {
       throw new BadRequestException('No account found for this mobile number');
     }
+    return customer;
+  }
+
+  async verifyOtp(dto: VerifyOtpDto) {
+    let customer = await this.consumeOtp(dto.mobile, dto.code, dto.purpose);
+
     if (dto.purpose === OtpPurpose.SIGNUP && !customer.isOtpVerified) {
       customer = await this.prisma.customer.update({
         where: { id: customer.id },
@@ -133,6 +140,13 @@ export class AuthService {
     }
 
     return this.issueTokens(customer);
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const customer = await this.consumeOtp(dto.mobile, dto.code, OtpPurpose.RESET_PASSWORD);
+    const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+    const updated = await this.prisma.customer.update({ where: { id: customer.id }, data: { passwordHash } });
+    return this.issueTokens(updated);
   }
 
   async login(dto: LoginDto) {

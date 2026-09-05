@@ -5,6 +5,7 @@ import com.mintplus.shared.network.dto.AuthTokensResponse
 import com.mintplus.shared.network.dto.LoginRequest
 import com.mintplus.shared.network.dto.RequestOtpRequest
 import com.mintplus.shared.network.dto.RequestOtpResponse
+import com.mintplus.shared.network.dto.ResetPasswordRequest
 import com.mintplus.shared.network.dto.SignupRequest
 import com.mintplus.shared.network.dto.SignupResponse
 import com.mintplus.shared.network.dto.VerifyOtpRequest
@@ -41,5 +42,11 @@ class AuthRepository(
     suspend fun logout() {
         runCatching { authApi.logout() }
         sessionStore.clear()
+    }
+
+    suspend fun resetPassword(mobile: String, code: String, newPassword: String): AuthTokensResponse {
+        val response = authApi.resetPassword(ResetPasswordRequest(mobile, code, newPassword))
+        sessionStore.saveTokens(response.accessToken, response.refreshToken, response.customer.id)
+        return response
     }
 }

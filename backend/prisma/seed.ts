@@ -131,6 +131,21 @@ async function main() {
     update: {},
     create: { menuName: 'Shipping Addresses', menuCode: 'ADDRESSES', sortOrder: 3 },
   });
+  await prisma.accountMenu.upsert({
+    where: { menuCode: 'PROFILE' },
+    update: {},
+    create: { menuName: 'Manage Profile', menuCode: 'PROFILE', sortOrder: 4 },
+  });
+  await prisma.accountMenu.upsert({
+    where: { menuCode: 'REFER_FRIEND' },
+    update: {},
+    create: { menuName: 'Refer a Friend', menuCode: 'REFER_FRIEND', sortOrder: 5 },
+  });
+  await prisma.accountMenu.upsert({
+    where: { menuCode: 'HELP_SUPPORT' },
+    update: {},
+    create: { menuName: 'Help & Support', menuCode: 'HELP_SUPPORT', sortOrder: 6 },
+  });
 
   console.log('Seed complete.');
 }

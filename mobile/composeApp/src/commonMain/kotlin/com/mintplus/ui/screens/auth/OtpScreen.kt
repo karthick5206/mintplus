@@ -24,6 +24,7 @@ fun OtpScreen(
     mobile: String,
     purpose: String,
     onVerified: () -> Unit,
+    onResetPasswordCodeEntered: (code: String) -> Unit = {},
     viewModel: AuthViewModel = koinViewModel(),
 ) {
     var code by remember { mutableStateOf("") }
@@ -55,7 +56,13 @@ fun OtpScreen(
             text = "Verify",
             isLoading = uiState.isLoading,
             enabled = code.length == 6,
-            onClick = { viewModel.verifyOtp(code, purpose, onVerified) },
+            onClick = {
+                if (purpose == "RESET_PASSWORD") {
+                    onResetPasswordCodeEntered(code)
+                } else {
+                    viewModel.verifyOtp(code, purpose, onVerified)
+                }
+            },
         )
     }
 }

@@ -1,0 +1,96 @@
+package com.mintplus.ui.screens.orders
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import com.mintplus.shared.network.dto.OrderItemDto
+import com.mintplus.shared.viewmodel.OrderDetailViewModel
+import com.mintplus.ui.components.ErrorMessage
+import com.mintplus.ui.components.FullScreenLoading
+import com.mintplus.ui.theme.MintSpacing
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
+    val viewModel: OrderDetailViewModel = koinViewModel(parameters = { parametersOf(orderId) })
+    val uiState by viewModel.uiState.collectAsState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Order #${orderId.take(8)}") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
+                },
+            )
+        },
+    ) { padding ->
+        when {
+            uiState.isLoading && uiState.order == null -> FullScreenLoading(Modifier.padding(padding))
+            uiState.errorMessage != null && uiState.order == null ->
+                ErrorMessage(uiState.errorMessage!!, Modifier.padding(padding))
+            uiState.order != null -> {
+                val order = uiState.order!!
+                Column(
+                    modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(MintSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(MintSpacing.md),
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(order.orderStatus, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(order.paymentMode, style = MaterialTheme.typography.bodyMedium)
+                    }
+
+                    order.items.forEach { item -> OrderItemRow(item) }
+
+                    HorizontalDivider()
+
+                    SummaryLine("GST", order.gstTotal)
+                    SummaryLine("Delivery", order.deliveryTotal)
+                    if (order.couponAmount > 0) SummaryLine("Coupon discount", -order.couponAmount)
+                    SummaryLine("Total", order.orderAmount, emphasize = true)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OrderItemRow(item: OrderItemDto) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(MintSpacing.md).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("${item.productName} x ${item.quantity}", style = MaterialTheme.typography.bodyMedium)
+            Text("₹${item.price * item.quantity}", style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun SummaryLine(label: String, amount: Double, emphasize: Boolean = false) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        val style = if (emphasize) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
+        Text(label, style = style)
+        Text("₹$amount", style = style)
+    }
+}

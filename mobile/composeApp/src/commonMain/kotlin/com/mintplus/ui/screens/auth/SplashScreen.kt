@@ -13,16 +13,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mintplus.shared.data.SessionStore
-import kotlinx.coroutines.delay
+import com.mintplus.shared.network.SettingsApi
 import org.koin.compose.koinInject
 
+/** Keep in sync with composeApp's android { defaultConfig { versionName } }. */
+private const val APP_VERSION = "9.0"
+
 @Composable
-fun SplashScreen(onNavigateHome: () -> Unit, onNavigateSignin: () -> Unit) {
+fun SplashScreen(onNavigateHome: () -> Unit, onNavigateSignin: () -> Unit, onForceUpdate: (String) -> Unit) {
     val sessionStore = koinInject<SessionStore>()
+    val settingsApi = koinInject<SettingsApi>()
 
     LaunchedEffect(Unit) {
-        delay(400)
-        if (sessionStore.isLoggedIn) onNavigateHome() else onNavigateSignin()
+        // If the backend isn't reachable yet, proceed past splash rather than block forever.
+        val forceUpdate = runCatching { settingsApi.getAppVersion(platform = "android", version = APP_VERSION) }.getOrNull()
+
+        if (forceUpdate?.forceUpdate == true) {
+            onForceUpdate(forceUpdate.minVersion)
+        } else if (sessionStore.isLoggedIn) {
+            onNavigateHome()
+        } else {
+            onNavigateSignin()
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

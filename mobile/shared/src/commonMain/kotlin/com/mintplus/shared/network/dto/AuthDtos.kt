@@ -31,6 +31,9 @@ data class LoginRequest(val mobile: String, val password: String)
 data class RefreshRequest(val refreshToken: String)
 
 @Serializable
+data class ResetPasswordRequest(val mobile: String, val code: String, val newPassword: String)
+
+@Serializable
 data class AuthTokensResponse(
     val accessToken: String,
     val refreshToken: String,

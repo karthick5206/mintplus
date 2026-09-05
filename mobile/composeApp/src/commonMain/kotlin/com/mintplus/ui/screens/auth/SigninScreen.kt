@@ -24,6 +24,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SigninScreen(
     onOtpRequested: (mobile: String) -> Unit,
     onNavigateSignup: () -> Unit,
+    onForgotPassword: () -> Unit,
     viewModel: AuthViewModel = koinViewModel(),
 ) {
     var mobile by remember { mutableStateOf("") }
@@ -55,6 +56,9 @@ fun SigninScreen(
 
         TextButton(onClick = onNavigateSignup) {
             Text("New here? Create an account")
+        }
+        TextButton(onClick = onForgotPassword) {
+            Text("Forgot password?")
         }
     }
 }

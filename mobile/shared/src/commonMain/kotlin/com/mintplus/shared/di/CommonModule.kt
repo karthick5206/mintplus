@@ -5,12 +5,14 @@ import com.mintplus.shared.cache.MintDatabase
 import com.mintplus.shared.data.AuthRepository
 import com.mintplus.shared.data.CartRepository
 import com.mintplus.shared.data.SessionStore
+import com.mintplus.shared.network.AccountApi
 import com.mintplus.shared.network.AddressApi
 import com.mintplus.shared.network.AuthApi
 import com.mintplus.shared.network.CatalogApi
 import com.mintplus.shared.network.CouponsApi
 import com.mintplus.shared.network.OrdersApi
 import com.mintplus.shared.network.SettingsApi
+import com.mintplus.shared.network.WishlistApi
 import com.mintplus.shared.network.createMintHttpClient
 import com.mintplus.shared.payment.PaymentLauncher
 import org.koin.dsl.module
@@ -28,6 +30,8 @@ val commonModule = module {
     single { CouponsApi(get()) }
     single { OrdersApi(get()) }
     single { SettingsApi(get()) }
+    single { AccountApi(get()) }
+    single { WishlistApi(get()) }
 
     single { MintDatabase(get<DatabaseDriverFactory>().createDriver()) }
     single { CartRepository(get()) }

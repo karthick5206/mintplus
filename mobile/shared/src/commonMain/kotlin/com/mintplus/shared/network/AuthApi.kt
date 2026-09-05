@@ -4,6 +4,7 @@ import com.mintplus.shared.network.dto.AuthTokensResponse
 import com.mintplus.shared.network.dto.LoginRequest
 import com.mintplus.shared.network.dto.RequestOtpRequest
 import com.mintplus.shared.network.dto.RequestOtpResponse
+import com.mintplus.shared.network.dto.ResetPasswordRequest
 import com.mintplus.shared.network.dto.SignupRequest
 import com.mintplus.shared.network.dto.SignupResponse
 import com.mintplus.shared.network.dto.VerifyOtpRequest
@@ -27,4 +28,7 @@ class AuthApi(private val client: HttpClient) {
     suspend fun logout() {
         client.post("auth/logout")
     }
+
+    suspend fun resetPassword(request: ResetPasswordRequest): AuthTokensResponse =
+        client.post("auth/reset-password") { setBody(request) }.bodyOrThrow()
 }
