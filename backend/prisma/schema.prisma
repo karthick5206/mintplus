@@ -236,6 +236,9 @@ model Order {
   orderStatus     OrderStatus   @default(PLACED) @map("order_status")
   cashfreeOrderId String?       @map("cashfree_order_id")
   invoiceUrl      String?       @map("invoice_url")
+  cancelReason    String?       @map("cancel_reason")
+  cancelledAt     DateTime?     @map("cancelled_at")
+  adminNote       String?       @map("admin_note")
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 

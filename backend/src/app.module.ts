@@ -17,6 +17,7 @@ import { AdminProductsModule } from './admin/products/admin-products.module.js';
 import { AdminCategoriesModule } from './admin/categories/admin-categories.module.js';
 import { AdminCustomersModule } from './admin/customers/admin-customers.module.js';
 import { AdminCouponsModule } from './admin/coupons/admin-coupons.module.js';
+import { AdminUploadsModule } from './admin/uploads/admin-uploads.module.js';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { AdminCouponsModule } from './admin/coupons/admin-coupons.module.js';
     AdminCategoriesModule,
     AdminCustomersModule,
     AdminCouponsModule,
+    AdminUploadsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

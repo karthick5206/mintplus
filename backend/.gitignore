@@ -3,6 +3,10 @@
 /node_modules
 *.tsbuildinfo
 
+# uploaded media (dev-local disk storage; swap for object storage in prod)
+/uploads/products/*
+!/uploads/products/.gitkeep
+
 # env
 .env
 .env.*

@@ -34,7 +34,10 @@ export function toOrderResponse(order: Order & { items?: OrderItem[] }) {
     paymentStatus: order.paymentStatus,
     orderStatus: order.orderStatus,
     invoiceUrl: order.invoiceUrl,
+    cancelReason: order.cancelReason,
+    cancelledAt: order.cancelledAt,
     createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
     items: order.items?.map(toOrderItemResponse) ?? [],
   };
 }
