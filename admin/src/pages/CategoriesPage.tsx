@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api } from '../api/client';
+import { api, resolveImageUrl } from '../api/client';
 import type { Category } from '../api/types';
+import ImageUploadField from '../components/ImageUploadField';
 import Modal from '../components/Modal';
 
 const EMPTY_FORM = { name: '', imageUrl: '' };
@@ -82,6 +83,17 @@ export default function CategoriesPage() {
         ) : (
           categories.map((category) => (
             <div key={category.id} className="rounded-xl border border-slate-200 bg-white p-4">
+              {resolveImageUrl(category.imageUrl) ? (
+                <img
+                  src={resolveImageUrl(category.imageUrl)!}
+                  alt={category.name}
+                  className="mb-3 h-20 w-full rounded-lg object-cover"
+                />
+              ) : (
+                <div className="mb-3 flex h-20 w-full items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-[10px] text-slate-400">
+                  No image
+                </div>
+              )}
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="font-medium text-slate-800">{category.name}</h3>
                 {!category.isActive && <span className="text-xs text-red-500">inactive</span>}
@@ -112,14 +124,11 @@ export default function CategoriesPage() {
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Image URL</label>
-              <input
-                value={form.imageUrl}
-                onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
+            <ImageUploadField
+              label="Category image"
+              value={form.imageUrl}
+              onChange={(url) => setForm({ ...form, imageUrl: url })}
+            />
             <button
               type="submit"
               className="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"

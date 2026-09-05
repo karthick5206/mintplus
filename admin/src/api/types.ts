@@ -46,10 +46,25 @@ export interface AdminOrder {
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
   invoiceUrl: string | null;
+  cancelReason: string | null;
+  cancelledAt: string | null;
+  adminNote: string | null;
   createdAt: string;
+  updatedAt: string;
   items: OrderItem[];
   customer: { id: string; name: string | null; email: string };
-  address: Record<string, unknown>;
+  address: OrderAddress;
+}
+
+export interface OrderAddress {
+  id: string;
+  houseNo?: string | null;
+  addressLine: string;
+  city: string | null;
+  district?: string | null;
+  state: string | null;
+  pincode: string | null;
+  landmark?: string | null;
 }
 
 export interface Product {

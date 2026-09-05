@@ -54,3 +54,28 @@ export const api = {
     request<T>(path, { method: 'PATCH', body: body ? JSON.stringify(body) : undefined }),
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 };
+
+export async function uploadImage(file: File): Promise<{ url: string }> {
+  const token = getToken();
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await fetch(`${API_BASE_URL}/admin/uploads/image`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body: formData,
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({ message: response.statusText }));
+    throw new ApiError(body.message ?? 'Upload failed', response.status);
+  }
+  return response.json();
+}
+
+/** Base URL for asset paths returned by the API (e.g. "/uploads/products/x.png"). */
+export const ASSET_BASE_URL = API_BASE_URL.replace(/\/api\/?$/, '');
+
+/** Resolves a stored image reference (absolute URL or an /uploads/... path) to a displayable URL. */
+export function resolveImageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  return /^https?:\/\//.test(url) ? url : `${ASSET_BASE_URL}${url}`;
+}

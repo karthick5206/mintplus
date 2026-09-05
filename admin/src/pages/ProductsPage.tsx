@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api } from '../api/client';
+import { api, resolveImageUrl } from '../api/client';
 import type { Category, Paginated, Product } from '../api/types';
+import ImageUploadField from '../components/ImageUploadField';
 import Modal from '../components/Modal';
 
 const EMPTY_FORM = {
@@ -131,6 +132,7 @@ export default function ProductsPage() {
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
             <tr>
+              <th className="px-4 py-3">Image</th>
               <th className="px-4 py-3">Name</th>
               <th className="px-4 py-3">Category</th>
               <th className="px-4 py-3">Price</th>
@@ -143,13 +145,24 @@ export default function ProductsPage() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
                   Loading…
                 </td>
               </tr>
             ) : (
               products.map((product) => (
                 <tr key={product.id} className="border-b border-slate-100 last:border-0">
+                  <td className="px-4 py-3">
+                    {resolveImageUrl(product.logoUrl) ? (
+                      <img
+                        src={resolveImageUrl(product.logoUrl)!}
+                        alt={product.name}
+                        className="h-10 w-10 rounded-lg border border-slate-200 object-cover"
+                      />
+                    ) : (
+                      <div className="h-10 w-10 rounded-lg border border-dashed border-slate-300 bg-slate-50" />
+                    )}
+                  </td>
                   <td className="px-4 py-3 font-medium text-slate-800">{product.name}</td>
                   <td className="px-4 py-3 text-slate-600">{categoryName(product.categoryId)}</td>
                   <td className="px-4 py-3">₹{product.price.toFixed(2)}</td>
@@ -287,14 +300,11 @@ export default function ProductsPage() {
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Logo URL</label>
-              <input
-                value={form.logoUrl}
-                onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
+            <ImageUploadField
+              label="Product image"
+              value={form.logoUrl}
+              onChange={(url) => setForm({ ...form, logoUrl: url })}
+            />
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input
                 type="checkbox"

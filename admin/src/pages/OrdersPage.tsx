@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import type { AdminOrder, OrderStatus, Paginated } from '../api/types';
 import Badge from '../components/Badge';
+import OrderDetailModal from '../components/OrderDetailModal';
 
 const STATUS_OPTIONS: OrderStatus[] = ['PLACED', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 
@@ -11,6 +12,7 @@ export default function OrdersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
 
   async function load() {
     setIsLoading(true);
@@ -75,18 +77,19 @@ export default function OrdersPage() {
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Placed</th>
               <th className="px-4 py-3">Update</th>
+              <th className="px-4 py-3"></th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
                   Loading…
                 </td>
               </tr>
             ) : orders.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
                   No orders found.
                 </td>
               </tr>
@@ -121,12 +124,31 @@ export default function OrdersPage() {
                       ))}
                     </select>
                   </td>
+                  <td className="px-4 py-3">
+                    <button
+                      onClick={() => setSelectedOrder(order)}
+                      className="text-xs font-medium text-slate-600 hover:underline"
+                    >
+                      View / Edit
+                    </button>
+                  </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
+
+      {selectedOrder && (
+        <OrderDetailModal
+          order={selectedOrder}
+          onClose={() => setSelectedOrder(null)}
+          onUpdated={(updated) => {
+            setSelectedOrder(updated);
+            setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+          }}
+        />
+      )}
     </div>
   );
 }
