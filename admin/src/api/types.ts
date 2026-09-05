@@ -118,6 +118,32 @@ export interface CustomerDetail extends Customer {
   orders: AdminOrder[];
 }
 
+export interface SalesDay {
+  date: string;
+  total: number;
+  orderCount: number;
+}
+
+export interface DashboardLatestOrder {
+  id: string;
+  orderAmount: number;
+  orderStatus: OrderStatus;
+  paymentStatus: PaymentStatus;
+  paymentMode: PaymentMode;
+  createdAt: string;
+  customer: { name: string | null; email: string };
+}
+
+export interface DashboardSummary {
+  totalCustomers: number;
+  totalOrders: number;
+  totalRevenue: number;
+  todaySales: number;
+  todayOrderCount: number;
+  salesPerDay: SalesDay[];
+  latestOrders: DashboardLatestOrder[];
+}
+
 export interface Coupon {
   id: string;
   code: string;
