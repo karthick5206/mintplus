@@ -40,8 +40,8 @@ enum OrderStatus {
 
 model Customer {
   id               String    @id @default(uuid())
-  mobile           String    @unique
-  email            String?
+  email            String    @unique
+  mobile           String?
   name             String?
   passwordHash     String?
   profileImageUrl  String?
@@ -65,7 +65,7 @@ model Customer {
 model OtpCode {
   id         String     @id @default(uuid())
   customerId String?    @map("customer_id")
-  mobile     String
+  email      String
   codeHash   String
   purpose    OtpPurpose
   expiresAt  DateTime   @map("expires_at")
@@ -74,7 +74,7 @@ model OtpCode {
 
   customer Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
-  @@index([mobile, purpose])
+  @@index([email, purpose])
   @@map("otp_codes")
 }
 

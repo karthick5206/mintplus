@@ -1,3 +1,9 @@
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
+
 -- CreateEnum
 CREATE TYPE "OtpPurpose" AS ENUM ('SIGNUP', 'LOGIN', 'RESET_PASSWORD');
 
@@ -16,8 +22,8 @@ CREATE TYPE "OrderStatus" AS ENUM ('PLACED', 'CONFIRMED', 'SHIPPED', 'DELIVERED'
 -- CreateTable
 CREATE TABLE "customers" (
     "id" TEXT NOT NULL,
-    "mobile" TEXT NOT NULL,
-    "email" TEXT,
+    "email" TEXT NOT NULL,
+    "mobile" TEXT,
     "name" TEXT,
     "passwordHash" TEXT,
     "profileImageUrl" TEXT,
@@ -36,7 +42,7 @@ CREATE TABLE "customers" (
 CREATE TABLE "otp_codes" (
     "id" TEXT NOT NULL,
     "customer_id" TEXT,
-    "mobile" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
     "codeHash" TEXT NOT NULL,
     "purpose" "OtpPurpose" NOT NULL,
     "expires_at" TIMESTAMP(3) NOT NULL,
@@ -220,13 +226,13 @@ CREATE TABLE "app_config" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "customers_mobile_key" ON "customers"("mobile");
+CREATE UNIQUE INDEX "customers_email_key" ON "customers"("email");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "customers_referralCode_key" ON "customers"("referralCode");
 
 -- CreateIndex
-CREATE INDEX "otp_codes_mobile_purpose_idx" ON "otp_codes"("mobile", "purpose");
+CREATE INDEX "otp_codes_email_purpose_idx" ON "otp_codes"("email", "purpose");
 
 -- CreateIndex
 CREATE INDEX "products_category_id_idx" ON "products"("category_id");
@@ -275,3 +281,4 @@ ALTER TABLE "order_items" ADD CONSTRAINT "order_items_order_id_fkey" FOREIGN KEY
 
 -- AddForeignKey
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+

@@ -46,7 +46,7 @@ fun AccountScreen(
             item {
                 Column(modifier = Modifier.fillMaxWidth().padding(MintSpacing.md)) {
                     Text(uiState.customer?.name.orEmpty(), style = MaterialTheme.typography.titleLarge)
-                    Text(uiState.customer?.mobile.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                    Text(uiState.customer?.email.orEmpty(), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         "Referral code: ${uiState.customer?.referralCode.orEmpty()}",
                         style = MaterialTheme.typography.bodySmall,

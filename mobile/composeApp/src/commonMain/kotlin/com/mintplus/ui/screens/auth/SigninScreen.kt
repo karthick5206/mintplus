@@ -22,23 +22,23 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SigninScreen(
-    onOtpRequested: (mobile: String) -> Unit,
+    onOtpRequested: (email: String) -> Unit,
     onNavigateSignup: () -> Unit,
     onForgotPassword: () -> Unit,
     viewModel: AuthViewModel = koinViewModel(),
 ) {
-    var mobile by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     val uiState by viewModel.uiState.collectAsState()
 
     ScreenScaffoldColumn {
         Text("Welcome back", style = MaterialTheme.typography.headlineMedium)
-        Text("Sign in with your mobile number to continue", style = MaterialTheme.typography.bodyMedium)
+        Text("Sign in with your email to continue", style = MaterialTheme.typography.bodyMedium)
 
         OutlinedTextField(
-            value = mobile,
-            onValueChange = { mobile = it.filter { ch -> ch.isDigit() }.take(10) },
-            label = { Text("Mobile number") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            value = email,
+            onValueChange = { email = it },
+            label = { Text("Email") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -47,10 +47,10 @@ fun SigninScreen(
         PrimaryButton(
             text = "Send OTP",
             isLoading = uiState.isLoading,
-            enabled = mobile.length == 10,
+            enabled = isValidEmail(email),
             onClick = {
-                viewModel.startLoginOtp(mobile)
-                onOtpRequested(mobile)
+                viewModel.startLoginOtp(email)
+                onOtpRequested(email)
             },
         )
 
@@ -61,4 +61,9 @@ fun SigninScreen(
             Text("Forgot password?")
         }
     }
+}
+
+internal fun isValidEmail(value: String): Boolean {
+    val at = value.indexOf('@')
+    return at > 0 && value.indexOf('.', at) > at + 1 && value.length > at + 3
 }

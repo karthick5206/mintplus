@@ -22,12 +22,11 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SignupScreen(
-    onOtpRequested: (mobile: String) -> Unit,
+    onOtpRequested: (email: String) -> Unit,
     onNavigateSignin: () -> Unit,
     viewModel: AuthViewModel = koinViewModel(),
 ) {
     var name by remember { mutableStateOf("") }
-    var mobile by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var referralCode by remember { mutableStateOf("") }
     val uiState by viewModel.uiState.collectAsState()
@@ -42,16 +41,9 @@ fun SignupScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
-            value = mobile,
-            onValueChange = { mobile = it.filter { ch -> ch.isDigit() }.take(10) },
-            label = { Text("Mobile number") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
             value = email,
             onValueChange = { email = it },
-            label = { Text("Email (optional)") },
+            label = { Text("Email") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -67,16 +59,16 @@ fun SignupScreen(
         PrimaryButton(
             text = "Sign up",
             isLoading = uiState.isLoading,
-            enabled = name.isNotBlank() && mobile.length == 10,
+            enabled = name.isNotBlank() && isValidEmail(email),
             onClick = {
                 viewModel.startSignup(
-                    mobile = mobile,
+                    email = email,
                     name = name,
-                    email = email.ifBlank { null },
+                    mobile = null,
                     password = null,
                     referralCode = referralCode.ifBlank { null },
                 )
-                onOtpRequested(mobile)
+                onOtpRequested(email)
             },
         )
 

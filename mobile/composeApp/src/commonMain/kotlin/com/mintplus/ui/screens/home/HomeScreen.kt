@@ -1,9 +1,7 @@
 package com.mintplus.ui.screens.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,6 +38,8 @@ import com.mintplus.shared.network.dto.CategoryDto
 import com.mintplus.shared.viewmodel.HomeViewModel
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.FullScreenLoading
+import com.mintplus.ui.components.HomeBannerCarousel
+import com.mintplus.ui.components.NetworkImage
 import com.mintplus.ui.components.ProductCard
 import com.mintplus.ui.theme.MintSpacing
 import org.koin.compose.viewmodel.koinViewModel
@@ -101,6 +101,7 @@ private fun HomeContent(
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
             Column {
+                HomeBannerCarousel(modifier = Modifier.padding(bottom = MintSpacing.md))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Categories", style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = onSeeAllCategories) { Text("See all") }
@@ -130,11 +131,10 @@ private fun CategoryRail(categories: List<CategoryDto>, onCategoryClick: (Catego
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.clickable { onCategoryClick(category) },
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                NetworkImage(
+                    url = category.imageUrl,
+                    contentDescription = category.name,
+                    modifier = Modifier.size(64.dp).clip(CircleShape),
                 )
                 Text(
                     text = category.name,

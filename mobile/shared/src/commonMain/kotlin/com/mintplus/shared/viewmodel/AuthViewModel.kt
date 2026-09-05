@@ -14,7 +14,7 @@ enum class AuthStep { ENTER_DETAILS, ENTER_OTP, VERIFIED, ENTER_NEW_PASSWORD }
 
 data class AuthUiState(
     val step: AuthStep = AuthStep.ENTER_DETAILS,
-    val mobile: String = "",
+    val email: String = "",
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val devOtpHint: String? = null,
@@ -24,16 +24,16 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
-    fun startSignup(mobile: String, name: String, email: String?, password: String?, referralCode: String?) {
+    fun startSignup(email: String, name: String, mobile: String?, password: String?, referralCode: String?) {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
-            runCatching { authRepository.signup(mobile, name, email, password, referralCode) }
+            runCatching { authRepository.signup(email, name, mobile, password, referralCode) }
                 .onSuccess { response ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             step = AuthStep.ENTER_OTP,
-                            mobile = response.mobile,
+                            email = response.email,
                             devOtpHint = response.devOtp,
                         )
                     }
@@ -42,13 +42,13 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         }
     }
 
-    fun startLoginOtp(mobile: String) {
+    fun startLoginOtp(email: String) {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
-            runCatching { authRepository.requestOtp(mobile, "LOGIN") }
+            runCatching { authRepository.requestOtp(email, "LOGIN") }
                 .onSuccess { response ->
                     _uiState.update {
-                        it.copy(isLoading = false, step = AuthStep.ENTER_OTP, mobile = mobile, devOtpHint = response.devOtp)
+                        it.copy(isLoading = false, step = AuthStep.ENTER_OTP, email = email, devOtpHint = response.devOtp)
                     }
                 }
                 .onFailure { error -> _uiState.update { it.copy(isLoading = false, errorMessage = error.friendlyMessage()) } }
@@ -58,7 +58,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     fun verifyOtp(code: String, purpose: String, onVerified: () -> Unit) {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
-            runCatching { authRepository.verifyOtp(_uiState.value.mobile, code, purpose) }
+            runCatching { authRepository.verifyOtp(_uiState.value.email, code, purpose) }
                 .onSuccess {
                     _uiState.update { it.copy(isLoading = false, step = AuthStep.VERIFIED) }
                     onVerified()
@@ -67,13 +67,13 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         }
     }
 
-    fun startForgotPassword(mobile: String) {
+    fun startForgotPassword(email: String) {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
-            runCatching { authRepository.requestOtp(mobile, "RESET_PASSWORD") }
+            runCatching { authRepository.requestOtp(email, "RESET_PASSWORD") }
                 .onSuccess { response ->
                     _uiState.update {
-                        it.copy(isLoading = false, step = AuthStep.ENTER_OTP, mobile = mobile, devOtpHint = response.devOtp)
+                        it.copy(isLoading = false, step = AuthStep.ENTER_OTP, email = email, devOtpHint = response.devOtp)
                     }
                 }
                 .onFailure { error -> _uiState.update { it.copy(isLoading = false, errorMessage = error.friendlyMessage()) } }
@@ -83,7 +83,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     fun resetPassword(code: String, newPassword: String, onDone: () -> Unit) {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
-            runCatching { authRepository.resetPassword(_uiState.value.mobile, code, newPassword) }
+            runCatching { authRepository.resetPassword(_uiState.value.email, code, newPassword) }
                 .onSuccess {
                     _uiState.update { it.copy(isLoading = false, step = AuthStep.VERIFIED) }
                     onDone()

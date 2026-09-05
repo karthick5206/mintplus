@@ -103,8 +103,8 @@ export class OrdersService {
       const session = await this.paymentGateway.createOrderSession({
         orderId: order.id,
         orderAmount,
-        customerPhone: customer.mobile,
-        customerEmail: customer.email ?? undefined,
+        customerPhone: customer.mobile ?? undefined,
+        customerEmail: customer.email,
       });
       await this.prisma.order.update({
         where: { id: order.id },

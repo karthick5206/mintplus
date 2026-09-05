@@ -6,8 +6,8 @@ sealed interface Screen {
     data object Signin : Screen
     data object Signup : Screen
     data object ForgotPassword : Screen
-    data class Otp(val mobile: String, val purpose: String) : Screen
-    data class NewPassword(val mobile: String, val code: String) : Screen
+    data class Otp(val email: String, val purpose: String) : Screen
+    data class NewPassword(val email: String, val code: String) : Screen
 
     // Bottom-nav tab roots
     data object Home : Screen

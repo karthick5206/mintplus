@@ -79,25 +79,25 @@ fun App() {
                         )
 
                         is Screen.Signin -> SigninScreen(
-                            onOtpRequested = { mobile -> navigator.push(Screen.Otp(mobile, "LOGIN")) },
+                            onOtpRequested = { email -> navigator.push(Screen.Otp(email, "LOGIN")) },
                             onNavigateSignup = { navigator.push(Screen.Signup) },
                             onForgotPassword = { navigator.push(Screen.ForgotPassword) },
                         )
 
                         is Screen.Signup -> SignupScreen(
-                            onOtpRequested = { mobile -> navigator.push(Screen.Otp(mobile, "SIGNUP")) },
+                            onOtpRequested = { email -> navigator.push(Screen.Otp(email, "SIGNUP")) },
                             onNavigateSignin = { navigator.push(Screen.Signin) },
                         )
 
                         is Screen.ForgotPassword -> ForgotPasswordScreen(
-                            onOtpRequested = { mobile -> navigator.push(Screen.Otp(mobile, "RESET_PASSWORD")) },
+                            onOtpRequested = { email -> navigator.push(Screen.Otp(email, "RESET_PASSWORD")) },
                         )
 
                         is Screen.Otp -> OtpScreen(
-                            mobile = screen.mobile,
+                            email = screen.email,
                             purpose = screen.purpose,
                             onVerified = { navigator.replaceAll(Screen.Home) },
-                            onResetPasswordCodeEntered = { code -> navigator.push(Screen.NewPassword(screen.mobile, code)) },
+                            onResetPasswordCodeEntered = { code -> navigator.push(Screen.NewPassword(screen.email, code)) },
                         )
 
                         is Screen.NewPassword -> NewPasswordScreen(

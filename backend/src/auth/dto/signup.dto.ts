@@ -1,11 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Length } from 'class-validator';
 
 export class SignupDto {
-  @ApiProperty({ example: '9876543210' })
-  @IsString()
-  @Matches(/^[0-9]{10}$/, { message: 'mobile must be a 10 digit number' })
-  mobile!: string;
+  @ApiProperty({ example: 'jane@example.com' })
+  @IsEmail()
+  email!: string;
 
   @ApiProperty({ example: 'Jane Doe' })
   @IsString()
@@ -14,8 +13,8 @@ export class SignupDto {
 
   @ApiProperty({ required: false })
   @IsOptional()
-  @IsEmail()
-  email?: string;
+  @IsString()
+  mobile?: string;
 
   @ApiProperty({ required: false })
   @IsOptional()

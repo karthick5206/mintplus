@@ -25,26 +25,26 @@ async function main() {
     },
   });
 
+  const groceriesData = {
+    vendorId: vendor.id,
+    name: 'Groceries',
+    imageUrl: 'https://placehold.co/200x200.png?text=Groceries',
+  };
   const groceries = await prisma.category.upsert({
     where: { id: '00000000-0000-0000-0000-000000000010' },
-    update: {},
-    create: {
-      id: '00000000-0000-0000-0000-000000000010',
-      vendorId: vendor.id,
-      name: 'Groceries',
-      imageUrl: 'https://placehold.co/200x200?text=Groceries',
-    },
+    update: groceriesData,
+    create: { id: '00000000-0000-0000-0000-000000000010', ...groceriesData },
   });
 
+  const snacksData = {
+    vendorId: vendor.id,
+    name: 'Snacks',
+    imageUrl: 'https://placehold.co/200x200.png?text=Snacks',
+  };
   const snacks = await prisma.category.upsert({
     where: { id: '00000000-0000-0000-0000-000000000011' },
-    update: {},
-    create: {
-      id: '00000000-0000-0000-0000-000000000011',
-      vendorId: vendor.id,
-      name: 'Snacks',
-      imageUrl: 'https://placehold.co/200x200?text=Snacks',
-    },
+    update: snacksData,
+    create: { id: '00000000-0000-0000-0000-000000000011', ...snacksData },
   });
 
   const products = [
@@ -60,7 +60,7 @@ async function main() {
       sgst: 2.5,
       deliveryCost: 20,
       units: '5 kg',
-      logoUrl: 'https://placehold.co/300x300?text=Rice',
+      logoUrl: 'https://placehold.co/300x300.png?text=Rice',
       isTopSelling: true,
     },
     {
@@ -75,7 +75,7 @@ async function main() {
       sgst: 0,
       deliveryCost: 10,
       units: '1 kg',
-      logoUrl: 'https://placehold.co/300x300?text=Dal',
+      logoUrl: 'https://placehold.co/300x300.png?text=Dal',
       isTopSelling: true,
     },
     {
@@ -90,7 +90,7 @@ async function main() {
       sgst: 6,
       deliveryCost: 10,
       units: '200 g',
-      logoUrl: 'https://placehold.co/300x300?text=Peanuts',
+      logoUrl: 'https://placehold.co/300x300.png?text=Peanuts',
       isTopSelling: false,
     },
   ];
@@ -98,7 +98,7 @@ async function main() {
   for (const product of products) {
     await prisma.product.upsert({
       where: { id: product.id },
-      update: {},
+      update: { ...product, vendorId: vendor.id },
       create: { ...product, vendorId: vendor.id },
     });
   }

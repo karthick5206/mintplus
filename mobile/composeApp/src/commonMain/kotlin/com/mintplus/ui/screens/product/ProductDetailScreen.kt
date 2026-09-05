@@ -1,7 +1,5 @@
 package com.mintplus.ui.screens.product
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -33,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.mintplus.shared.viewmodel.ProductDetailViewModel
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.FullScreenLoading
+import com.mintplus.ui.components.NetworkImage
 import com.mintplus.ui.components.PrimaryButton
 import com.mintplus.ui.theme.MintSpacing
 import org.koin.compose.viewmodel.koinViewModel
@@ -75,11 +74,10 @@ fun ProductDetailScreen(
                 Column(
                     modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    NetworkImage(
+                        url = product.imageUrls.firstOrNull() ?: product.logoUrl,
+                        contentDescription = product.name,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                     )
 
                     Column(modifier = Modifier.padding(MintSpacing.md)) {

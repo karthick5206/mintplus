@@ -21,7 +21,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun OtpScreen(
-    mobile: String,
+    email: String,
     purpose: String,
     onVerified: () -> Unit,
     onResetPasswordCodeEntered: (code: String) -> Unit = {},
@@ -31,12 +31,12 @@ fun OtpScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     ScreenScaffoldColumn {
-        Text("Verify your number", style = MaterialTheme.typography.headlineMedium)
-        Text("Enter the 6-digit code sent to $mobile", style = MaterialTheme.typography.bodyMedium)
+        Text("Verify your email", style = MaterialTheme.typography.headlineMedium)
+        Text("Enter the 6-digit code sent to $email", style = MaterialTheme.typography.bodyMedium)
 
         uiState.devOtpHint?.let {
             Text(
-                "Dev mode: OTP is $it (no SMS provider configured yet)",
+                "Dev mode: OTP is $it",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
             )

@@ -21,21 +21,21 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun ForgotPasswordScreen(
-    onOtpRequested: (mobile: String) -> Unit,
+    onOtpRequested: (email: String) -> Unit,
     viewModel: AuthViewModel = koinViewModel(),
 ) {
-    var mobile by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     val uiState by viewModel.uiState.collectAsState()
 
     ScreenScaffoldColumn {
         Text("Forgot your password?", style = MaterialTheme.typography.headlineMedium)
-        Text("We'll send an OTP to your registered mobile number.", style = MaterialTheme.typography.bodyMedium)
+        Text("We'll send an OTP to your registered email.", style = MaterialTheme.typography.bodyMedium)
 
         OutlinedTextField(
-            value = mobile,
-            onValueChange = { mobile = it.filter { ch -> ch.isDigit() }.take(10) },
-            label = { Text("Mobile number") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            value = email,
+            onValueChange = { email = it },
+            label = { Text("Email") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -44,10 +44,10 @@ fun ForgotPasswordScreen(
         PrimaryButton(
             text = "Send OTP",
             isLoading = uiState.isLoading,
-            enabled = mobile.length == 10,
+            enabled = isValidEmail(email),
             onClick = {
-                viewModel.startForgotPassword(mobile)
-                onOtpRequested(mobile)
+                viewModel.startForgotPassword(email)
+                onOtpRequested(email)
             },
         )
     }

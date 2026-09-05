@@ -1,8 +1,6 @@
 package com.mintplus.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -26,12 +24,13 @@ import com.mintplus.ui.theme.MintSpacing
 fun ProductCard(product: ProductDto, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(modifier = modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(modifier = Modifier.padding(MintSpacing.sm)) {
-            Box(
+            NetworkImage(
+                url = product.logoUrl,
+                contentDescription = product.name,
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .clip(RoundedCornerShape(8.dp)),
             )
 
             Text(

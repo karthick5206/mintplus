@@ -12,6 +12,7 @@ import { OtpPurpose, type Customer } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toPublicCustomer } from '../common/customer.mapper.js';
 import { generateOtpCode, generateReferralCode } from './auth.util.js';
+import { EmailService } from '../email/email.service.js';
 import type { SignupDto } from './dto/signup.dto.js';
 import type { RequestOtpDto } from './dto/request-otp.dto.js';
 import type { VerifyOtpDto } from './dto/verify-otp.dto.js';
@@ -30,28 +31,30 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly emailService: EmailService,
   ) {}
 
-  private async issueOtp(mobile: string, purpose: OtpPurpose, customerId?: string) {
+  private async issueOtp(email: string, purpose: OtpPurpose, customerId?: string) {
+    const isProd = this.config.get<string>('NODE_ENV') === 'production';
+    // Real ZeptoMail delivery is live, so codes are random again -- the devOtp field in the
+    // API response (non-production only) still lets you skip checking email while testing.
     const code = generateOtpCode();
     const codeHash = await bcrypt.hash(code, BCRYPT_ROUNDS);
     const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60_000);
 
     await this.prisma.otpCode.create({
-      data: { mobile, purpose, codeHash, expiresAt, customerId },
+      data: { email, purpose, codeHash, expiresAt, customerId },
     });
 
-    // No SMS provider is wired up yet -- log for local/dev visibility and echo the
-    // code back outside production so the mobile client can be exercised end-to-end.
-    this.logger.log(`OTP for ${mobile} (${purpose}): ${code}`);
-    const isProd = this.config.get<string>('NODE_ENV') === 'production';
+    this.logger.log(`OTP for ${email} (${purpose}): ${code}`);
+    await this.emailService.sendOtpEmail(email, code, purpose);
     return isProd ? undefined : code;
   }
 
   async signup(dto: SignupDto) {
-    const existing = await this.prisma.customer.findUnique({ where: { mobile: dto.mobile } });
+    const existing = await this.prisma.customer.findUnique({ where: { email: dto.email } });
     if (existing?.isOtpVerified) {
-      throw new ConflictException('Mobile number is already registered');
+      throw new ConflictException('Email is already registered');
     }
 
     let referredByCode: string | undefined;
@@ -70,13 +73,13 @@ export class AuthService {
     const customer = existing
       ? await this.prisma.customer.update({
           where: { id: existing.id },
-          data: { name: dto.name, email: dto.email, gstin: dto.gstin, passwordHash },
+          data: { name: dto.name, mobile: dto.mobile, gstin: dto.gstin, passwordHash },
         })
       : await this.prisma.customer.create({
           data: {
-            mobile: dto.mobile,
-            name: dto.name,
             email: dto.email,
+            name: dto.name,
+            mobile: dto.mobile,
             gstin: dto.gstin,
             passwordHash,
             referralCode: await this.uniqueReferralCode(),
@@ -84,8 +87,8 @@ export class AuthService {
           },
         });
 
-    const devOtp = await this.issueOtp(dto.mobile, OtpPurpose.SIGNUP, customer.id);
-    return { customerId: customer.id, mobile: customer.mobile, devOtp };
+    const devOtp = await this.issueOtp(dto.email, OtpPurpose.SIGNUP, customer.id);
+    return { customerId: customer.id, email: customer.email, devOtp };
   }
 
   private async uniqueReferralCode(): Promise<string> {
@@ -98,17 +101,17 @@ export class AuthService {
   }
 
   async requestOtp(dto: RequestOtpDto) {
-    const customer = await this.prisma.customer.findUnique({ where: { mobile: dto.mobile } });
+    const customer = await this.prisma.customer.findUnique({ where: { email: dto.email } });
     if (!customer) {
-      throw new BadRequestException('No account found for this mobile number');
+      throw new BadRequestException('No account found for this email address');
     }
-    const devOtp = await this.issueOtp(dto.mobile, dto.purpose, customer.id);
-    return { mobile: dto.mobile, devOtp };
+    const devOtp = await this.issueOtp(dto.email, dto.purpose, customer.id);
+    return { email: dto.email, devOtp };
   }
 
-  private async consumeOtp(mobile: string, code: string, purpose: OtpPurpose) {
+  private async consumeOtp(email: string, code: string, purpose: OtpPurpose) {
     const otp = await this.prisma.otpCode.findFirst({
-      where: { mobile, purpose, consumedAt: null },
+      where: { email, purpose, consumedAt: null },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -122,15 +125,15 @@ export class AuthService {
 
     await this.prisma.otpCode.update({ where: { id: otp.id }, data: { consumedAt: new Date() } });
 
-    const customer = await this.prisma.customer.findUnique({ where: { mobile } });
+    const customer = await this.prisma.customer.findUnique({ where: { email } });
     if (!customer) {
-      throw new BadRequestException('No account found for this mobile number');
+      throw new BadRequestException('No account found for this email address');
     }
     return customer;
   }
 
   async verifyOtp(dto: VerifyOtpDto) {
-    let customer = await this.consumeOtp(dto.mobile, dto.code, dto.purpose);
+    let customer = await this.consumeOtp(dto.email, dto.code, dto.purpose);
 
     if (dto.purpose === OtpPurpose.SIGNUP && !customer.isOtpVerified) {
       customer = await this.prisma.customer.update({
@@ -143,20 +146,20 @@ export class AuthService {
   }
 
   async resetPassword(dto: ResetPasswordDto) {
-    const customer = await this.consumeOtp(dto.mobile, dto.code, OtpPurpose.RESET_PASSWORD);
+    const customer = await this.consumeOtp(dto.email, dto.code, OtpPurpose.RESET_PASSWORD);
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
     const updated = await this.prisma.customer.update({ where: { id: customer.id }, data: { passwordHash } });
     return this.issueTokens(updated);
   }
 
   async login(dto: LoginDto) {
-    const customer = await this.prisma.customer.findUnique({ where: { mobile: dto.mobile } });
+    const customer = await this.prisma.customer.findUnique({ where: { email: dto.email } });
     if (!customer?.passwordHash) {
-      throw new UnauthorizedException('Invalid mobile number or password');
+      throw new UnauthorizedException('Invalid email or password');
     }
     const matches = await bcrypt.compare(dto.password, customer.passwordHash);
     if (!matches) {
-      throw new UnauthorizedException('Invalid mobile number or password');
+      throw new UnauthorizedException('Invalid email or password');
     }
     if (!customer.isOtpVerified) {
       throw new UnauthorizedException('Account is not verified yet');
@@ -201,7 +204,7 @@ export class AuthService {
   }
 
   private async issueTokens(customer: Customer) {
-    const payload: JwtAccessPayload = { sub: customer.id, mobile: customer.mobile };
+    const payload: JwtAccessPayload = { sub: customer.id, email: customer.email };
 
     const accessToken = await this.jwt.signAsync(payload, {
       secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),

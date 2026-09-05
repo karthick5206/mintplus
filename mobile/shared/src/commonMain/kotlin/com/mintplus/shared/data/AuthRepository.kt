@@ -17,24 +17,24 @@ class AuthRepository(
     val isLoggedIn: Boolean get() = sessionStore.isLoggedIn
 
     suspend fun signup(
-        mobile: String,
+        email: String,
         name: String,
-        email: String?,
+        mobile: String?,
         password: String?,
         referralCode: String?,
-    ): SignupResponse = authApi.signup(SignupRequest(mobile, name, email, referralCode = referralCode, password = password))
+    ): SignupResponse = authApi.signup(SignupRequest(email, name, mobile, referralCode = referralCode, password = password))
 
-    suspend fun requestOtp(mobile: String, purpose: String): RequestOtpResponse =
-        authApi.requestOtp(RequestOtpRequest(mobile, purpose))
+    suspend fun requestOtp(email: String, purpose: String): RequestOtpResponse =
+        authApi.requestOtp(RequestOtpRequest(email, purpose))
 
-    suspend fun verifyOtp(mobile: String, code: String, purpose: String): AuthTokensResponse {
-        val response = authApi.verifyOtp(VerifyOtpRequest(mobile, code, purpose))
+    suspend fun verifyOtp(email: String, code: String, purpose: String): AuthTokensResponse {
+        val response = authApi.verifyOtp(VerifyOtpRequest(email, code, purpose))
         sessionStore.saveTokens(response.accessToken, response.refreshToken, response.customer.id)
         return response
     }
 
-    suspend fun login(mobile: String, password: String): AuthTokensResponse {
-        val response = authApi.login(LoginRequest(mobile, password))
+    suspend fun login(email: String, password: String): AuthTokensResponse {
+        val response = authApi.login(LoginRequest(email, password))
         sessionStore.saveTokens(response.accessToken, response.refreshToken, response.customer.id)
         return response
     }
@@ -44,8 +44,8 @@ class AuthRepository(
         sessionStore.clear()
     }
 
-    suspend fun resetPassword(mobile: String, code: String, newPassword: String): AuthTokensResponse {
-        val response = authApi.resetPassword(ResetPasswordRequest(mobile, code, newPassword))
+    suspend fun resetPassword(email: String, code: String, newPassword: String): AuthTokensResponse {
+        val response = authApi.resetPassword(ResetPasswordRequest(email, code, newPassword))
         sessionStore.saveTokens(response.accessToken, response.refreshToken, response.customer.id)
         return response
     }

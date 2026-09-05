@@ -1,8 +1,8 @@
 export interface PaymentSessionRequest {
   orderId: string;
   orderAmount: number;
-  customerPhone: string;
-  customerEmail?: string;
+  customerPhone?: string;
+  customerEmail: string;
 }
 
 export interface PaymentSessionResult {
