@@ -1,0 +1,60 @@
+package com.mintplus.shared.network.dto
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class OrderItemInputDto(val productId: String, val quantity: Int)
+
+@Serializable
+data class CreateOrderRequest(
+    val items: List<OrderItemInputDto>,
+    val addressId: String,
+    val paymentMode: String,
+    val couponCode: String? = null,
+)
+
+@Serializable
+data class UpdateOrderStatusRequest(
+    val paymentStatus: String? = null,
+    val orderStatus: String? = null,
+)
+
+@Serializable
+data class OrderItemDto(
+    val id: String,
+    val productId: String,
+    val productName: String,
+    val productLogo: String? = null,
+    val cgst: Double = 0.0,
+    val sgst: Double = 0.0,
+    val igst: Double = 0.0,
+    val units: String? = null,
+    val quantity: Int,
+    val price: Double,
+    val mrp: Double,
+    val offerAmount: Double = 0.0,
+    val deliveryCost: Double = 0.0,
+)
+
+@Serializable
+data class PaymentSessionDto(val cashfreeOrderId: String, val cashfreeToken: String)
+
+@Serializable
+data class OrderDto(
+    val id: String,
+    val addressId: String,
+    val paymentMode: String,
+    val orderAmount: Double,
+    val gstTotal: Double,
+    val deliveryTotal: Double,
+    val showGst: Boolean,
+    val showDelivery: Boolean,
+    val rewardsUsed: Double = 0.0,
+    val couponAmount: Double = 0.0,
+    val paymentStatus: String,
+    val orderStatus: String,
+    val invoiceUrl: String? = null,
+    val createdAt: String,
+    val items: List<OrderItemDto> = emptyList(),
+    val payment: PaymentSessionDto? = null,
+)

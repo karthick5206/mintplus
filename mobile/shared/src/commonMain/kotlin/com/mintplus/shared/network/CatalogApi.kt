@@ -1,0 +1,29 @@
+package com.mintplus.shared.network
+
+import com.mintplus.shared.network.dto.CategoryDto
+import com.mintplus.shared.network.dto.ProductDto
+import com.mintplus.shared.network.dto.ProductPageDto
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+
+class CatalogApi(private val client: HttpClient) {
+    suspend fun listCategories(): List<CategoryDto> = client.get("catalog/categories").bodyOrThrow()
+
+    suspend fun listProducts(
+        categoryId: String? = null,
+        topSelling: Boolean? = null,
+        search: String? = null,
+        page: Int = 1,
+        limit: Int = 20,
+    ): ProductPageDto =
+        client.get("catalog/products") {
+            categoryId?.let { parameter("categoryId", it) }
+            topSelling?.let { parameter("topSelling", it) }
+            search?.let { parameter("search", it) }
+            parameter("page", page)
+            parameter("limit", limit)
+        }.bodyOrThrow()
+
+    suspend fun getProduct(id: String): ProductDto = client.get("catalog/products/$id").bodyOrThrow()
+}

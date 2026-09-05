@@ -1,0 +1,36 @@
+package com.mintplus.shared.di
+
+import com.mintplus.shared.cache.DatabaseDriverFactory
+import com.mintplus.shared.cache.MintDatabase
+import com.mintplus.shared.data.AuthRepository
+import com.mintplus.shared.data.CartRepository
+import com.mintplus.shared.data.SessionStore
+import com.mintplus.shared.network.AddressApi
+import com.mintplus.shared.network.AuthApi
+import com.mintplus.shared.network.CatalogApi
+import com.mintplus.shared.network.CouponsApi
+import com.mintplus.shared.network.OrdersApi
+import com.mintplus.shared.network.SettingsApi
+import com.mintplus.shared.network.createMintHttpClient
+import com.mintplus.shared.payment.PaymentLauncher
+import org.koin.dsl.module
+
+/** Data-layer bindings only (network, cache, repositories). UI-layer ViewModel bindings live in
+ * composeApp's own Koin module, since Koin's viewModel {} DSL requires Compose Runtime, which
+ * this platform-agnostic module intentionally does not depend on. */
+val commonModule = module {
+    single { SessionStore(get()) }
+    single { createMintHttpClient(get()) }
+
+    single { AuthApi(get()) }
+    single { CatalogApi(get()) }
+    single { AddressApi(get()) }
+    single { CouponsApi(get()) }
+    single { OrdersApi(get()) }
+    single { SettingsApi(get()) }
+
+    single { MintDatabase(get<DatabaseDriverFactory>().createDriver()) }
+    single { CartRepository(get()) }
+    single { AuthRepository(get(), get()) }
+    single { PaymentLauncher() }
+}

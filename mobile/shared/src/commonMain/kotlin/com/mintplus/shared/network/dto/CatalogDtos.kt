@@ -1,0 +1,40 @@
+package com.mintplus.shared.network.dto
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class CategoryDto(
+    val id: String,
+    val vendorId: String,
+    val name: String,
+    val imageUrl: String? = null,
+    val productCount: Int = 0,
+)
+
+@Serializable
+data class ProductDto(
+    val id: String,
+    val vendorId: String,
+    val categoryId: String,
+    val name: String,
+    val description: String? = null,
+    val price: Double,
+    val mrp: Double,
+    val offerAmount: Double = 0.0,
+    val cgst: Double = 0.0,
+    val sgst: Double = 0.0,
+    val igst: Double = 0.0,
+    val deliveryCost: Double = 0.0,
+    val units: String? = null,
+    val logoUrl: String? = null,
+    val imageUrls: List<String> = emptyList(),
+    val isTopSelling: Boolean = false,
+)
+
+@Serializable
+data class ProductPageDto(
+    val items: List<ProductDto>,
+    val page: Int,
+    val limit: Int,
+    val total: Int,
+)

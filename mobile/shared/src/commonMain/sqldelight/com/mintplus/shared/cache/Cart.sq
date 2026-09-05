@@ -1,0 +1,35 @@
+CREATE TABLE CartItem (
+    productId TEXT NOT NULL PRIMARY KEY,
+    productName TEXT NOT NULL,
+    productLogo TEXT,
+    price REAL NOT NULL,
+    mrp REAL NOT NULL,
+    quantity INTEGER NOT NULL,
+    cgst REAL NOT NULL,
+    sgst REAL NOT NULL,
+    igst REAL NOT NULL,
+    deliveryCost REAL NOT NULL,
+    units TEXT
+);
+
+selectAll:
+SELECT * FROM CartItem ORDER BY productName ASC;
+
+selectByProductId:
+SELECT * FROM CartItem WHERE productId = :productId;
+
+upsertItem:
+INSERT OR REPLACE INTO CartItem (productId, productName, productLogo, price, mrp, quantity, cgst, sgst, igst, deliveryCost, units)
+VALUES (:productId, :productName, :productLogo, :price, :mrp, :quantity, :cgst, :sgst, :igst, :deliveryCost, :units);
+
+updateQuantity:
+UPDATE CartItem SET quantity = :quantity WHERE productId = :productId;
+
+deleteItem:
+DELETE FROM CartItem WHERE productId = :productId;
+
+clearCart:
+DELETE FROM CartItem;
+
+countItems:
+SELECT COUNT(*) FROM CartItem;
