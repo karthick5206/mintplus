@@ -14,3 +14,5 @@ captures/
 iosApp/build/
 iosApp/Pods/
 *.xcuserstate
+mobile/.session-screenshot*.png
+mobile/.window_dump*.xml
