@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/parentlayout"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/bottombar_background">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@+id/bottomlayout"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/productsrecyclerview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:overScrollMode="never"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:itemCount="2"
+                tools:listitem="@layout/cart_item" />
+
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="15dp"
+                android:background="@color/white"
+                android:visibility="visible">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/offdericons"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="8dp"
+                    android:padding="12dp"
+                    app:srcCompat="@drawable/ic_offers" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/coupontitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_centerVertical="true"
+                    android:gravity="center|start"
+                    android:paddingStart="65dp"
+                    android:text="APPLY COUPON"
+                    android:textColor="@color/black"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/nexticon"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:padding="12dp"
+                    app:srcCompat="@drawable/ic_arrowright" />
+
+
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="15dp"
+                android:background="@color/white">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/billdetailslabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:paddingStart="18dp"
+                    android:text="Bill Details"
+                    android:textColor="@color/black"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/subtotallabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/billdetailslabel"
+                    android:layout_marginTop="10dp"
+                    android:paddingStart="18sp"
+                    android:text="Sub Total"
+                    android:textColor="@color/carttotalcolor" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/subtotaldetail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/billdetailslabel"
+                    android:layout_alignParentEnd="true"
+                    android:layout_marginTop="10dp"
+                    android:paddingEnd="18sp"
+                    android:textColor="@color/carttotalcolor"
+                    android:textSize="13sp" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/gstlabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/subtotallabel"
+                    android:layout_marginTop="10dp"
+                    android:paddingStart="18sp"
+                    android:text="GST"
+                    android:textColor="@color/purple_500" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/gstdetail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/subtotallabel"
+                    android:layout_alignParentEnd="true"
+                    android:layout_marginTop="10dp"
+                    android:paddingEnd="18sp"
+                    android:textColor="@color/carttotalcolor"
+                    android:textSize="13sp" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/deliverylabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/gstlabel"
+                    android:layout_marginTop="10dp"
+                    android:paddingStart="18sp"
+                    android:text="Delivery fee"
+                    android:textColor="@color/carttitlecolor" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/deliverydetail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/gstlabel"
+                    android:layout_alignParentEnd="true"
+                    android:layout_marginTop="10dp"
+                    android:paddingEnd="18sp"
+                    android:textColor="@color/carttitlecolor"
+                    android:textSize="13sp" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/couponlabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/deliverylabel"
+                    android:layout_marginTop="10dp"
+                    android:paddingStart="18sp"
+                    android:text="Item Discount"
+                    android:textColor="@color/cb_payu_blue"
+                    android:visibility="gone" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/coupondetail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/deliverylabel"
+                    android:layout_alignParentEnd="true"
+                    android:layout_marginTop="10dp"
+                    android:paddingEnd="18sp"
+                    android:textColor="#23de23"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/rewardslabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/couponlabel"
+                    android:layout_marginTop="10dp"
+                    android:paddingStart="18sp"
+                    android:text="Reward Points (-)"
+                    android:textColor="@color/carttitlecolor" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/rewardsdetail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/couponlabel"
+                    android:layout_alignParentEnd="true"
+                    android:layout_marginTop="10dp"
+                    android:paddingEnd="18sp"
+                    android:textColor="@color/carttitlecolor"
+                    android:textSize="13sp" />
+
+
+                <View
+                    android:id="@+id/viewline"
+                    android:layout_width="match_parent"
+                    android:layout_height="0.55555555dp"
+                    android:layout_below="@+id/rewardslabel"
+                    android:layout_marginStart="15dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="15dp"
+                    android:background="@color/greydark" />
+
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/toroundlabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/viewline"
+                    android:layout_marginTop="15dp"
+                    android:paddingStart="18sp"
+                    android:text="Total"
+                    android:textColor="@color/greydark" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/torounddetail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/viewline"
+                    android:layout_alignParentEnd="true"
+                    android:layout_marginTop="15dp"
+                    android:paddingEnd="18sp"
+                    android:textColor="@color/greydark"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/topaylabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/toroundlabel"
+                    android:layout_marginTop="15dp"
+                    android:paddingStart="18sp"
+                    android:text="To Pay(Round off)"
+                    android:textColor="@color/black" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/topaydetail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/toroundlabel"
+                    android:layout_alignParentEnd="true"
+                    android:layout_marginTop="15dp"
+                    android:paddingEnd="18sp"
+                    android:textColor="@color/carttitlecolor"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/yousaved"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/topaylabel"
+                    android:layout_marginTop="10dp"
+                    android:paddingStart="18sp"
+                    android:textColor="#008000"
+                    android:textSize="12sp" />
+
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/notes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/yousaved"
+                    android:layout_marginTop="10dp"
+                    android:paddingStart="18sp"
+                    android:text="@string/notes"
+                    android:textSize="12sp" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/notes"
+                    android:layout_marginTop="15dp" />
+
+
+            </RelativeLayout>
+
+
+        </LinearLayout>
+
+
+    </androidx.core.widget.NestedScrollView>
+
+
+    <LinearLayout
+        android:id="@+id/bottomlayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_marginBottom="10dp"
+        android:orientation="vertical">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.555555dp"
+            android:background="@color/greydark" />
+
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/white">
+
+            <RelativeLayout
+                android:id="@+id/addresslayout"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="15dp"
+                android:background="@drawable/transdrawable">
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/addressicon"
+                    android:layout_width="60dp"
+                    android:layout_height="60dp"
+                    android:padding="12dp"
+                    android:tint="@color/greydark"
+                    app:srcCompat="@drawable/ic_home"/>
+
+
+            </RelativeLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/addresstitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="15dp"
+                android:layout_toEndOf="@+id/addresslayout"
+                android:textColor="@color/black"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/changelocation"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_marginTop="15dp"
+                android:layout_marginEnd="15dp"
+                android:text="Change"
+                android:textAllCaps="true"
+                android:textStyle="bold"
+                android:textColor="@color/purple_700"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/areaname"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/addresstitle"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="3dp"
+                android:layout_toEndOf="@+id/addresslayout"
+                android:textColor="@color/quantum_grey"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_below="@+id/addresslayout"
+                android:layout_marginTop="12dp"
+                android:background="@color/color_gray"
+                android:weightSum="2">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/payableamount"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:textStyle="bold"
+                        android:textColor="@color/black"
+                        android:textSize="15sp" />
+
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/proceedtopay"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@color/purple_700"
+                    android:gravity="center"
+                    android:text="PROCEED"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+
+            </LinearLayout>
+
+        </RelativeLayout>
+
+    </LinearLayout>
+
+</RelativeLayout>

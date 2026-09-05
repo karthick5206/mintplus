@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <dimen name="padding_ten">10dp</dimen>
+    <dimen name="padding_twelve">12dp</dimen>
+    <dimen name="padding_sixteen">16dp</dimen>
+    <dimen name="padding_nineteen">19dp</dimen>
+    <dimen name="padding_twenty">20dp</dimen>
+    <dimen name="padding_twenty_one">21dp</dimen>
+    <dimen name="padding_twenty_five">25dp</dimen>
+    <dimen name="padding_thirty">30dp</dimen>
+    <dimen name="padding_forty">40dp</dimen>
+    <dimen name="padding_forty_one">41dp</dimen>
+
+
+    <dimen name="text_size_twelve">12sp</dimen>
+    <dimen name="text_size_fourteen">14sp</dimen>
+    <dimen name="text_size_sixteen">16sp</dimen>
+
+    <dimen name="spacing_2">2dp</dimen>
+    <dimen name="spacing_10">10dp</dimen>
+    <dimen name="spacing_40">40dp</dimen>
+    <dimen name="spacing_tiny">4dp</dimen>
+    <dimen name="spacing_small">8dp</dimen>
+    <dimen name="spacing_normal">16dp</dimen>
+    <dimen name="spacing_medium">24dp</dimen>
+    <dimen name="spacing_large">32dp</dimen>
+    <dimen name="spacing_extra_large">64dp</dimen>
+    <dimen name="spacing_12">12dp</dimen>
+
+    <dimen name="size_9">9sp</dimen>
+    <dimen name="size_10">10sp</dimen>
+    <dimen name="size_11">11sp</dimen>
+    <dimen name="size_12">12sp</dimen>
+    <dimen name="size_13">13sp</dimen>
+    <dimen name="size_15">15sp</dimen>
+    <dimen name="size_16">16sp</dimen>
+    <dimen name="size_18">18sp</dimen>
+    <dimen name="size_20">20sp</dimen>
+    <dimen name="size_24">24sp</dimen>
+    <dimen name="size_26">26sp</dimen>
+    <dimen name="size_30">30sp</dimen>
+    <dimen name="size_36">36sp</dimen>
+
+    <dimen name="button_size">40dp</dimen>
+    <dimen name="corner_radius">20dp</dimen>
+    <dimen name="margin_start">50dp</dimen>
+    <dimen name="toolbar_size">45dp</dimen>
+    <dimen name="spacing_20">20dp</dimen>
+    <dimen name="spacing_30">30dp</dimen>
+    <dimen name="spacing_50">50dp</dimen>
+    <dimen name="spacing_15">15dp</dimen>
+    <dimen name="edit_text_height">55dp</dimen>
+    <dimen name="view_size">12dp</dimen>
+    <dimen name="category_pic_size">64dp</dimen>
+    <dimen name="size_14">14sp</dimen>
+</resources>

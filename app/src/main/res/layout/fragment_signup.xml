@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_marginStart="20dp"
+    android:background="@color/white">
+
+    <RelativeLayout
+        android:id="@+id/parentlayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/welcometitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="80dp"
+            android:text="Create a New Account"
+            android:textColor="@color/purple_500"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/welcometitle"
+            android:layout_marginTop="6dp"
+            android:paddingEnd="16dp"
+            android:textColor="@color/black"
+            android:text="Create an account to manage your account "
+            android:textSize="13sp" />
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/nameedt"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_below="@+id/content"
+            android:layout_marginTop="30dp"
+            android:layout_marginEnd="30dp"
+            android:background="@drawable/edittextbck"
+            android:hint="Name"
+            android:textColor="@color/black"
+            android:textColorHint="@color/greydark"
+            android:inputType="textCapWords"
+            android:paddingStart="15dp"
+            android:textSize="13sp" />
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/emailedt"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_below="@+id/nameedt"
+            android:layout_marginTop="30dp"
+            android:layout_marginEnd="30dp"
+            android:background="@drawable/edittextbck"
+            android:hint="Email-id"
+            android:textColor="@color/black"
+            android:textColorHint="@color/greydark"
+            android:inputType="textEmailAddress"
+            android:paddingStart="15dp"
+            android:textSize="13sp" />
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/mobiledt"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_below="@+id/emailedt"
+            android:layout_marginTop="30dp"
+            android:layout_marginEnd="30dp"
+            android:background="@drawable/edittextbck"
+            android:hint="Mobile number"
+            android:inputType="phone"
+            android:textColor="@color/black"
+            android:textColorHint="@color/greydark"
+            android:maxLength="10"
+            android:paddingStart="15dp"
+            android:textSize="13sp" />
+
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/usernameedt"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_below="@+id/mobiledt"
+            android:layout_marginTop="30dp"
+            android:layout_marginEnd="30dp"
+            android:background="@drawable/edittextbck"
+            android:hint="Username"
+            android:visibility="gone"
+            android:textColor="@color/black"
+            android:textColorHint="@color/greydark"
+            android:paddingStart="15dp"
+            android:textSize="13sp" />
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/passwordedt"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_below="@+id/usernameedt"
+            android:layout_marginTop="20dp"
+            android:layout_marginEnd="30dp"
+            android:background="@drawable/edittextbck"
+            android:hint="Password"
+            android:textColor="@color/black"
+            android:textColorHint="@color/greydark"
+            android:inputType="textPassword"
+            android:paddingStart="15dp"
+            android:textSize="13sp" />
+
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/referralcode"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_below="@+id/passwordedt"
+            android:layout_marginTop="20dp"
+            android:layout_marginEnd="30dp"
+            android:background="@drawable/edittextbck"
+            android:hint="Referral code (optional)"
+            android:textColor="@color/black"
+            android:textColorHint="@color/greydark"
+            android:inputType="text"
+            android:textAllCaps="true"
+            android:maxLength="8"
+            android:paddingStart="15dp"
+            android:textSize="13sp" />
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/gstin"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_below="@+id/referralcode"
+            android:layout_marginTop="20dp"
+            android:layout_marginEnd="30dp"
+            android:background="@drawable/edittextbck"
+            android:hint="GSTIN (optional)"
+            android:textColor="@color/black"
+            android:textColorHint="@color/greydark"
+            android:inputType="text"
+            android:textAllCaps="true"
+            android:maxLength="15"
+            android:paddingStart="15dp"
+            android:textSize="13sp" />
+
+
+
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/signupbtn"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_below="@+id/gstin"
+            android:layout_marginStart="50dp"
+            android:layout_marginTop="75dp"
+            android:layout_marginEnd="50dp"
+            android:background="@drawable/buttonbck"
+            android:gravity="center"
+            android:text="Create Account"
+            android:textColor="@color/white"
+            android:textStyle="bold" />
+
+        <View
+            android:id="@+id/viewline"
+            android:layout_width="match_parent"
+            android:layout_height="10dp"
+            android:layout_below="@+id/signupbtn"/>
+
+        <LinearLayout
+            android:id="@+id/bottomlayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/viewline"
+            android:layout_marginTop="20dp"
+            android:orientation="vertical">
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/signinoption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="30dp"
+                android:text="Already have an account?Login"
+                android:gravity="center"
+                android:textColor="#3C393A" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="30dp" />
+
+        </LinearLayout>
+
+
+
+    </RelativeLayout>
+
+</androidx.core.widget.NestedScrollView>

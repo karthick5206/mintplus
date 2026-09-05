@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/parentlayout"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/white">
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/orderid"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_marginTop="10dp"
+        android:gravity="center|start"
+        android:paddingStart="12sp"
+        android:textColor="#3E4152"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+
+    <RelativeLayout
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_alignParentEnd="true"
+        android:layout_marginTop="10dp">
+
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/orderstatus"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:gravity="center|start"
+            android:paddingEnd="8sp"
+            android:textAllCaps="true"
+            android:textColor="#3F424B"
+            android:textSize="13sp" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/orderplacedicon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="center"
+            android:layout_toEndOf="@+id/orderstatus"
+            android:padding="8dp"
+            android:tint="@color/purple_700"
+            app:srcCompat="@drawable/orderplaced" />
+
+
+    </RelativeLayout>
+
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/orderdate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/orderid"
+        android:layout_marginTop="4dp"
+        android:paddingStart="12sp"
+        android:textColor="#B0B0B8"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/addresstypeicon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_below="@+id/orderdate"
+        android:padding="12dp" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/addresstypename"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_below="@+id/orderdate"
+        android:layout_toEndOf="@id/addresstypeicon"
+        android:gravity="center|start"
+        android:inputType="textCapSentences"
+        android:textColor="#A8ABB2"
+        android:textSize="14sp" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/orderamount"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_below="@+id/addresstypeicon"
+        android:gravity="center|start"
+        android:paddingStart="12sp"
+        android:textColor="#808088"
+        android:textSize="12sp" />
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_below="@+id/addresstypeicon"
+        android:layout_toEndOf="@+id/orderamount"
+        android:padding="10dp"
+        android:src="@drawable/ic_chevrontf"
+        android:tint="#A8ABB2" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/cancaleorder"
+        android:visibility="gone"
+        android:layout_width="wrap_content"
+        android:layout_height="30dp"
+        android:layout_below="@+id/addresstypeicon"
+        android:gravity="center"
+        android:textSize="12sp"
+        android:layout_marginEnd="10dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:text="Cancel Order"
+        android:textAllCaps="true"
+        android:layout_marginTop="4dp"
+        android:textStyle="bold"
+        android:textColor="@color/black"
+       android:background="@drawable/cancelbtn"
+        android:layout_alignParentEnd="true"/>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1.5dp"
+        android:layout_below="@+id/orderamount"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
+        android:background="@color/black" />
+
+
+</RelativeLayout>

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:id="@+id/toplayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:weightSum="4">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="0.3">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/addresstypeicon"
+                android:layout_width="45dp"
+                android:layout_height="45dp"
+                android:padding="12dp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/addresstypename"
+                android:layout_width="wrap_content"
+                android:layout_height="45dp"
+                android:layout_toEndOf="@id/addresstypeicon"
+                android:gravity="center|start"
+                android:paddingStart="8dp"
+                android:textColor="#37383B"
+                android:inputType="textCapSentences"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/fulladdress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/addresstypeicon"
+                android:paddingStart="53dp"
+                android:paddingEnd="10dp"
+                android:textColor="#6E6F73"
+                android:textSize="14sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/landmark"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/fulladdress"
+                android:layout_marginTop="8dp"
+                android:paddingStart="53dp"
+                android:paddingEnd="10dp"
+                android:textColor="#6E6F73"
+                android:textSize="13sp" />
+
+
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/editlabel"
+                android:layout_width="wrap_content"
+                android:layout_height="45dp"
+                android:layout_below="@+id/landmark"
+                android:gravity="center"
+                android:paddingStart="53dp"
+                android:text="EDIT"
+                android:textColor="#E17C22"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/deletelabel"
+                android:layout_toEndOf="@+id/editlabel"
+                android:layout_width="wrap_content"
+                android:layout_height="45dp"
+                android:layout_below="@+id/landmark"
+                android:gravity="center"
+                android:layout_marginStart="25dp"
+                android:text="DELETE"
+                android:textColor="#E17C22"
+                android:textStyle="bold" />
+
+
+        </RelativeLayout>
+
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/rightheaded"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_weight="3.7"
+            android:padding="8dp"
+            android:visibility="gone"
+            android:src="@drawable/check_mark"/>
+
+
+
+    </LinearLayout>
+
+
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="5dp"
+        android:layout_marginStart="53dp"
+        android:layout_marginEnd="20dp"
+        android:layout_below="@+id/toplayout"
+        android:background="#E8E8E8"/>
+
+
+
+</RelativeLayout>

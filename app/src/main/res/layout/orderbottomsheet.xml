@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_margin="10dp">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <RelativeLayout
+            android:id="@+id/parentlayout"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/white">
+
+            <RelativeLayout
+                android:id="@+id/toplayoutview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/orderdetaillabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:paddingStart="10dp"
+                    android:text="ORDER DETAILS"
+                    android:textAllCaps="true"
+                    android:textColor="#292C3B"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/invoice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:paddingEnd="10dp"
+                    android:layout_alignParentEnd="true"
+                    android:text="download invoice"
+                    android:textAllCaps="true"
+                    android:textColor="@color/purple_700"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+
+
+            </RelativeLayout>
+
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/orderId"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/toplayoutview"
+                android:layout_marginTop="20dp"
+                android:paddingStart="10dp"
+                android:text="Order ID"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/orderIdvalue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/toplayoutview"
+                android:layout_alignParentEnd="true"
+                android:layout_marginTop="20dp"
+                android:paddingEnd="10dp"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/orderdate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/orderId"
+                android:layout_marginTop="10dp"
+                android:paddingStart="10dp"
+                android:text="Ordered Date"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/orderdatevalue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/orderId"
+                android:layout_alignParentEnd="true"
+                android:layout_marginTop="10dp"
+                android:paddingEnd="10dp"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/orderaddress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/orderdate"
+                android:layout_marginTop="10dp"
+                android:paddingStart="10dp"
+                android:text="Delivery Address"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/addresstypeicon"
+                android:layout_width="40dp"
+                android:layout_height="45dp"
+                android:layout_below="@+id/orderaddress"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="8dp"
+                android:padding="12dp" />
+
+            <LinearLayout
+                android:id="@+id/addrsslayout"
+                android:layout_width="match_parent"
+                android:layout_height="65dp"
+                android:layout_below="@+id/orderaddress"
+                android:layout_marginTop="8dp"
+                android:layout_toEndOf="@+id/addresstypeicon"
+                android:orientation="vertical"
+                android:weightSum="2">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/addresstype"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:textColor="#3E424E"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/addressdetails"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:maxLines="2"
+                    android:paddingEnd="4dp"
+                    android:textColor="#C5C4CA"
+                    android:textSize="12sp" />
+
+
+            </LinearLayout>
+
+
+            <View
+                android:id="@+id/viewline"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_below="@+id/addrsslayout"
+                android:layout_marginStart="50dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="20dp"
+                android:background="#A7ABAE" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/billdetaillabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/viewline"
+                android:layout_marginTop="10dp"
+                android:paddingStart="10dp"
+                android:text="BILL DETAILS"
+                android:textAllCaps="true"
+                android:textColor="#292C3B"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/productslistview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/billdetaillabel"
+                android:layout_marginTop="10dp"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/hyphenview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/productslistview"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="10dp"
+                android:gravity="center"
+                android:hyphenationFrequency="full"
+                android:text="-- -- -- --  -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --" />
+
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/itemtotallabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/hyphenview"
+                android:layout_marginTop="10dp"
+                android:paddingStart="10dp"
+                android:text="Item Total"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/itemtotalvalue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/hyphenview"
+                android:layout_alignParentEnd="true"
+                android:layout_marginTop="10dp"
+                android:paddingEnd="10dp"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/gstlabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/itemtotallabel"
+                android:layout_marginTop="10dp"
+                android:paddingStart="10dp"
+                android:text="GST"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/gstvalue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/itemtotallabel"
+                android:layout_alignParentEnd="true"
+                android:layout_marginTop="10dp"
+                android:paddingEnd="10dp"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/deliverylabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/gstlabel"
+                android:layout_marginTop="10dp"
+                android:paddingStart="10dp"
+                android:text="Delivery Fee"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/deliveryvalue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/gstlabel"
+                android:layout_alignParentEnd="true"
+                android:layout_marginTop="10dp"
+                android:paddingEnd="10dp"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/offerlabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/deliverylabel"
+                android:layout_marginTop="10dp"
+                android:paddingStart="10dp"
+                android:text="Item Discount"
+                android:textColor="@color/cb_payu_blue"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/offervalue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/deliverylabel"
+                android:layout_alignParentEnd="true"
+                android:layout_marginTop="10dp"
+                android:paddingEnd="10dp"
+                android:textColor="#23de23"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/rewardslabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/offerlabel"
+                android:layout_marginTop="10dp"
+                android:paddingStart="10dp"
+                android:text="Reward Redeemed (-)"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/rewardsvalue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/offerlabel"
+                android:layout_alignParentEnd="true"
+                android:layout_marginTop="10dp"
+                android:paddingEnd="10dp"
+                android:textColor="#747683"
+                android:textSize="12sp" />
+
+            <View
+                android:id="@+id/viewline2"
+                android:layout_width="match_parent"
+                android:layout_height="0.3333dp"
+                android:layout_below="@+id/rewardslabel"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="20dp"
+                android:background="#A7ABAE" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/paidbylabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/viewline2"
+                android:layout_marginTop="20dp"
+                android:paddingStart="10dp"
+                android:text="Paid by"
+                android:textColor="#747683"
+                android:textSize="15sp" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/totalbill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/viewline2"
+                android:layout_alignParentEnd="true"
+                android:layout_marginTop="20dp"
+                android:paddingEnd="10dp"
+                android:textStyle="bold"
+                android:textColor="@color/black"
+                android:textSize="15sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="25dp"
+                android:layout_below="@+id/paidbylabel"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="20dp"
+                />
+
+
+        </RelativeLayout>
+
+
+
+    </androidx.core.widget.NestedScrollView>
+
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

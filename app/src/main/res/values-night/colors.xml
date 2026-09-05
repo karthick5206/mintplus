@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#0382C7</color>
+    <color name="purple_700">#DB261F</color>
+    <color name="colorprimarydark">#C00506</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFF</color>
+
+    <color name="color_gray">#D3D3D3</color>
+    <color name="color_black">#000000</color>
+    <color name="layout_background">#FDFDFD</color>
+    <color name="bottombar_background">#E6E6E8</color>
+    <color name="categorycolor">#535456</color>
+    <color name="topsellingcard">#F4F1F6</color>
+    <color name="pricecolor">#FCFBFE</color>
+    <color name="greydark">#969393</color>
+    <color name="carttitlecolor">#6B6B6C</color>
+    <color name="cartdesccolor">#B5BED5</color>
+    <color name="cartgstcolor">#86B5EC</color>
+    <color name="carttotalcolor">#525252</color>
+    <color name="red">#F54748</color>
+    <color name="cartbck">#F0F0F0</color>
+
+</resources>

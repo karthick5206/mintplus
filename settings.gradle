@@ -1,0 +1,3 @@
+include ':fluidbottomnavigation'
+include ':app'
+rootProject.name = "Mint"

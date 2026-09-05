@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/navgraph"
+    app:startDestination="@id/splashFragment">
+
+
+    <fragment
+        android:id="@+id/splashFragment"
+        android:name="com.mintplus.view.splash.splashFragment"
+        android:label="splashFragment"
+        tools:layout="@layout/fragment_splash">
+        <action
+            android:id="@+id/action_splashFragment_to_HomeFragment"
+            app:destination="@id/HomeFragment"
+             />
+        <action
+            android:id="@+id/action_splashFragment_to_SignupFragment2"
+            app:destination="@id/SignupFragment" />
+        <action
+            android:id="@+id/action_splashFragment_to_SigninFragment"
+            app:destination="@id/SigninFragment" />
+        <action
+            android:id="@+id/action_splashFragment_to_appupdateFragment"
+            app:destination="@id/appupdateFragment" />
+
+    </fragment>
+    <fragment
+        android:id="@+id/HomeFragment"
+        android:name="com.mintplus.view.Home.HomeFragment"
+        android:label="HomeFragment"
+        tools:layout="@layout/fragment_home" >
+        <action
+            android:id="@+id/action_HomeFragment_to_CheckoutFragment"
+            app:destination="@id/CheckoutFragment" />
+        <action
+            android:id="@+id/action_HomeFragment_to_exploreProducts"
+            app:destination="@id/ExploreProducts" />
+        <action
+            android:id="@+id/action_HomeFragment_to_CategoryListFragment"
+            app:destination="@id/CategoryListFragment" />
+        <action
+            android:id="@+id/action_HomeFragment_to_ProductDetailFragment"
+            app:destination="@id/ProductDetailFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/SearchFragment"
+        android:name="com.mintplus.view.Search.SearchFragment"
+        android:label="SearchFragment"
+        tools:layout="@layout/fragment_search">
+        <action
+            android:id="@+id/action_SearchFragment_to_CheckoutFragment"
+            app:destination="@id/CheckoutFragment" />
+        <action
+            android:id="@+id/action_SearchFragment_to_ProductDetailFragment"
+            app:destination="@id/ProductDetailFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/DealsFragment"
+        android:name="com.mintplus.view.Deals.DealsFragment"
+        android:label="DealsFragment"
+        tools:layout="@layout/fragment_deals"/>
+    <fragment
+        android:id="@+id/AccountFragment"
+        android:name="com.mintplus.view.AccountSetting.AccountFragment"
+        android:label="AccountFragment"
+        tools:layout="@layout/fragment_account">
+        <action
+            android:id="@+id/action_AccountFragment_to_WishListFragment"
+            app:destination="@id/WishListFragment" />
+        <action
+            android:id="@+id/action_AccountFragment_to_ShippingAddressFragment"
+            app:destination="@id/ShippingAddressFragment" />
+        <action
+            android:id="@+id/action_AccountFragment_to_splashFragment"
+            app:destination="@id/splashFragment" />
+        <action
+            android:id="@+id/action_AccountFragment_to_MyOrdersFragment"
+            app:destination="@id/MyOrdersFragment" />
+        <action
+            android:id="@+id/action_AccountFragment_to_CheckoutFragment"
+            app:destination="@id/CheckoutFragment" />
+        <action
+            android:id="@+id/action_AccountFragment_to_ReferFriendFragment"
+            app:destination="@id/ReferFriendFragment" />
+        <action
+            android:id="@+id/action_AccountFragment_to_helpSupportFragment"
+            app:destination="@id/HelpSupportFragment" />
+        <action
+            android:id="@+id/action_AccountFragment_to_manageProfileFragment"
+            app:destination="@id/manageProfileFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/CheckoutFragment"
+        android:name="com.mintplus.view.Checkout.CheckoutFragment"
+        android:label="CheckoutFragment"
+        tools:layout="@layout/fragment_cart">
+        <action
+            android:id="@+id/action_CheckoutFragment_to_FinalCheckoutFragment"
+            app:destination="@id/FinalCheckoutFragment" />
+        <action
+            android:id="@+id/action_CheckoutFragment_to_CouponFragment"
+            app:destination="@id/CouponFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/ExploreProducts"
+        android:name="com.mintplus.view.Products.ExploreProducts"
+        android:label="ExploreProducts"
+        tools:layout="@layout/fragment_exploreproducts">
+        <action
+            android:id="@+id/action_ExploreProducts_to_ProductDetailFragment"
+            app:destination="@id/ProductDetailFragment" />
+        <action
+            android:id="@+id/action_ExploreProducts_to_CheckoutFragment"
+            app:destination="@id/CheckoutFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/CategoryListFragment"
+        android:name="com.mintplus.view.Home.CategoryListFragment"
+        android:label="CategoryListFragment"
+        tools:layout="@layout/fragment_categorylist">
+        <action
+            android:id="@+id/action_CategoryListFragment_to_ExploreProducts"
+            app:destination="@id/ExploreProducts" />
+    </fragment>
+    <fragment
+        android:id="@+id/ProductDetailFragment"
+        android:name="com.mintplus.view.Products.ProductDetailFragment"
+        android:label="ProductDetailFragment"
+        tools:layout="@layout/fragment_productdetails">
+        <action
+            android:id="@+id/action_ProductDetailFragment_to_CheckoutFragment"
+            app:destination="@id/CheckoutFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/WishListFragment"
+        android:name="com.mintplus.view.AccountSetting.WishListFragment"
+        android:label="WishListFragment"
+        tools:layout="@layout/fragment_exploreproducts"/>
+    <fragment
+        android:id="@+id/SignupFragment"
+        android:name="com.mintplus.view.SignSignup.SignupFragment"
+        android:label="SignupFragment"
+        tools:layout="@layout/fragment_signup">
+        <action
+            android:id="@+id/action_SignupFragment_to_SigninFragment"
+            app:destination="@id/SigninFragment" />
+        <action
+            android:id="@+id/action_SignupFragment_to_OTPFragment"
+            app:destination="@id/OTPFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/SigninFragment"
+        android:name="com.mintplus.view.SignSignup.SigninFragment"
+        android:label="SigninFragment"
+        tools:layout="@layout/fragment_login">
+        <action
+            android:id="@+id/action_SigninFragment_to_SignupFragment"
+            app:destination="@id/SignupFragment" />
+        <action
+            android:id="@+id/action_SigninFragment_to_HomeFragment"
+            app:destination="@id/HomeFragment" />
+        <action
+            android:id="@+id/action_SigninFragment_to_OTPFragment"
+            app:destination="@id/OTPFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/ShippingAddressFragment"
+        android:name="com.mintplus.view.AccountSetting.ShippingAddressFragment"
+        android:label="ShippingAddressFragment"
+        tools:layout="@layout/fragment_shippingadd"/>
+    <fragment
+        android:id="@+id/OTPFragment"
+        android:name="com.mintplus.view.SignSignup.OTPFragment"
+        android:label="OTPFragment"
+        tools:layout="@layout/fragment_otp">
+        <action
+            android:id="@+id/action_OTPFragment_to_HomeFragment"
+            app:destination="@id/HomeFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/FinalCheckoutFragment"
+        android:name="com.mintplus.view.Checkout.FinalCheckoutFragment"
+        android:label="FinalCheckoutFragment"
+        tools:layout="@layout/fragment_finalcheckout"/>
+    <fragment
+        android:id="@+id/MyOrdersFragment"
+        android:name="com.mintplus.view.AccountSetting.MyOrdersFragment"
+        android:label="MyOrdersFragment"
+        tools:layout="@layout/fragment_categorylist">
+        <action
+            android:id="@+id/action_MyOrdersFragment_to_CheckoutFragment"
+            app:destination="@id/CheckoutFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/ReferFriendFragment"
+        android:name="com.mintplus.view.AccountSetting.ReferFriendFragment"
+        android:label="ReferFriendFragment"
+        tools:layout="@layout/fragment_referfriend"/>
+    <fragment
+        android:id="@+id/HelpSupportFragment"
+        android:name="com.mintplus.view.AccountSetting.HelpSupportFragment"
+        android:label="HelpSupportFragment"
+        tools:layout="@layout/fragment_helsupport">
+        <action
+            android:id="@+id/action_HelpSupportFragment_to_HelpContentFragment"
+            app:destination="@id/HelpContentFragment" />
+    </fragment>
+    <fragment
+        android:id="@+id/HelpContentFragment"
+        android:name="com.mintplus.view.AccountSetting.HelpContentFragment"
+        android:label="HelpContentFragment"
+        tools:layout="@layout/fragment_helpcontent"/>
+    <fragment
+        android:id="@+id/appupdateFragment"
+        android:name="com.mintplus.view.splash.AppupdateFragment"
+        android:label="AppupdateFragment"
+        tools:layout="@layout/fragment_update"/>
+    <fragment
+        android:id="@+id/CouponFragment"
+        android:name="com.mintplus.view.Checkout.CouponFragment"
+        android:label="CouponFragment"
+        tools:layout="@layout/fragment_coupon"/>
+    <fragment
+        android:id="@+id/manageProfileFragment"
+        android:name="com.mintplus.view.AccountSetting.ManageProfileFragment"
+        android:label="ManageProfileFragment"
+        tools:layout="@layout/fragment_profile"/>
+
+
+</navigation>
