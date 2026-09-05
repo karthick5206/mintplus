@@ -133,6 +133,26 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, actionLabel: Str
     }
 }
 
+/** Color-coded order/payment status pill, e.g. "DELIVERED", "CANCELLED". */
+@Composable
+fun StatusBadge(status: String, modifier: Modifier = Modifier) {
+    val extended = LocalMintExtendedColors.current
+    val (container, content) = when (status.uppercase()) {
+        "DELIVERED", "SUCCESS", "CONFIRMED" -> extended.success.copy(alpha = 0.15f) to extended.success
+        "CANCELLED", "FAILED" -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.error
+        "SHIPPED" -> extended.warning.copy(alpha = 0.18f) to extended.warning
+        else -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(container)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        Text(status, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = content)
+    }
+}
+
 /** Small rounded discount pill, e.g. "20% OFF". */
 @Composable
 fun DiscountBadge(percentOff: Int, modifier: Modifier = Modifier) {
