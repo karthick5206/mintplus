@@ -1,0 +1,118 @@
+export interface AdminInfo {
+  id: string;
+  email: string;
+  name: string;
+  role: 'ADMIN' | 'STAFF';
+}
+
+export interface Paginated<T> {
+  items: T[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
+export type OrderStatus = 'PLACED' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED';
+export type PaymentMode = 'COD' | 'ONLINE';
+
+export interface OrderItem {
+  id: string;
+  productId: string;
+  productName: string;
+  productLogo: string | null;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  units: string | null;
+  quantity: number;
+  price: number;
+  mrp: number;
+  offerAmount: number;
+  deliveryCost: number;
+}
+
+export interface AdminOrder {
+  id: string;
+  addressId: string;
+  paymentMode: PaymentMode;
+  orderAmount: number;
+  gstTotal: number;
+  deliveryTotal: number;
+  showGst: boolean;
+  showDelivery: boolean;
+  rewardsUsed: number;
+  couponAmount: number;
+  paymentStatus: PaymentStatus;
+  orderStatus: OrderStatus;
+  invoiceUrl: string | null;
+  createdAt: string;
+  items: OrderItem[];
+  customer: { id: string; name: string | null; email: string };
+  address: Record<string, unknown>;
+}
+
+export interface Product {
+  id: string;
+  vendorId: string;
+  categoryId: string;
+  name: string;
+  description: string | null;
+  price: number;
+  mrp: number;
+  offerAmount: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  deliveryCost: number;
+  units: string | null;
+  logoUrl: string | null;
+  imageUrls: string[];
+  isTopSelling: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Category {
+  id: string;
+  vendorId: string;
+  name: string;
+  imageUrl: string | null;
+  isActive: boolean;
+  _count?: { products: number };
+}
+
+export interface Customer {
+  id: string;
+  email: string;
+  mobile: string | null;
+  name: string | null;
+  profileImageUrl: string | null;
+  referralCode: string;
+  referredByCode: string | null;
+  rewardPoints: string;
+  gstin: string | null;
+  isOtpVerified: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomerDetail extends Customer {
+  addresses: Record<string, unknown>[];
+  orders: AdminOrder[];
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  minAmount: string;
+  maxAmount: string | null;
+  offerAmount: string;
+  isActive: boolean;
+  validFrom: string | null;
+  validTo: string | null;
+  createdAt: string;
+}

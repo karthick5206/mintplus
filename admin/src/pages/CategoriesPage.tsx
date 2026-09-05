@@ -1,0 +1,134 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { api } from '../api/client';
+import type { Category } from '../api/types';
+import Modal from '../components/Modal';
+
+const EMPTY_FORM = { name: '', imageUrl: '' };
+
+export default function CategoriesPage() {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Category | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+
+  async function load() {
+    setIsLoading(true);
+    try {
+      setCategories(await api.get<Category[]>('admin/categories'));
+    } catch {
+      setError('Failed to load categories');
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  function openCreate() {
+    setEditing(null);
+    setForm(EMPTY_FORM);
+    setShowForm(true);
+  }
+
+  function openEdit(category: Category) {
+    setEditing(category);
+    setForm({ name: category.name, imageUrl: category.imageUrl ?? '' });
+    setShowForm(true);
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    try {
+      if (editing) {
+        await api.patch(`admin/categories/${editing.id}`, form);
+      } else {
+        await api.post('admin/categories', form);
+      }
+      setShowForm(false);
+      await load();
+    } catch {
+      setError('Failed to save category');
+    }
+  }
+
+  async function deactivate(id: string) {
+    if (!confirm('Deactivate this category?')) return;
+    await api.delete(`admin/categories/${id}`);
+    await load();
+  }
+
+  return (
+    <div>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-semibold text-slate-900">Categories</h1>
+        <button
+          onClick={openCreate}
+          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+        >
+          Add category
+        </button>
+      </div>
+
+      {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        {isLoading ? (
+          <p className="text-slate-400">Loading…</p>
+        ) : (
+          categories.map((category) => (
+            <div key={category.id} className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="font-medium text-slate-800">{category.name}</h3>
+                {!category.isActive && <span className="text-xs text-red-500">inactive</span>}
+              </div>
+              <p className="mb-3 text-xs text-slate-500">{category._count?.products ?? 0} products</p>
+              <div className="flex gap-3 text-xs font-medium">
+                <button onClick={() => openEdit(category)} className="text-slate-600 hover:underline">
+                  Edit
+                </button>
+                <button onClick={() => deactivate(category.id)} className="text-red-600 hover:underline">
+                  Deactivate
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {showForm && (
+        <Modal title={editing ? 'Edit category' : 'Add category'} onClose={() => setShowForm(false)}>
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700">Name</label>
+              <input
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700">Image URL</label>
+              <input
+                value={form.imageUrl}
+                onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+            >
+              Save
+            </button>
+          </form>
+        </Modal>
+      )}
+    </div>
+  );
+}
