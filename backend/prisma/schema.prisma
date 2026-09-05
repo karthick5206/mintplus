@@ -1,0 +1,272 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OtpPurpose {
+  SIGNUP
+  LOGIN
+  RESET_PASSWORD
+}
+
+enum AddressType {
+  HOME
+  OFFICE
+  OTHER
+}
+
+enum PaymentMode {
+  COD
+  ONLINE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum OrderStatus {
+  PLACED
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model Customer {
+  id               String    @id @default(uuid())
+  mobile           String    @unique
+  email            String?
+  name             String?
+  passwordHash     String?
+  profileImageUrl  String?
+  referralCode     String    @unique
+  referredByCode   String?
+  rewardPoints     Decimal   @default(0) @db.Decimal(10, 2)
+  gstin            String?
+  isOtpVerified    Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  otpCodes      OtpCode[]
+  addresses     Address[]
+  wishlistItems WishlistItem[]
+  orders        Order[]
+  refreshTokens RefreshToken[]
+
+  @@map("customers")
+}
+
+model OtpCode {
+  id         String     @id @default(uuid())
+  customerId String?    @map("customer_id")
+  mobile     String
+  codeHash   String
+  purpose    OtpPurpose
+  expiresAt  DateTime   @map("expires_at")
+  consumedAt DateTime?  @map("consumed_at")
+  createdAt  DateTime   @default(now()) @map("created_at")
+
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([mobile, purpose])
+  @@map("otp_codes")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  customerId String    @map("customer_id")
+  tokenHash  String
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model Address {
+  id          String      @id @default(uuid())
+  customerId  String      @map("customer_id")
+  houseNo     String?     @map("house_no")
+  addressLine String      @map("address_line")
+  city        String?
+  district    String?
+  state       String?
+  country     String      @default("India")
+  pincode     String?
+  landmark    String?
+  latitude    Decimal?    @db.Decimal(9, 6)
+  longitude   Decimal?    @db.Decimal(9, 6)
+  addressType AddressType @default(HOME) @map("address_type")
+  isDefault   Boolean     @default(false) @map("is_default")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  orders   Order[]
+
+  @@map("addresses")
+}
+
+model Vendor {
+  id         String   @id @default(uuid())
+  name       String
+  showGst    Boolean  @default(true) @map("show_gst")
+  showDelivery Boolean @default(true) @map("show_delivery")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  categories Category[]
+  products   Product[]
+
+  @@map("vendors")
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  vendorId  String   @map("vendor_id")
+  name      String
+  imageUrl  String?  @map("image_url")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  vendor   Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id             String   @id @default(uuid())
+  vendorId       String   @map("vendor_id")
+  categoryId     String   @map("category_id")
+  name           String
+  description    String?
+  price          Decimal  @db.Decimal(10, 2)
+  mrp            Decimal  @db.Decimal(10, 2)
+  offerAmount    Decimal  @default(0) @map("offer_amount") @db.Decimal(10, 2)
+  cgst           Decimal  @default(0) @db.Decimal(5, 2)
+  sgst           Decimal  @default(0) @db.Decimal(5, 2)
+  igst           Decimal  @default(0) @db.Decimal(5, 2)
+  deliveryCost   Decimal  @default(0) @map("delivery_cost") @db.Decimal(10, 2)
+  units          String?
+  logoUrl        String?  @map("logo_url")
+  imageUrls      String[] @map("image_urls")
+  isTopSelling   Boolean  @default(false) @map("is_top_selling")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  vendor        Vendor         @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  category      Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  wishlistItems WishlistItem[]
+  orderItems    OrderItem[]
+
+  @@index([categoryId])
+  @@map("products")
+}
+
+model WishlistItem {
+  customerId String   @map("customer_id")
+  productId  String   @map("product_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([customerId, productId])
+  @@map("wishlist_items")
+}
+
+model Coupon {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  description String?
+  minAmount   Decimal  @default(0) @map("min_amount") @db.Decimal(10, 2)
+  maxAmount   Decimal? @map("max_amount") @db.Decimal(10, 2)
+  offerAmount Decimal  @map("offer_amount") @db.Decimal(10, 2)
+  isActive    Boolean  @default(true) @map("is_active")
+  validFrom   DateTime? @map("valid_from")
+  validTo     DateTime? @map("valid_to")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  orders Order[]
+
+  @@map("coupons")
+}
+
+model Order {
+  id              String        @id @default(uuid())
+  customerId      String        @map("customer_id")
+  addressId       String        @map("address_id")
+  paymentMode     PaymentMode   @map("payment_mode")
+  orderAmount     Decimal       @map("order_amount") @db.Decimal(10, 2)
+  gstTotal        Decimal       @default(0) @map("gst_total") @db.Decimal(10, 2)
+  deliveryTotal   Decimal       @default(0) @map("delivery_total") @db.Decimal(10, 2)
+  showGst         Boolean       @default(true) @map("show_gst")
+  showDelivery    Boolean       @default(true) @map("show_delivery")
+  rewardsUsed     Decimal       @default(0) @map("rewards_used") @db.Decimal(10, 2)
+  couponId        String?       @map("coupon_id")
+  couponAmount    Decimal       @default(0) @map("coupon_amount") @db.Decimal(10, 2)
+  paymentStatus   PaymentStatus @default(PENDING) @map("payment_status")
+  orderStatus     OrderStatus   @default(PLACED) @map("order_status")
+  cashfreeOrderId String?       @map("cashfree_order_id")
+  invoiceUrl      String?       @map("invoice_url")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  customer Customer    @relation(fields: [customerId], references: [id])
+  address  Address     @relation(fields: [addressId], references: [id])
+  coupon   Coupon?     @relation(fields: [couponId], references: [id])
+  items    OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id                  String  @id @default(uuid())
+  orderId             String  @map("order_id")
+  productId           String  @map("product_id")
+  productNameSnapshot String  @map("product_name_snapshot")
+  productLogoSnapshot String? @map("product_logo_snapshot")
+  cgst                Decimal @default(0) @db.Decimal(5, 2)
+  sgst                Decimal @default(0) @db.Decimal(5, 2)
+  igst                Decimal @default(0) @db.Decimal(5, 2)
+  units               String?
+  quantity             Int     @default(1)
+  price               Decimal @db.Decimal(10, 2)
+  mrp                 Decimal @db.Decimal(10, 2)
+  offerAmount         Decimal @default(0) @map("offer_amount") @db.Decimal(10, 2)
+  deliveryCost        Decimal @default(0) @map("delivery_cost") @db.Decimal(10, 2)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+model AccountMenu {
+  id        String   @id @default(uuid())
+  menuName  String   @map("menu_name")
+  menuCode  String   @unique @map("menu_code")
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+
+  @@map("account_menus")
+}
+
+model AppConfig {
+  id                String @id @default(uuid())
+  minAndroidVersion String @map("min_android_version")
+  minIosVersion     String @map("min_ios_version")
+  forceUpdate       Boolean @default(false) @map("force_update")
+
+  @@map("app_config")
+}
