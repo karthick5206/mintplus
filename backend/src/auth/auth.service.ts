@@ -87,6 +87,11 @@ export class AuthService {
           },
         });
 
+    if (!existing) {
+      await this.emailService.sendWelcomeEmail(customer.email, customer.name ?? customer.email);
+      await this.emailService.notifyAdminNewCustomer(customer.name ?? customer.email, customer.email);
+    }
+
     const devOtp = await this.issueOtp(dto.email, OtpPurpose.SIGNUP, customer.id);
     return { customerId: customer.id, email: customer.email, devOtp };
   }

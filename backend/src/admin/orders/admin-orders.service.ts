@@ -3,13 +3,17 @@ import type { OrderStatus, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { toOrderResponse } from '../../orders/orders.mapper.js';
 import { toNumber } from '../../common/decimal.mapper.js';
+import { EmailService } from '../../email/email.service.js';
 import type { OrderItemQuantityDto } from './dto/update-order-items.dto.js';
 
 const LOCKED_STATUSES: OrderStatus[] = ['DELIVERED', 'CANCELLED'];
 
 @Injectable()
 export class AdminOrdersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emailService: EmailService,
+  ) {}
 
   async list(status: OrderStatus | undefined, page = 1, limit = 20) {
     const where = status ? { orderStatus: status } : {};
@@ -53,6 +57,11 @@ export class AdminOrdersService {
       data: { paymentStatus, orderStatus },
       include: { items: true, customer: true, address: true },
     });
+
+    if (orderStatus) {
+      await this.emailService.notifyOrderStatusChanged(updated.customer.email, updated.id, orderStatus);
+    }
+
     return this.toDetailResponse(updated);
   }
 
@@ -72,6 +81,9 @@ export class AdminOrdersService {
       data: { orderStatus: 'CANCELLED', cancelReason: reason, cancelledAt: new Date() },
       include: { items: true, customer: true, address: true },
     });
+
+    await this.emailService.notifyOrderCancelled(updated.customer.email, updated.id, reason);
+
     return this.toDetailResponse(updated);
   }
 

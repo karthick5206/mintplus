@@ -4,6 +4,7 @@ import type { Customer } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { toNumber } from '../common/decimal.mapper.js';
 import { CouponsService } from '../coupons/coupons.service.js';
+import { EmailService } from '../email/email.service.js';
 import { toOrderResponse } from './orders.mapper.js';
 import { PAYMENT_GATEWAY, type PaymentGateway } from './payment/payment-gateway.interface.js';
 import type { CreateOrderDto } from './dto/create-order.dto.js';
@@ -14,6 +15,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly couponsService: CouponsService,
+    private readonly emailService: EmailService,
     @Inject(PAYMENT_GATEWAY) private readonly paymentGateway: PaymentGateway,
   ) {}
 
@@ -99,6 +101,13 @@ export class OrdersService {
       include: { items: true },
     });
 
+    await this.emailService.notifyOrderPlaced(customer.email, {
+      id: order.id,
+      orderAmount,
+      paymentMode: order.paymentMode,
+      items: order.items.map((item) => ({ productName: item.productNameSnapshot, quantity: item.quantity })),
+    });
+
     if (dto.paymentMode === PaymentMode.ONLINE) {
       const session = await this.paymentGateway.createOrderSession({
         orderId: order.id,
@@ -126,6 +135,13 @@ export class OrdersService {
       },
       include: { items: true },
     });
+
+    if (dto.orderStatus === OrderStatus.CANCELLED) {
+      await this.emailService.notifyOrderCancelled(customer.email, order.id, 'Cancelled by customer');
+    } else if (dto.orderStatus) {
+      await this.emailService.notifyOrderStatusChanged(customer.email, order.id, dto.orderStatus);
+    }
+
     return toOrderResponse(updated);
   }
 
