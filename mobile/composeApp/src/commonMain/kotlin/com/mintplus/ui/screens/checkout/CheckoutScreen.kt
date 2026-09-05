@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.mintplus.shared.network.dto.AddressDto
 import com.mintplus.shared.viewmodel.CheckoutViewModel
-import com.mintplus.shared.viewmodel.PaymentMode
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.PrimaryButton
 import com.mintplus.ui.theme.MintSpacing
@@ -76,13 +75,13 @@ fun CheckoutScreen(
             Text("Payment method", style = MaterialTheme.typography.titleMedium)
             PaymentOption(
                 label = "Cash on delivery",
-                selected = uiState.paymentMode == PaymentMode.COD,
-                onSelect = { viewModel.setPaymentMode(PaymentMode.COD) },
+                selected = true,
+                onSelect = {},
             )
-            PaymentOption(
-                label = "Pay online",
-                selected = uiState.paymentMode == PaymentMode.ONLINE,
-                onSelect = { viewModel.setPaymentMode(PaymentMode.ONLINE) },
+            Text(
+                "Online payment coming soon",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             Text("Coupon", style = MaterialTheme.typography.titleMedium)
