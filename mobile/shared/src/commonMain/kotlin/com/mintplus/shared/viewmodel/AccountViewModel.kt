@@ -17,6 +17,7 @@ data class AccountUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val loggedOut: Boolean = false,
+    val isDeletingAccount: Boolean = false,
 )
 
 class AccountViewModel(
@@ -49,6 +50,20 @@ class AccountViewModel(
         viewModelScope.launch {
             authRepository.logout()
             _uiState.value = _uiState.value.copy(loggedOut = true)
+        }
+    }
+
+    fun deleteAccount() {
+        _uiState.value = _uiState.value.copy(isDeletingAccount = true, errorMessage = null)
+        viewModelScope.launch {
+            runCatching {
+                accountApi.deleteAccount()
+                authRepository.logout()
+            }.onSuccess {
+                _uiState.value = _uiState.value.copy(isDeletingAccount = false, loggedOut = true)
+            }.onFailure { error ->
+                _uiState.value = _uiState.value.copy(isDeletingAccount = false, errorMessage = error.friendlyMessage())
+            }
         }
     }
 }

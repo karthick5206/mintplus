@@ -1,15 +1,40 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export default function AccountPage() {
   const { customer, logout } = useAuth();
   const navigate = useNavigate();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   if (!customer) return null;
 
   function handleLogout() {
     logout();
     navigate('/');
+  }
+
+  async function handleDeleteAccount() {
+    if (
+      !confirm(
+        'Delete your MintPlus account? Your profile, saved addresses, and wishlist will be permanently removed. This cannot be undone.',
+      )
+    ) {
+      return;
+    }
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      await api.delete('account/me');
+      logout();
+      navigate('/');
+    } catch {
+      setDeleteError('Could not delete your account. Please try again.');
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   return (
@@ -47,6 +72,18 @@ export default function AccountPage() {
       >
         Log out
       </button>
+
+      <div className="mt-8 border-t border-slate-200 pt-6">
+        {deleteError && <p className="mb-2 text-sm text-red-600">{deleteError}</p>}
+        <button
+          onClick={handleDeleteAccount}
+          disabled={isDeleting}
+          className="text-sm font-medium text-red-600 hover:underline disabled:opacity-50"
+        >
+          {isDeleting ? 'Deleting account…' : 'Delete my account'}
+        </button>
+        <p className="mt-1 text-xs text-slate-400">Permanently removes your profile, addresses, and wishlist.</p>
+      </div>
     </div>
   );
 }

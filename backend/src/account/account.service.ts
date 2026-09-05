@@ -31,4 +31,43 @@ export class AccountService {
       referralCode: customer.referralCode,
     };
   }
+
+  /**
+   * Customer-initiated account deletion. Orders are kept (the CRM's sales history and any
+   * accounting records depend on them) but every piece of the customer's own data -- addresses,
+   * wishlist, OTP history, refresh tokens, and their identity on the customer row itself -- is
+   * wiped or anonymized. The freed-up email can be reused for a new signup afterwards.
+   */
+  async deleteAccount(customerId: string) {
+    // Orders keep a hard (non-cascading) FK to their delivery address, so an address that's
+    // ever been shipped to must survive -- only addresses with no order history can be dropped.
+    const referencedAddressIds = await this.prisma.order.findMany({
+      where: { customerId },
+      select: { addressId: true },
+      distinct: ['addressId'],
+    });
+
+    await this.prisma.$transaction([
+      this.prisma.address.deleteMany({
+        where: { customerId, id: { notIn: referencedAddressIds.map((o) => o.addressId) } },
+      }),
+      this.prisma.wishlistItem.deleteMany({ where: { customerId } }),
+      this.prisma.otpCode.deleteMany({ where: { customerId } }),
+      this.prisma.refreshToken.deleteMany({ where: { customerId } }),
+      this.prisma.customer.update({
+        where: { id: customerId },
+        data: {
+          name: null,
+          email: `deleted-${customerId}@deleted.mintplus.invalid`,
+          mobile: null,
+          gstin: null,
+          profileImageUrl: null,
+          passwordHash: null,
+          isOtpVerified: false,
+          deletedAt: new Date(),
+        },
+      }),
+    ]);
+    return { success: true };
+  }
 }
