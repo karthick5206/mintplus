@@ -105,7 +105,11 @@ export class OrdersService {
       id: order.id,
       orderAmount,
       paymentMode: order.paymentMode,
-      items: order.items.map((item) => ({ productName: item.productNameSnapshot, quantity: item.quantity })),
+      items: order.items.map((item) => ({
+        productName: item.productNameSnapshot,
+        quantity: item.quantity,
+        productLogo: item.productLogoSnapshot,
+      })),
     });
 
     if (dto.paymentMode === PaymentMode.ONLINE) {

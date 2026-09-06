@@ -182,16 +182,23 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    const stored = await this.prisma.refreshToken.findFirst({
-      where: { customerId: payload.sub, revokedAt: null },
+    // A customer can hold several valid, non-revoked refresh tokens at once (multiple devices,
+    // or a re-login that didn't revoke the previous session), so the presented token has to be
+    // matched against each candidate's hash -- comparing against only the most recent row would
+    // wrongly reject a still-valid token from an older session.
+    const candidates = await this.prisma.refreshToken.findMany({
+      where: { customerId: payload.sub, revokedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: 'desc' },
     });
-    if (!stored || stored.expiresAt < new Date()) {
-      throw new UnauthorizedException('Refresh token expired or revoked');
+    let stored: (typeof candidates)[number] | undefined;
+    for (const candidate of candidates) {
+      if (await bcrypt.compare(refreshToken, candidate.tokenHash)) {
+        stored = candidate;
+        break;
+      }
     }
-    const matches = await bcrypt.compare(refreshToken, stored.tokenHash);
-    if (!matches) {
-      throw new UnauthorizedException('Invalid refresh token');
+    if (!stored) {
+      throw new UnauthorizedException('Refresh token expired or revoked');
     }
 
     await this.prisma.refreshToken.update({ where: { id: stored.id }, data: { revokedAt: new Date() } });

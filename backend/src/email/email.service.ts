@@ -16,7 +16,7 @@ export interface OrderEmailSummary {
   id: string;
   orderAmount: number;
   paymentMode: string;
-  items: { productName: string; quantity: number }[];
+  items: { productName: string; quantity: number; productLogo: string | null }[];
 }
 
 @Injectable()
@@ -63,14 +63,16 @@ export class EmailService {
       return null;
     });
     const invoiceLink = this.invoiceService.mintLink(order.id);
-    const itemsHtml = orderItemsHtml(order.items);
+    const appBaseUrl = this.config.get<string>('APP_BASE_URL', 'http://localhost:3000');
+    const itemsHtml = orderItemsHtml(order.items, appBaseUrl);
 
     await Promise.all([
       this.send(
         [customerEmail],
         `Order confirmed - #${order.id.slice(0, 8)}`,
-        `<p>Thanks for your order! Here's your invoice:</p>
-         ${invoiceHtml ?? `${itemsHtml}<p><b>Total: Rs ${order.orderAmount.toFixed(2)}</b> (${order.paymentMode})</p>`}
+        `<p>Thanks for your order! Here's what's on the way:</p>
+         ${itemsHtml}
+         ${invoiceHtml ?? `<p><b>Total: Rs ${order.orderAmount.toFixed(2)}</b> (${order.paymentMode})</p>`}
          <p style="margin-top:16px"><a href="${invoiceLink}" style="color:#db261f">View / download invoice</a></p>
          <p>We'll email you again when your order status changes.</p>`,
       ),
@@ -141,11 +143,18 @@ export class EmailService {
       return;
     }
 
+    const appBaseUrl = this.config.get<string>('APP_BASE_URL', 'http://localhost:3000');
+    const brand: EmailBrand = {
+      businessName: this.config.get<string>('BUSINESS_NAME', 'MintPlus'),
+      logoUrl: this.config.get<string>('BUSINESS_LOGO_URL') || `${appBaseUrl}/uploads/branding/logo.png`,
+      businessAddress: this.config.get<string>('BUSINESS_ADDRESS', ''),
+    };
+
     const body = {
-      from: { address: fromAddress, name: this.config.get<string>('ZEPTOMAIL_FROM_NAME', 'MintPlus') },
+      from: { address: fromAddress, name: this.config.get<string>('ZEPTOMAIL_FROM_NAME', brand.businessName) },
       to: toEmails.map((email) => ({ email_address: { address: email } })),
       subject,
-      htmlbody: wrapEmailTemplate(subject, bodyHtml),
+      htmlbody: wrapEmailTemplate(subject, bodyHtml, brand),
     };
 
     try {
@@ -172,9 +181,32 @@ export class EmailService {
   }
 }
 
-function orderItemsHtml(items: { productName: string; quantity: number }[]): string {
-  const rows = items.map((item) => `<li>${escapeHtml(item.productName)} x${item.quantity}</li>`).join('');
-  return `<ul>${rows}</ul>`;
+function orderItemsHtml(items: OrderEmailSummary['items'], appBaseUrl: string): string {
+  const rows = items
+    .map((item) => {
+      const imageUrl = resolveAssetUrl(item.productLogo, appBaseUrl);
+      const thumbnail = imageUrl
+        ? `<img src="${escapeHtml(imageUrl)}" width="48" height="48" alt="${escapeHtml(item.productName)}" style="display:block;width:48px;height:48px;border-radius:8px;object-fit:cover;border:1px solid #e7e4e1" />`
+        : `<div style="width:48px;height:48px;border-radius:8px;background:#f0eeec"></div>`;
+      return `
+        <tr>
+          <td style="padding:6px 12px 6px 0;width:48px">${thumbnail}</td>
+          <td style="padding:6px 0;vertical-align:middle;border-bottom:1px solid #f0eeec">
+            <div style="font-weight:600;font-size:14px;color:#1c1b1f">${escapeHtml(item.productName)}</div>
+            <div style="color:#6b6864;font-size:12.5px">Qty: ${item.quantity}</div>
+          </td>
+        </tr>`;
+    })
+    .join('');
+  return `<table role="presentation" style="width:100%;border-collapse:collapse;margin:14px 0">${rows}</table>`;
+}
+
+/** Product image paths come back as server-relative ("/uploads/products/x.webp") -- an email
+ * client has no notion of "relative to this API", so they need the API host prefixed. */
+function resolveAssetUrl(path: string | null, appBaseUrl: string): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//.test(path)) return path;
+  return `${appBaseUrl}${path}`;
 }
 
 function escapeHtml(value: string): string {
@@ -187,31 +219,48 @@ function escapeHtml(value: string): string {
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-/** Wraps every outgoing email in a consistent branded header/footer. */
-function wrapEmailTemplate(preheader: string, bodyHtml: string): string {
+interface EmailBrand {
+  businessName: string;
+  logoUrl: string;
+  businessAddress: string;
+}
+
+/** Wraps every outgoing email in a consistent branded header/footer, driven entirely by the
+ * BUSINESS_NAME / BUSINESS_LOGO_URL / BUSINESS_ADDRESS env vars -- change the look of every
+ * email account-wide without touching this template. */
+function wrapEmailTemplate(preheader: string, bodyHtml: string, brand: EmailBrand): string {
+  const { businessName, logoUrl, businessAddress } = brand;
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#111827">
+<body style="margin:0;padding:0;background:#f0eeec;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#1c1b1f">
   <span style="display:none;max-height:0;overflow:hidden">${escapeHtml(preheader)}</span>
-  <table role="presentation" width="100%" style="padding:24px 0">
+  <table role="presentation" width="100%" style="padding:32px 16px">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden">
+        <table role="presentation" width="100%" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08)">
           <tr>
-            <td style="background:#db261f;padding:20px 32px">
-              <span style="font-size:20px;font-weight:700;color:#ffffff">MintPlus</span>
+            <td style="background:linear-gradient(135deg,#db261f,#a3140f);padding:28px 32px">
+              <table role="presentation"><tr>
+                <td style="vertical-align:middle">
+                  <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(businessName)}" width="44" height="44" style="display:block;border-radius:50%;border:2px solid rgba(255,255,255,0.4)" />
+                </td>
+                <td style="vertical-align:middle;padding-left:14px">
+                  <span style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.3px">${escapeHtml(businessName)}</span>
+                </td>
+              </tr></table>
             </td>
           </tr>
           <tr>
-            <td style="padding:32px;font-size:15px;line-height:1.6">
+            <td style="padding:32px;font-size:15px;line-height:1.65">
               ${bodyHtml}
             </td>
           </tr>
           <tr>
-            <td style="padding:20px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280">
-              <p style="margin:0 0 4px">MintPlus &middot; Fresh groceries, delivered fast</p>
-              <p style="margin:0">&copy; ${CURRENT_YEAR} MintPlus. This is an automated message, please do not reply directly to this email.</p>
+            <td style="padding:24px 32px;background:#f7f5f3;border-top:1px solid #e7e4e1;font-size:12px;line-height:1.6;color:#6b6864">
+              <p style="margin:0 0 6px;font-weight:600;color:#3a3835">${escapeHtml(businessName)}</p>
+              ${businessAddress ? `<p style="margin:0 0 6px">${escapeHtml(businessAddress)}</p>` : ''}
+              <p style="margin:0">&copy; ${CURRENT_YEAR} ${escapeHtml(businessName)}. This is an automated message, please do not reply directly to this email.</p>
             </td>
           </tr>
         </table>
