@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mintplus.shared.domain.priceWithTax
+import com.mintplus.shared.domain.taxRate
 import com.mintplus.shared.network.dto.ProductDto
 import com.mintplus.ui.theme.MintSpacing
 import kotlin.math.roundToInt
@@ -78,6 +80,15 @@ fun ProductCard(product: ProductDto, modifier: Modifier = Modifier, onClick: () 
                     )
                 }
             }
+            if (product.taxRate > 0) {
+                Text(
+                    text = "₹${roundTo2(product.priceWithTax)} incl. GST",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
+
+private fun roundTo2(value: Double): Double = kotlin.math.round(value * 100) / 100

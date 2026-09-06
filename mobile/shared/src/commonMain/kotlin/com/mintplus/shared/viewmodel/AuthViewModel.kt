@@ -42,14 +42,13 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         }
     }
 
-    fun startLoginOtp(email: String) {
+    fun login(email: String, password: String, onLoggedIn: () -> Unit) {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
-            runCatching { authRepository.requestOtp(email, "LOGIN") }
-                .onSuccess { response ->
-                    _uiState.update {
-                        it.copy(isLoading = false, step = AuthStep.ENTER_OTP, email = email, devOtpHint = response.devOtp)
-                    }
+            runCatching { authRepository.login(email, password) }
+                .onSuccess {
+                    _uiState.update { it.copy(isLoading = false, step = AuthStep.VERIFIED, email = email) }
+                    onLoggedIn()
                 }
                 .onFailure { error -> _uiState.update { it.copy(isLoading = false, errorMessage = error.friendlyMessage()) } }
         }

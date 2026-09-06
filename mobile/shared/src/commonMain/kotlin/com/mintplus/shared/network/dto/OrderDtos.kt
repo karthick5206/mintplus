@@ -40,6 +40,9 @@ data class OrderItemDto(
 data class PaymentSessionDto(val cashfreeOrderId: String, val cashfreeToken: String)
 
 @Serializable
+data class InvoiceLinkDto(val url: String)
+
+@Serializable
 data class OrderDto(
     val id: String,
     val addressId: String,
@@ -54,6 +57,8 @@ data class OrderDto(
     val paymentStatus: String,
     val orderStatus: String,
     val invoiceUrl: String? = null,
+    val cancelReason: String? = null,
+    val cancelledAt: String? = null,
     val createdAt: String,
     val items: List<OrderItemDto> = emptyList(),
     val payment: PaymentSessionDto? = null,

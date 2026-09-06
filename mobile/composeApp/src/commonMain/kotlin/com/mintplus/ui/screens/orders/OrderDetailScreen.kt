@@ -29,12 +29,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.mintplus.shared.network.dto.OrderDto
 import com.mintplus.shared.network.dto.OrderItemDto
 import com.mintplus.shared.viewmodel.OrderDetailViewModel
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.FullScreenLoading
 import com.mintplus.ui.components.NetworkImage
+import com.mintplus.ui.components.SecondaryButton
 import com.mintplus.ui.components.StatusBadge
+import com.mintplus.ui.platform.rememberUrlOpener
 import com.mintplus.ui.theme.MintSpacing
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -44,6 +47,7 @@ import org.koin.core.parameter.parametersOf
 fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
     val viewModel: OrderDetailViewModel = koinViewModel(parameters = { parametersOf(orderId) })
     val uiState by viewModel.uiState.collectAsState()
+    val openUrl = rememberUrlOpener()
 
     Scaffold(
         topBar = {
@@ -74,6 +78,10 @@ fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
                         Text(order.paymentMode, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
+                    if (order.orderStatus == "CANCELLED") {
+                        CancelledBanner(order)
+                    }
+
                     Column(verticalArrangement = Arrangement.spacedBy(MintSpacing.sm)) {
                         order.items.forEach { item -> OrderItemRow(item) }
                     }
@@ -87,8 +95,37 @@ fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
                             SummaryLine("Total", order.orderAmount, emphasize = true)
                         }
                     }
+
+                    if (uiState.errorMessage != null && uiState.order != null) {
+                        ErrorMessage(uiState.errorMessage!!)
+                    }
+
+                    SecondaryButton(
+                        text = if (uiState.isLoadingInvoice) "Opening invoice…" else "View / print invoice",
+                        onClick = { viewModel.viewInvoice { url -> openUrl(url) } },
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CancelledBanner(order: OrderDto) {
+    val refundAmount = if (order.paymentStatus == "SUCCESS") order.orderAmount else 0.0
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+    ) {
+        Column(modifier = Modifier.padding(MintSpacing.md), verticalArrangement = Arrangement.spacedBy(MintSpacing.xs)) {
+            order.cancelReason?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+            }
+            Text(
+                "Refund amount: ₹$refundAmount" + if (refundAmount == 0.0) " (COD -- no refund applicable)" else "",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
         }
     }
 }

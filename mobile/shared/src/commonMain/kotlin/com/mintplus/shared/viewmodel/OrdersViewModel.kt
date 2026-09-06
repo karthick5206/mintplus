@@ -37,6 +37,8 @@ data class OrderDetailUiState(
     val order: OrderDto? = null,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
+    val isLoadingInvoice: Boolean = false,
+    val invoiceUrl: String? = null,
 )
 
 class OrderDetailViewModel(private val ordersApi: OrdersApi, private val orderId: String) : ViewModel() {
@@ -53,6 +55,18 @@ class OrderDetailViewModel(private val ordersApi: OrdersApi, private val orderId
             runCatching { ordersApi.getOne(orderId) }
                 .onSuccess { order -> _uiState.value = _uiState.value.copy(isLoading = false, order = order) }
                 .onFailure { error -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = error.friendlyMessage()) }
+        }
+    }
+
+    fun viewInvoice(onLinkReady: (String) -> Unit) {
+        _uiState.value = _uiState.value.copy(isLoadingInvoice = true, errorMessage = null)
+        viewModelScope.launch {
+            runCatching { ordersApi.getInvoiceLink(orderId) }
+                .onSuccess { link ->
+                    _uiState.value = _uiState.value.copy(isLoadingInvoice = false, invoiceUrl = link.url)
+                    onLinkReady(link.url)
+                }
+                .onFailure { error -> _uiState.value = _uiState.value.copy(isLoadingInvoice = false, errorMessage = error.friendlyMessage()) }
         }
     }
 }

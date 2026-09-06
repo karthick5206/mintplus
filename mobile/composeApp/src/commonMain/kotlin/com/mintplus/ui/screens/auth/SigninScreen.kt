@@ -2,6 +2,7 @@ package com.mintplus.ui.screens.auth
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.mintplus.shared.viewmodel.AuthViewModel
 import com.mintplus.ui.components.AuthHeader
 import com.mintplus.ui.components.ErrorMessage
@@ -21,12 +23,13 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SigninScreen(
-    onOtpRequested: (email: String) -> Unit,
+    onLoggedIn: () -> Unit,
     onNavigateSignup: () -> Unit,
     onForgotPassword: () -> Unit,
     viewModel: AuthViewModel = koinViewModel(),
 ) {
     var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     val uiState by viewModel.uiState.collectAsState()
 
     ScreenScaffoldColumn {
@@ -40,16 +43,21 @@ fun SigninScreen(
             keyboardType = KeyboardType.Email,
         )
 
+        MintTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = "Password",
+            leadingIcon = Icons.Filled.Lock,
+            visualTransformation = PasswordVisualTransformation(),
+        )
+
         uiState.errorMessage?.let { ErrorMessage(it) }
 
         PrimaryButton(
-            text = "Send OTP",
+            text = "Sign in",
             isLoading = uiState.isLoading,
-            enabled = isValidEmail(email),
-            onClick = {
-                viewModel.startLoginOtp(email)
-                onOtpRequested(email)
-            },
+            enabled = isValidEmail(email) && password.length >= 6,
+            onClick = { viewModel.login(email, password, onLoggedIn) },
         )
 
         TextButton(onClick = onNavigateSignup) {

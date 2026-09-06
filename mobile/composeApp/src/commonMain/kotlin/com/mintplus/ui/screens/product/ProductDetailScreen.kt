@@ -28,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.mintplus.shared.domain.priceWithTax
+import com.mintplus.shared.domain.taxRate
 import com.mintplus.shared.viewmodel.ProductDetailViewModel
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.FullScreenLoading
@@ -100,6 +102,13 @@ fun ProductDetailScreen(
                                     modifier = Modifier.padding(start = MintSpacing.sm),
                                 )
                             }
+                        }
+                        if (product.taxRate > 0) {
+                            Text(
+                                "₹${product.priceWithTax} incl. GST (${product.taxRate}%)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
 
                         product.description?.let {

@@ -79,7 +79,7 @@ fun App() {
                         )
 
                         is Screen.Signin -> SigninScreen(
-                            onOtpRequested = { email -> navigator.push(Screen.Otp(email, "LOGIN")) },
+                            onLoggedIn = { navigator.replaceAll(Screen.Home) },
                             onNavigateSignup = { navigator.push(Screen.Signup) },
                             onForgotPassword = { navigator.push(Screen.ForgotPassword) },
                         )
