@@ -6,6 +6,7 @@ const NAV_ITEMS = [
   { to: '/orders', label: 'Orders' },
   { to: '/products', label: 'Products' },
   { to: '/categories', label: 'Categories' },
+  { to: '/banners', label: 'Banners' },
   { to: '/customers', label: 'Customers' },
   { to: '/coupons', label: 'Coupons' },
 ];

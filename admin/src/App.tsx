@@ -9,6 +9,7 @@ import ProductsPage from './pages/ProductsPage';
 import CategoriesPage from './pages/CategoriesPage';
 import CustomersPage from './pages/CustomersPage';
 import CouponsPage from './pages/CouponsPage';
+import BannersPage from './pages/BannersPage';
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
             <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/customers" element={<CustomersPage />} />
             <Route path="/coupons" element={<CouponsPage />} />
+            <Route path="/banners" element={<BannersPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

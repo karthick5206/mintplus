@@ -144,6 +144,16 @@ export interface DashboardSummary {
   latestOrders: DashboardLatestOrder[];
 }
 
+export interface Banner {
+  id: string;
+  imageUrl: string;
+  title: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Coupon {
   id: string;
   code: string;
