@@ -14,7 +14,7 @@ export default function SignupPage() {
     setError(null);
     setIsLoading(true);
     try {
-      await api.post('auth/signup', { ...form, mobile: form.mobile || undefined });
+      await api.post('auth/signup', form);
       navigate('/verify-otp', { state: { email: form.email, purpose: 'SIGNUP' } });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Something went wrong');
@@ -42,9 +42,11 @@ export default function SignupPage() {
           className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
         />
         <input
+          required
+          type="tel"
           value={form.mobile}
           onChange={(e) => setForm({ ...form, mobile: e.target.value })}
-          placeholder="Mobile number (optional)"
+          placeholder="Mobile number"
           className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
         />
         <input

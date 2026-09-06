@@ -9,6 +9,7 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isLoadingInvoice, setIsLoadingInvoice] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -23,6 +24,17 @@ export default function OrderDetailPage() {
       setOrder(updated);
     } finally {
       setIsCancelling(false);
+    }
+  }
+
+  async function viewInvoice() {
+    if (!order) return;
+    setIsLoadingInvoice(true);
+    try {
+      const { url } = await api.get<{ url: string }>(`orders/${order.id}/invoice-link`);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } finally {
+      setIsLoadingInvoice(false);
     }
   }
 
@@ -43,8 +55,15 @@ export default function OrderDetailPage() {
       </div>
       <p className="mt-1 text-sm text-slate-500">Placed {new Date(order.createdAt).toLocaleString()}</p>
 
-      {order.orderStatus === 'CANCELLED' && order.cancelReason && (
-        <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{order.cancelReason}</div>
+      {order.orderStatus === 'CANCELLED' && (
+        <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          {order.cancelReason && <p>{order.cancelReason}</p>}
+          <p className="mt-1 font-semibold">
+            Refund amount: ₹{(order.paymentStatus === 'SUCCESS' ? order.orderAmount : 0).toFixed(2)}
+            {order.paymentStatus !== 'SUCCESS' &&
+              ' (Cash on delivery — no payment was collected, so no refund is applicable.)'}
+          </p>
+        </div>
       )}
 
       <div className="mt-6 space-y-3">
@@ -90,11 +109,19 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
+      <button
+        onClick={viewInvoice}
+        disabled={isLoadingInvoice}
+        className="mt-4 w-full rounded-lg border border-slate-300 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+      >
+        {isLoadingInvoice ? 'Opening invoice…' : 'View / download invoice'}
+      </button>
+
       {canCancel && (
         <button
           onClick={cancelOrder}
           disabled={isCancelling}
-          className="mt-4 text-sm font-medium text-red-600 hover:underline disabled:opacity-50"
+          className="mt-3 text-sm font-medium text-red-600 hover:underline disabled:opacity-50"
         >
           {isCancelling ? 'Cancelling…' : 'Cancel this order'}
         </button>

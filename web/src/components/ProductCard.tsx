@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { resolveImageUrl } from '../api/client';
 import { useCart } from '../context/CartContext';
 import type { Product } from '../api/types';
+import { priceWithTax, taxRate } from '../utils/pricing';
 
 export default function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
@@ -35,6 +36,9 @@ export default function ProductCard({ product }: { product: Product }) {
               <span className="text-xs text-slate-400 line-through">₹{product.mrp.toFixed(2)}</span>
             )}
           </div>
+          {taxRate(product) > 0 && (
+            <p className="text-[11px] text-slate-400">₹{priceWithTax(product).toFixed(2)} incl. GST</p>
+          )}
         </div>
       </Link>
       <button

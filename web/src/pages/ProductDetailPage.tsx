@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api, resolveImageUrl } from '../api/client';
 import type { Product } from '../api/types';
 import { useCart } from '../context/CartContext';
+import { priceWithTax, taxRate } from '../utils/pricing';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -59,6 +60,11 @@ export default function ProductDetailPage() {
             <span className="text-lg text-slate-400 line-through">₹{product.mrp.toFixed(2)}</span>
           )}
         </div>
+        {taxRate(product) > 0 && (
+          <p className="mt-1 text-sm text-slate-500">
+            ₹{priceWithTax(product).toFixed(2)} incl. GST ({taxRate(product)}%)
+          </p>
+        )}
 
         {product.description && <p className="mt-4 text-sm leading-relaxed text-slate-600">{product.description}</p>}
 
