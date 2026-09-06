@@ -54,7 +54,7 @@ fun HelpScreen(onBack: () -> Unit, onTopicClick: (String) -> Unit) {
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(MintSpacing.sm),
         ) {
             items(HELP_TOPICS) { topic ->
-                Card(shape = MaterialTheme.shapes.medium, elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+                Card(shape = MaterialTheme.shapes.medium, elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 5.dp)) {
                     ListItem(
                         headlineContent = { Text(topic.title) },
                         leadingContent = { Icon(topic.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },

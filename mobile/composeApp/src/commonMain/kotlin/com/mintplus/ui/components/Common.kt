@@ -57,7 +57,7 @@ fun PrimaryButton(
         onClick = onClick,
         enabled = enabled && !isLoading,
         shape = MaterialTheme.shapes.large,
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 0.dp),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp, pressedElevation = 0.dp, disabledElevation = 0.dp),
         modifier = modifier.fillMaxWidth().height(52.dp),
     ) {
         if (isLoading) {
@@ -67,7 +67,7 @@ fun PrimaryButton(
                 color = MaterialTheme.colorScheme.onPrimary,
             )
         } else {
-            Text(text, style = MaterialTheme.typography.titleMedium)
+            Text(text, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         }
     }
 }

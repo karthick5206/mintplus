@@ -1,20 +1,28 @@
 package com.mintplus.ui.screens.product
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -26,18 +34,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.mintplus.shared.domain.priceWithTax
 import com.mintplus.shared.domain.taxRate
 import com.mintplus.shared.viewmodel.ProductDetailViewModel
+import com.mintplus.ui.components.DiscountBadge
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.FullScreenLoading
 import com.mintplus.ui.components.NetworkImage
 import com.mintplus.ui.components.PrimaryButton
+import com.mintplus.ui.theme.LocalMintExtendedColors
 import com.mintplus.ui.theme.MintSpacing
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +79,28 @@ fun ProductDetailScreen(
                 },
             )
         },
+        bottomBar = {
+            if (uiState.product != null) {
+                Surface(shadowElevation = 10.dp, color = MaterialTheme.colorScheme.surface) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(MintSpacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MintSpacing.md),
+                    ) {
+                        QuantityStepper(
+                            quantity = quantity,
+                            onIncrement = { quantity++ },
+                            onDecrement = { if (quantity > 1) quantity-- },
+                        )
+                        PrimaryButton(
+                            text = "Add to cart",
+                            modifier = Modifier.weight(1f),
+                            onClick = { viewModel.addToCart(quantity) },
+                        )
+                    }
+                }
+            }
+        },
     ) { padding ->
         when {
             uiState.isLoading && uiState.product == null -> FullScreenLoading(Modifier.padding(padding))
@@ -73,26 +108,46 @@ fun ProductDetailScreen(
                 ErrorMessage(uiState.errorMessage!!, Modifier.padding(padding))
             uiState.product != null -> {
                 val product = uiState.product!!
-                Column(
-                    modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()),
-                ) {
-                    NetworkImage(
-                        url = product.imageUrls.firstOrNull() ?: product.logoUrl,
-                        contentDescription = product.name,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                    )
+                val discountPercent = if (product.mrp > product.price && product.mrp > 0) {
+                    (((product.mrp - product.price) / product.mrp) * 100).roundToInt()
+                } else 0
 
-                    Column(modifier = Modifier.padding(MintSpacing.md)) {
-                        Text(product.name, style = MaterialTheme.typography.headlineSmall)
+                Column(
+                    modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())
+                        .background(MaterialTheme.colorScheme.background),
+                ) {
+                    Box {
+                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                            NetworkImage(
+                                url = product.imageUrls.firstOrNull() ?: product.logoUrl,
+                                contentDescription = product.name,
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                            )
+                        }
+                        if (discountPercent > 0) {
+                            DiscountBadge(percentOff = discountPercent, modifier = Modifier.padding(MintSpacing.md))
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large)
+                            .padding(MintSpacing.md),
+                    ) {
+                        Text(product.name, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
                         product.units?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
 
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.Bottom,
                             modifier = Modifier.padding(top = MintSpacing.sm),
                         ) {
-                            Text("₹${product.price}", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                "₹${product.price}",
+                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            )
                             if (product.mrp > product.price) {
                                 Text(
                                     "₹${product.mrp}",
@@ -111,22 +166,34 @@ fun ProductDetailScreen(
                             )
                         }
 
-                        product.description?.let {
-                            Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = MintSpacing.md))
+                        if (product.deliveryCost <= 0.0) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(top = MintSpacing.sm),
+                            ) {
+                                Icon(
+                                    Icons.Filled.LocalShipping,
+                                    contentDescription = null,
+                                    tint = LocalMintExtendedColors.current.success,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    "Free delivery on this item",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = LocalMintExtendedColors.current.success,
+                                    modifier = Modifier.padding(start = MintSpacing.xs),
+                                )
+                            }
                         }
 
-                        QuantityStepper(
-                            quantity = quantity,
-                            onIncrement = { quantity++ },
-                            onDecrement = { if (quantity > 1) quantity-- },
-                            modifier = Modifier.padding(top = MintSpacing.lg),
-                        )
-
-                        PrimaryButton(
-                            text = "Add to cart",
-                            modifier = Modifier.padding(top = MintSpacing.md),
-                            onClick = { viewModel.addToCart(quantity) },
-                        )
+                        product.description?.let {
+                            Text(
+                                "Product details",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                modifier = Modifier.padding(top = MintSpacing.lg, bottom = MintSpacing.xs),
+                            )
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
@@ -139,11 +206,31 @@ private fun QuantityStepper(
     quantity: Int,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        IconButton(onClick = onDecrement) { Text("-", style = MaterialTheme.typography.titleLarge) }
-        Text("$quantity", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = MintSpacing.sm))
-        IconButton(onClick = onIncrement) { Text("+", style = MaterialTheme.typography.titleLarge) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        StepperButton(symbol = "−", onClick = onDecrement)
+        Text(
+            "$quantity",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.padding(horizontal = MintSpacing.sm),
+        )
+        StepperButton(symbol = "+", onClick = onIncrement)
+    }
+}
+
+@Composable
+private fun StepperButton(symbol: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(symbol, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
     }
 }

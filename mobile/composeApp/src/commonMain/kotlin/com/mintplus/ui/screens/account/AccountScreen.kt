@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,18 +14,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -33,7 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -98,77 +101,69 @@ fun AccountScreen(
         )
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Account") }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Account", color = Color.White) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primary),
+            )
+        },
+    ) { padding ->
         LazyColumn(
-            modifier = Modifier.padding(padding).fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(MintSpacing.md),
+            modifier = Modifier.padding(padding).fillMaxSize().background(MaterialTheme.colorScheme.background),
+            contentPadding = PaddingValues(MintSpacing.md),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(MintSpacing.md),
         ) {
+            item { ProfileHeaderCard(name = uiState.customer?.name, email = uiState.customer?.email, referralCode = uiState.customer?.referralCode) }
+
             item {
-                Card(shape = MaterialTheme.shapes.medium, elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(MintSpacing.md), verticalAlignment = Alignment.CenterVertically) {
-                        val initial = uiState.customer?.name?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                initial,
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
-                        Column(modifier = Modifier.padding(start = MintSpacing.md)) {
-                            Text(uiState.customer?.name.orEmpty(), style = MaterialTheme.typography.titleMedium)
-                            Text(uiState.customer?.email.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                "Referral code: ${uiState.customer?.referralCode.orEmpty()}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 2.dp),
-                            )
-                        }
+                GroupedCard {
+                    uiState.menus.forEachIndexed { index, menu ->
+                        AccountMenuRow(menu, onClick = { onMenuSelected(menu.menuCode) })
+                        if (index != uiState.menus.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     }
                 }
             }
-            items(uiState.menus) { menu ->
-                AccountMenuRow(menu, onClick = { onMenuSelected(menu.menuCode) })
-            }
-            item { HorizontalDivider(modifier = Modifier.padding(vertical = MintSpacing.xs)) }
-            items(LEGAL_LINKS) { link ->
-                ListItem(
-                    headlineContent = { Text(link.topic.replaceFirstChar { it.uppercase() }) },
-                    leadingContent = { Icon(link.icon, contentDescription = null) },
-                    trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
-                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                    modifier = Modifier.clickable { onStaticPageSelected(link.topic) },
-                )
-            }
-            item { HorizontalDivider(modifier = Modifier.padding(vertical = MintSpacing.xs)) }
+
             item {
-                ListItem(
-                    headlineContent = { Text("Log out") },
-                    leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) },
-                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                    modifier = Modifier.clickable { viewModel.logout() },
-                )
+                GroupedCard {
+                    LEGAL_LINKS.forEachIndexed { index, link ->
+                        ListItem(
+                            headlineContent = { Text(link.topic) },
+                            leadingContent = { Icon(link.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.clickable { onStaticPageSelected(link.topic) },
+                        )
+                        if (index != LEGAL_LINKS.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    }
+                }
             }
+
             item {
-                ListItem(
-                    headlineContent = { Text("Delete my account", color = MaterialTheme.colorScheme.error) },
-                    leadingContent = {
-                        if (uiState.isDeletingAccount) {
-                            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Filled.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                        }
-                    },
-                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                    modifier = Modifier.clickable(enabled = !uiState.isDeletingAccount) { showDeleteConfirm = true },
-                )
+                GroupedCard {
+                    ListItem(
+                        headlineContent = { Text("Log out") },
+                        leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.clickable { viewModel.logout() },
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    ListItem(
+                        headlineContent = { Text("Delete my account", color = MaterialTheme.colorScheme.error) },
+                        leadingContent = {
+                            if (uiState.isDeletingAccount) {
+                                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(Icons.Filled.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                            }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.clickable(enabled = !uiState.isDeletingAccount) { showDeleteConfirm = true },
+                    )
+                }
             }
+
             uiState.errorMessage?.let { message ->
                 item { ErrorMessage(message) }
             }
@@ -177,11 +172,69 @@ fun AccountScreen(
 }
 
 @Composable
+private fun ProfileHeaderCard(name: String?, email: String?, referralCode: String?) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth().background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.inversePrimary),
+                ),
+            ),
+        ) {
+            Row(modifier = Modifier.fillMaxWidth().padding(MintSpacing.lg), verticalAlignment = Alignment.CenterVertically) {
+                val initial = name?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.22f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        initial,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                    )
+                }
+                Column(modifier = Modifier.padding(start = MintSpacing.md)) {
+                    Text(name.orEmpty(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                    Text(email.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+                    if (!referralCode.isNullOrBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = MintSpacing.xs)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(Color.White.copy(alpha = 0.18f))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        ) {
+                            Text("Referral: $referralCode", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupedCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    ) {
+        Column(content = content)
+    }
+}
+
+@Composable
 private fun AccountMenuRow(menu: AccountMenuDto, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(menu.menuName) },
-        trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
-        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+        trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
     )
 }

@@ -86,7 +86,7 @@ fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
                         order.items.forEach { item -> OrderItemRow(item) }
                     }
 
-                    Card(shape = MaterialTheme.shapes.medium, elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+                    Card(shape = MaterialTheme.shapes.medium, elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 5.dp)) {
                         Column(modifier = Modifier.padding(MintSpacing.md), verticalArrangement = Arrangement.spacedBy(MintSpacing.xs)) {
                             SummaryLine("GST", order.gstTotal)
                             SummaryLine("Delivery", order.deliveryTotal)
@@ -132,7 +132,7 @@ private fun CancelledBanner(order: OrderDto) {
 
 @Composable
 private fun OrderItemRow(item: OrderItemDto) {
-    Card(shape = MaterialTheme.shapes.medium, elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+    Card(shape = MaterialTheme.shapes.medium, elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 5.dp)) {
         Row(modifier = Modifier.padding(MintSpacing.sm).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             NetworkImage(
                 url = item.productLogo,

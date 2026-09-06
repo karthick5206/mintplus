@@ -1,7 +1,9 @@
 package com.mintplus.ui.screens.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -63,40 +66,25 @@ fun HomeScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        "MintPlus",
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    Column {
+                        Text(
+                            "MintPlus",
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = Color.White,
+                        )
+                        Text(
+                            "Native groceries, delivered fast",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.85f),
+                        )
+                    }
                 },
                 actions = {
-                    Surface(
-                        onClick = onSearchClick,
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.padding(end = MintSpacing.xs),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = MintSpacing.md, vertical = MintSpacing.sm),
-                        ) {
-                            Icon(
-                                Icons.Filled.Search,
-                                contentDescription = "Search",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                "Search groceries",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = MintSpacing.xs),
-                            )
-                        }
+                    IconButton(onClick = onCartClick) {
+                        Icon(Icons.Filled.ShoppingCart, contentDescription = "Cart", tint = Color.White)
                     }
-                    IconButton(onClick = onCartClick) { Icon(Icons.Filled.ShoppingCart, contentDescription = "Cart") }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primary),
             )
         },
     ) { padding ->
@@ -108,6 +96,7 @@ fun HomeScreen(
                 banners = uiState.banners,
                 categories = uiState.categories,
                 topSelling = uiState.topSelling,
+                onSearchClick = onSearchClick,
                 onCategoryClick = onCategoryClick,
                 onProductClick = onProductClick,
                 onSeeAllCategories = onSeeAllCategories,
@@ -122,6 +111,7 @@ private fun HomeContent(
     banners: List<com.mintplus.shared.network.dto.BannerDto>,
     categories: List<CategoryDto>,
     topSelling: List<com.mintplus.shared.network.dto.ProductDto>,
+    onSearchClick: () -> Unit,
     onCategoryClick: (CategoryDto) -> Unit,
     onProductClick: (String) -> Unit,
     onSeeAllCategories: () -> Unit,
@@ -129,24 +119,62 @@ private fun HomeContent(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(MintSpacing.md),
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(bottom = MintSpacing.md),
         horizontalArrangement = Arrangement.spacedBy(MintSpacing.sm),
         verticalArrangement = Arrangement.spacedBy(MintSpacing.sm),
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
             Column {
-                HomeBannerCarousel(banners = banners, modifier = Modifier.padding(bottom = MintSpacing.md))
-                SectionHeader(title = "Categories", actionLabel = "See all", onAction = onSeeAllCategories)
-                CategoryRail(categories, onCategoryClick)
-                SectionHeader(
-                    title = "Top selling",
-                    modifier = Modifier.padding(top = MintSpacing.md, bottom = MintSpacing.sm),
-                )
+                Surface(
+                    onClick = onSearchClick,
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = MintSpacing.md)
+                        .padding(top = MintSpacing.sm, bottom = MintSpacing.md),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = MintSpacing.md, vertical = MintSpacing.sm + MintSpacing.xs),
+                    ) {
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = "Search",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            "Search for groceries, snacks & more",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = MintSpacing.sm),
+                        )
+                    }
+                }
+
+                HomeBannerCarousel(modifier = Modifier.padding(horizontal = MintSpacing.md, vertical = MintSpacing.xs), banners = banners)
+
+                Column(modifier = Modifier.padding(horizontal = MintSpacing.md, vertical = MintSpacing.md)) {
+                    SectionHeader(title = "Shop by category", actionLabel = "See all", onAction = onSeeAllCategories)
+                    CategoryRail(categories, onCategoryClick)
+                }
+
+                TrustStrip()
+
+                Column(modifier = Modifier.padding(horizontal = MintSpacing.md, vertical = MintSpacing.md)) {
+                    SectionHeader(title = "Top selling", modifier = Modifier.padding(bottom = MintSpacing.sm))
+                }
             }
         }
         items(topSelling) { product ->
-            ProductCard(product = product, onClick = { onProductClick(product.id) })
+            ProductCard(
+                product = product,
+                onClick = { onProductClick(product.id) },
+                modifier = Modifier.padding(horizontal = MintSpacing.xs),
+            )
         }
     }
 }
@@ -162,17 +190,56 @@ private fun CategoryRail(categories: List<CategoryDto>, onCategoryClick: (Catego
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.clickable { onCategoryClick(category) },
             ) {
-                NetworkImage(
-                    url = category.imageUrl,
-                    contentDescription = category.name,
-                    modifier = Modifier.size(64.dp).clip(CircleShape),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    NetworkImage(
+                        url = category.imageUrl,
+                        contentDescription = category.name,
+                        modifier = Modifier.size(68.dp).clip(CircleShape),
+                    )
+                }
                 Text(
                     text = category.name,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = MintSpacing.xs).size(width = 72.dp, height = 32.dp),
+                    modifier = Modifier.padding(top = MintSpacing.xs).size(width = 76.dp, height = 32.dp),
                 )
+            }
+        }
+    }
+}
+
+private data class TrustItem(val emoji: String, val label: String)
+
+private val TRUST_ITEMS = listOf(
+    TrustItem("🌿", "Native & fresh"),
+    TrustItem("🚚", "Fast delivery"),
+    TrustItem("💵", "Pay on delivery"),
+    TrustItem("🧾", "GST invoicing"),
+)
+
+@Composable
+private fun TrustStrip() {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MintSpacing.sm, vertical = MintSpacing.md),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            TRUST_ITEMS.forEach { item ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = MintSpacing.xs)) {
+                    Text(item.emoji, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        item.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 2.dp).size(width = 64.dp, height = 28.dp),
+                    )
+                }
             }
         }
     }

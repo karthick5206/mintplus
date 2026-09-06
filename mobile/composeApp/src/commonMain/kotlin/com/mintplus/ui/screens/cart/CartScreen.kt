@@ -117,7 +117,7 @@ private fun CartItemRow(
 ) {
     Card(
         shape = MaterialTheme.shapes.medium,
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 5.dp),
     ) {
         Row(modifier = Modifier.padding(MintSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
             NetworkImage(
