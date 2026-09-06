@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuar
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { OrderStatus } from '@prisma/client';
 import { AdminJwtAuthGuard } from '../auth/guards/admin-jwt-auth.guard.js';
+import { InvoiceService } from '../../invoices/invoice.service.js';
 import { AdminOrdersService } from './admin-orders.service.js';
 import { AdminUpdateOrderStatusDto } from './dto/update-order-status.dto.js';
 import { CancelOrderDto } from './dto/cancel-order.dto.js';
@@ -14,7 +15,10 @@ import { SetOrderNoteDto } from './dto/set-order-note.dto.js';
 @UseGuards(AdminJwtAuthGuard)
 @Controller('admin/orders')
 export class AdminOrdersController {
-  constructor(private readonly adminOrdersService: AdminOrdersService) {}
+  constructor(
+    private readonly adminOrdersService: AdminOrdersService,
+    private readonly invoiceService: InvoiceService,
+  ) {}
 
   @Get()
   list(
@@ -28,6 +32,12 @@ export class AdminOrdersController {
   @Get(':id')
   getOne(@Param('id') id: string) {
     return this.adminOrdersService.getOne(id);
+  }
+
+  @Get(':id/invoice-link')
+  async getInvoiceLink(@Param('id') id: string) {
+    await this.adminOrdersService.getOne(id); // 404s if the order doesn't exist
+    return { url: this.invoiceService.mintLink(id) };
   }
 
   @Patch(':id/status')

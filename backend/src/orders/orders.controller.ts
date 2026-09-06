@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Customer } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { CurrentCustomer } from '../auth/decorators/current-customer.decorator.js';
+import { InvoiceService } from '../invoices/invoice.service.js';
 import { OrdersService } from './orders.service.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto.js';
@@ -12,7 +13,10 @@ import { UpdateOrderStatusDto } from './dto/update-order-status.dto.js';
 @UseGuards(JwtAuthGuard)
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+  constructor(
+    private readonly ordersService: OrdersService,
+    private readonly invoiceService: InvoiceService,
+  ) {}
 
   @Post()
   create(@CurrentCustomer() customer: Customer, @Body() dto: CreateOrderDto) {
@@ -27,6 +31,12 @@ export class OrdersController {
   @Get(':id')
   getOne(@CurrentCustomer() customer: Customer, @Param('id') id: string) {
     return this.ordersService.getOne(customer.id, id);
+  }
+
+  @Get(':id/invoice-link')
+  async getInvoiceLink(@CurrentCustomer() customer: Customer, @Param('id') id: string) {
+    await this.ordersService.getOne(customer.id, id); // enforces ownership before minting a link
+    return { url: this.invoiceService.mintLink(id) };
   }
 
   @Patch(':id/status')

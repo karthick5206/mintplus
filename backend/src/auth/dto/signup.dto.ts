@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, Length } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEmail, IsOptional, IsString, Length, Matches } from 'class-validator';
 
 export class SignupDto {
   @ApiProperty({ example: 'jane@example.com' })
@@ -11,24 +11,23 @@ export class SignupDto {
   @Length(1, 120)
   name!: string;
 
-  @ApiProperty({ required: false })
-  @IsOptional()
+  @ApiProperty({ example: '9876543210', description: 'Required -- used for delivery contact' })
   @IsString()
-  mobile?: string;
+  @Matches(/^[0-9+\s-]{7,15}$/, { message: 'mobile must be a valid phone number' })
+  mobile!: string;
 
-  @ApiProperty({ required: false })
+  @ApiPropertyOptional()
   @IsOptional()
   @IsString()
   gstin?: string;
 
-  @ApiProperty({ required: false, description: 'Referral code of the inviting customer' })
+  @ApiPropertyOptional({ description: 'Referral code of the inviting customer' })
   @IsOptional()
   @IsString()
   referralCode?: string;
 
-  @ApiProperty({ required: false, minLength: 6 })
-  @IsOptional()
+  @ApiProperty({ minLength: 6, description: 'Required -- sign in uses email + password only' })
   @IsString()
   @Length(6, 72)
-  password?: string;
+  password!: string;
 }
