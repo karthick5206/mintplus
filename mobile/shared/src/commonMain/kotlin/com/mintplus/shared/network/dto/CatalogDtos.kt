@@ -32,6 +32,14 @@ data class ProductDto(
 )
 
 @Serializable
+data class BannerDto(
+    val id: String,
+    val imageUrl: String,
+    val title: String? = null,
+    val sortOrder: Int = 0,
+)
+
+@Serializable
 data class ProductPageDto(
     val items: List<ProductDto>,
     val page: Int,

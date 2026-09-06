@@ -1,5 +1,6 @@
 package com.mintplus.shared.network
 
+import com.mintplus.shared.network.dto.BannerDto
 import com.mintplus.shared.network.dto.CategoryDto
 import com.mintplus.shared.network.dto.ProductDto
 import com.mintplus.shared.network.dto.ProductPageDto
@@ -26,4 +27,6 @@ class CatalogApi(private val client: HttpClient) {
         }.bodyOrThrow()
 
     suspend fun getProduct(id: String): ProductDto = client.get("catalog/products/$id").bodyOrThrow()
+
+    suspend fun listBanners(): List<BannerDto> = client.get("catalog/banners").bodyOrThrow()
 }

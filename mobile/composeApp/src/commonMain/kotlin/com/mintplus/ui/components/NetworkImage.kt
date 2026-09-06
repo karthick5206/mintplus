@@ -8,13 +8,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
+import com.mintplus.shared.network.resolveImageUrl
 
 @Composable
 fun NetworkImage(url: String?, contentDescription: String?, modifier: Modifier = Modifier) {
     Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
-        if (!url.isNullOrBlank()) {
+        val resolvedUrl = resolveImageUrl(url)
+        if (!resolvedUrl.isNullOrBlank()) {
             AsyncImage(
-                model = url,
+                model = resolvedUrl,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

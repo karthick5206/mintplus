@@ -105,6 +105,7 @@ fun HomeScreen(
             uiState.errorMessage != null && uiState.categories.isEmpty() ->
                 ErrorMessage(uiState.errorMessage!!, Modifier.padding(padding))
             else -> HomeContent(
+                banners = uiState.banners,
                 categories = uiState.categories,
                 topSelling = uiState.topSelling,
                 onCategoryClick = onCategoryClick,
@@ -118,6 +119,7 @@ fun HomeScreen(
 
 @Composable
 private fun HomeContent(
+    banners: List<com.mintplus.shared.network.dto.BannerDto>,
     categories: List<CategoryDto>,
     topSelling: List<com.mintplus.shared.network.dto.ProductDto>,
     onCategoryClick: (CategoryDto) -> Unit,
@@ -134,7 +136,7 @@ private fun HomeContent(
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
             Column {
-                HomeBannerCarousel(modifier = Modifier.padding(bottom = MintSpacing.md))
+                HomeBannerCarousel(banners = banners, modifier = Modifier.padding(bottom = MintSpacing.md))
                 SectionHeader(title = "Categories", actionLabel = "See all", onAction = onSeeAllCategories)
                 CategoryRail(categories, onCategoryClick)
                 SectionHeader(
