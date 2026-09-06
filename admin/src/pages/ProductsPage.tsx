@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, resolveImageUrl } from '../api/client';
 import type { Category, Paginated, Product } from '../api/types';
+import ImageGalleryField from '../components/ImageGalleryField';
 import ImageUploadField from '../components/ImageUploadField';
+import Lightbox from '../components/Lightbox';
 import Modal from '../components/Modal';
 
 const EMPTY_FORM = {
@@ -17,6 +19,7 @@ const EMPTY_FORM = {
   deliveryCost: '',
   units: '',
   logoUrl: '',
+  imageUrls: [] as string[],
   isTopSelling: false,
 };
 
@@ -28,6 +31,7 @@ export default function ProductsPage() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [galleryPreview, setGalleryPreview] = useState<string[] | null>(null);
 
   async function load() {
     setIsLoading(true);
@@ -70,6 +74,7 @@ export default function ProductsPage() {
       deliveryCost: String(product.deliveryCost),
       units: product.units ?? '',
       logoUrl: product.logoUrl ?? '',
+      imageUrls: product.imageUrls ?? [],
       isTopSelling: product.isTopSelling,
     });
     setShowForm(true);
@@ -91,6 +96,7 @@ export default function ProductsPage() {
       deliveryCost: form.deliveryCost ? Number(form.deliveryCost) : 0,
       units: form.units || undefined,
       logoUrl: form.logoUrl || undefined,
+      imageUrls: form.imageUrls,
       isTopSelling: form.isTopSelling,
     };
     try {
@@ -154,11 +160,17 @@ export default function ProductsPage() {
                 <tr key={product.id} className="border-b border-slate-100 last:border-0">
                   <td className="px-4 py-3">
                     {resolveImageUrl(product.logoUrl) ? (
-                      <img
-                        src={resolveImageUrl(product.logoUrl)!}
-                        alt={product.name}
-                        className="h-10 w-10 rounded-lg border border-slate-200 object-cover"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => setGalleryPreview([product.logoUrl!, ...product.imageUrls].map((u) => resolveImageUrl(u)!))}
+                        title="View image"
+                      >
+                        <img
+                          src={resolveImageUrl(product.logoUrl)!}
+                          alt={product.name}
+                          className="h-10 w-10 rounded-lg border border-slate-200 object-cover hover:opacity-80"
+                        />
+                      </button>
                     ) : (
                       <div className="h-10 w-10 rounded-lg border border-dashed border-slate-300 bg-slate-50" />
                     )}
@@ -291,7 +303,31 @@ export default function ProductsPage() {
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">IGST %</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={form.igst}
+                  onChange={(e) => setForm({ ...form, igst: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
             </div>
+
+            {(Number(form.price) || 0) > 0 && (
+              <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                Price incl. tax:{' '}
+                <span className="font-semibold text-slate-800">
+                  ₹
+                  {(
+                    Number(form.price || 0) *
+                    (1 + (Number(form.cgst || 0) + Number(form.sgst || 0) + Number(form.igst || 0)) / 100)
+                  ).toFixed(2)}
+                </span>{' '}
+                (based on CGST + SGST + IGST %)
+              </p>
+            )}
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Units (e.g. "1 kg")</label>
               <input
@@ -301,9 +337,14 @@ export default function ProductsPage() {
               />
             </div>
             <ImageUploadField
-              label="Product image"
+              label="Product image (primary)"
               value={form.logoUrl}
               onChange={(url) => setForm({ ...form, logoUrl: url })}
+            />
+            <ImageGalleryField
+              label="Additional images (gallery)"
+              values={form.imageUrls}
+              onChange={(urls) => setForm({ ...form, imageUrls: urls })}
             />
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input
@@ -322,6 +363,8 @@ export default function ProductsPage() {
           </form>
         </Modal>
       )}
+
+      {galleryPreview && <Lightbox images={galleryPreview} onClose={() => setGalleryPreview(null)} />}
     </div>
   );
 }

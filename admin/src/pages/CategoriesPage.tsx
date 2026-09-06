@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, resolveImageUrl } from '../api/client';
 import type { Category } from '../api/types';
 import ImageUploadField from '../components/ImageUploadField';
+import Lightbox from '../components/Lightbox';
 import Modal from '../components/Modal';
 
 const EMPTY_FORM = { name: '', imageUrl: '' };
@@ -13,6 +14,7 @@ export default function CategoriesPage() {
   const [editing, setEditing] = useState<Category | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [preview, setPreview] = useState<string | null>(null);
 
   async function load() {
     setIsLoading(true);
@@ -84,11 +86,18 @@ export default function CategoriesPage() {
           categories.map((category) => (
             <div key={category.id} className="rounded-xl border border-slate-200 bg-white p-4">
               {resolveImageUrl(category.imageUrl) ? (
-                <img
-                  src={resolveImageUrl(category.imageUrl)!}
-                  alt={category.name}
-                  className="mb-3 h-20 w-full rounded-lg object-cover"
-                />
+                <button
+                  type="button"
+                  onClick={() => setPreview(resolveImageUrl(category.imageUrl))}
+                  className="mb-3 block w-full"
+                  title="View image"
+                >
+                  <img
+                    src={resolveImageUrl(category.imageUrl)!}
+                    alt={category.name}
+                    className="h-20 w-full rounded-lg object-cover hover:opacity-80"
+                  />
+                </button>
               ) : (
                 <div className="mb-3 flex h-20 w-full items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-[10px] text-slate-400">
                   No image
@@ -138,6 +147,8 @@ export default function CategoriesPage() {
           </form>
         </Modal>
       )}
+
+      {preview && <Lightbox images={[preview]} onClose={() => setPreview(null)} />}
     </div>
   );
 }

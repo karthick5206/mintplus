@@ -24,6 +24,7 @@ export default function OrderDetailModal({
   const [showCancelForm, setShowCancelForm] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isLoadingInvoice, setIsLoadingInvoice] = useState(false);
 
   const isLocked = order.orderStatus === 'DELIVERED' || order.orderStatus === 'CANCELLED';
   const itemsDirty = order.items.some((item) => quantities[item.id] !== item.quantity);
@@ -58,6 +59,19 @@ export default function OrderDetailModal({
 
   async function saveNote() {
     await run(() => api.patch<AdminOrder>(`admin/orders/${order.id}/note`, { note })).catch(() => {});
+  }
+
+  async function viewInvoice() {
+    setIsLoadingInvoice(true);
+    setError(null);
+    try {
+      const { url } = await api.get<{ url: string }>(`admin/orders/${order.id}/invoice-link`);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      setError('Could not open invoice');
+    } finally {
+      setIsLoadingInvoice(false);
+    }
   }
 
   async function submitCancel() {
@@ -192,6 +206,14 @@ export default function OrderDetailModal({
           <span className="font-semibold text-slate-800">Total</span>
           <span className="text-right font-semibold text-slate-800">₹{order.orderAmount.toFixed(2)}</span>
         </section>
+
+        <button
+          onClick={viewInvoice}
+          disabled={isLoadingInvoice}
+          className="w-full rounded-lg border border-slate-300 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          {isLoadingInvoice ? 'Opening invoice…' : 'View / print invoice'}
+        </button>
 
         <section>
           <p className="mb-1 text-xs font-medium uppercase text-slate-400">Internal note</p>
