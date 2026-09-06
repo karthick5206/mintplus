@@ -315,19 +315,20 @@ export default function ProductsPage() {
               </div>
             </div>
 
-            {(Number(form.price) || 0) > 0 && (
-              <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                Price incl. tax:{' '}
-                <span className="font-semibold text-slate-800">
-                  ₹
-                  {(
-                    Number(form.price || 0) *
-                    (1 + (Number(form.cgst || 0) + Number(form.sgst || 0) + Number(form.igst || 0)) / 100)
-                  ).toFixed(2)}
-                </span>{' '}
-                (based on CGST + SGST + IGST %)
-              </p>
-            )}
+            {(Number(form.price) || 0) > 0 &&
+              Number(form.cgst || 0) + Number(form.sgst || 0) + Number(form.igst || 0) > 0 && (
+                <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                  Price incl. tax:{' '}
+                  <span className="font-semibold text-slate-800">
+                    ₹
+                    {(
+                      Number(form.price || 0) *
+                      (1 + (Number(form.cgst || 0) + Number(form.sgst || 0) + Number(form.igst || 0)) / 100)
+                    ).toFixed(2)}
+                  </span>{' '}
+                  (based on CGST + SGST + IGST %)
+                </p>
+              )}
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Units (e.g. "1 kg")</label>
               <input
