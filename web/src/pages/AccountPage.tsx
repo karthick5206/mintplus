@@ -66,6 +66,23 @@ export default function AccountPage() {
         </Link>
       </div>
 
+      <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-wide text-slate-400">About &amp; policies</p>
+      <div className="space-y-2">
+        {LEGAL_LINKS.map((link) => (
+          <Link
+            key={link.to}
+            to={link.to}
+            className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <span>
+              <span className="mr-2">{link.icon}</span>
+              {link.label}
+            </span>
+            <span className="text-slate-300">›</span>
+          </Link>
+        ))}
+      </div>
+
       <button
         onClick={handleLogout}
         className="mt-6 w-full rounded-lg border border-red-200 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"
@@ -87,3 +104,10 @@ export default function AccountPage() {
     </div>
   );
 }
+
+const LEGAL_LINKS = [
+  { to: '/about', label: 'About us', icon: 'ℹ️' },
+  { to: '/privacy-policy', label: 'Privacy policy', icon: '🔒' },
+  { to: '/terms-and-conditions', label: 'Terms & conditions', icon: '📄' },
+  { to: '/refund-policy', label: 'Refund policy', icon: '↩️' },
+];
