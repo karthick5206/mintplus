@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.backhandler.BackHandler
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.mintplus.ui.components.MintBottomNavBar
 import com.mintplus.ui.navigation.Screen
 import com.mintplus.ui.navigation.isTabRoot
@@ -49,6 +52,7 @@ private val ACCOUNT_MENU_ROUTES = mapOf(
     "HELP_SUPPORT" to Screen.Help,
 )
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun App() {
     MintTheme {
@@ -56,6 +60,27 @@ fun App() {
         val shareText = rememberShareTextLauncher()
         val openUrl = rememberUrlOpener()
         val screen = navigator.current
+        val viewModelStoreOwner = LocalViewModelStoreOwner.current
+
+        // Every screen's ViewModel is a Koin singleton scoped to this shared store, so its cached
+        // state (addresses, orders, wishlist, ...) otherwise survives a logout/login as a different
+        // account. Clearing the store at every session boundary forces fresh instances -- and fresh
+        // fetches -- for the next session, rather than showing stale data from the previous one.
+        fun resetSessionScopedState() {
+            viewModelStoreOwner?.viewModelStore?.clear()
+        }
+
+        // The custom Navigator's back stack is app-level state Compose has no way to know about
+        // on its own, so without this the system back gesture/button falls through to the
+        // Activity's default behavior (exit the app) instead of navigating within the app.
+        // Two cases: a pushed screen (e.g. product detail) pops to whatever came before it; a
+        // bottom-nav tab root (Search/Orders/Account) goes to Home first rather than exiting
+        // straight away -- only Home itself (and Splash/Signin) fall through to the system
+        // default, matching how Amazon/Flipkart-style apps treat their tab roots.
+        val onNonHomeTabRoot = screen.isTabRoot && screen !is Screen.Home
+        BackHandler(enabled = navigator.canGoBack || onNonHomeTabRoot) {
+            if (navigator.canGoBack) navigator.pop() else navigator.switchTab(Screen.Home)
+        }
 
         Scaffold(
             bottomBar = {
@@ -79,7 +104,7 @@ fun App() {
                         )
 
                         is Screen.Signin -> SigninScreen(
-                            onLoggedIn = { navigator.replaceAll(Screen.Home) },
+                            onLoggedIn = { resetSessionScopedState(); navigator.replaceAll(Screen.Home) },
                             onNavigateSignup = { navigator.push(Screen.Signup) },
                             onForgotPassword = { navigator.push(Screen.ForgotPassword) },
                         )
@@ -96,13 +121,13 @@ fun App() {
                         is Screen.Otp -> OtpScreen(
                             email = screen.email,
                             purpose = screen.purpose,
-                            onVerified = { navigator.replaceAll(Screen.Home) },
+                            onVerified = { resetSessionScopedState(); navigator.replaceAll(Screen.Home) },
                             onResetPasswordCodeEntered = { code -> navigator.push(Screen.NewPassword(screen.email, code)) },
                         )
 
                         is Screen.NewPassword -> NewPasswordScreen(
                             code = screen.code,
-                            onDone = { navigator.replaceAll(Screen.Home) },
+                            onDone = { resetSessionScopedState(); navigator.replaceAll(Screen.Home) },
                         )
 
                         is Screen.Home -> HomeScreen(
@@ -130,7 +155,7 @@ fun App() {
                                 }
                             },
                             onStaticPageSelected = { topic -> navigator.push(Screen.HelpContent(topic)) },
-                            onLoggedOut = { navigator.replaceAll(Screen.Signin) },
+                            onLoggedOut = { resetSessionScopedState(); navigator.replaceAll(Screen.Signin) },
                         )
 
                         is Screen.CategoryList -> CategoryListScreen(
@@ -159,6 +184,7 @@ fun App() {
                         is Screen.Checkout -> CheckoutScreen(
                             onBack = { navigator.pop() },
                             onOrderPlaced = { orderId -> navigator.replaceAll(Screen.OrderConfirmation(orderId)) },
+                            onAddAddress = { navigator.push(Screen.AddEditAddress(null)) },
                         )
 
                         is Screen.OrderConfirmation -> OrderConfirmationScreen(

@@ -27,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -49,6 +50,10 @@ fun AddressListScreen(
     viewModel: AddressListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    // The list is otherwise only fetched once when the ViewModel is first created, so an address
+    // added just now (or a different account switched into) wouldn't show up on returning here.
+    LaunchedEffect(Unit) { viewModel.refresh() }
 
     Scaffold(
         topBar = {
@@ -94,7 +99,7 @@ private fun AddressRow(address: AddressDto, onClick: () -> Unit, onDelete: () ->
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = MaterialTheme.shapes.medium,
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 5.dp),
     ) {
         Row(modifier = Modifier.padding(MintSpacing.md), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.SpaceBetween) {
             Icon(

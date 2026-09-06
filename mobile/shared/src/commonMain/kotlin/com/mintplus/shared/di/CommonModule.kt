@@ -35,6 +35,6 @@ val commonModule = module {
 
     single { MintDatabase(get<DatabaseDriverFactory>().createDriver()) }
     single { CartRepository(get()) }
-    single { AuthRepository(get(), get()) }
+    single { AuthRepository(get(), get(), get(), get()) }
     single { PaymentLauncher() }
 }

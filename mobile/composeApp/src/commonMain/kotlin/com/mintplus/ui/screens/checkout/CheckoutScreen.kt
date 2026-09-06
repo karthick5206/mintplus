@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,9 +41,14 @@ import org.koin.compose.viewmodel.koinViewModel
 fun CheckoutScreen(
     onBack: () -> Unit,
     onOrderPlaced: (String) -> Unit,
+    onAddAddress: () -> Unit,
     viewModel: CheckoutViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    // Addresses are otherwise only fetched once when the ViewModel is first created, so an
+    // address added just now (via onAddAddress below) wouldn't show up on returning here.
+    LaunchedEffect(Unit) { viewModel.loadAddresses() }
 
     LaunchedEffect(uiState.placedOrder) {
         uiState.placedOrder?.let { onOrderPlaced(it.id) }
@@ -65,6 +71,7 @@ fun CheckoutScreen(
             SectionHeader(title = "Delivery address")
             if (uiState.addresses.isEmpty()) {
                 Text("No saved addresses yet.", style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onAddAddress) { Text("+ Add delivery address") }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(MintSpacing.sm)) {
                     uiState.addresses.forEach { address ->
@@ -75,6 +82,7 @@ fun CheckoutScreen(
                         )
                     }
                 }
+                TextButton(onClick = onAddAddress) { Text("+ Add another address") }
             }
 
             SectionHeader(title = "Payment method")
@@ -146,7 +154,7 @@ private fun PaymentOption(label: String, selected: Boolean, onSelect: () -> Unit
 private fun OrderSummaryCard(uiState: com.mintplus.shared.viewmodel.CheckoutUiState) {
     Card(
         shape = MaterialTheme.shapes.medium,
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 5.dp),
     ) {
         Column(modifier = Modifier.padding(MintSpacing.md), verticalArrangement = Arrangement.spacedBy(MintSpacing.xs)) {
             SummaryRow("Subtotal", uiState.cart.subtotal)
