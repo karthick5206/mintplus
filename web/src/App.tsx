@@ -13,6 +13,10 @@ import OrdersPage from './pages/OrdersPage';
 import OrderDetailPage from './pages/OrderDetailPage';
 import AccountPage from './pages/AccountPage';
 import AddressesPage from './pages/AddressesPage';
+import AboutPage from './pages/AboutPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import TermsPage from './pages/TermsPage';
+import RefundPolicyPage from './pages/RefundPolicyPage';
 import SigninPage from './pages/auth/SigninPage';
 import SignupPage from './pages/auth/SignupPage';
 import OtpPage from './pages/auth/OtpPage';
@@ -33,6 +37,10 @@ export default function App() {
 
             <Route element={<Layout />}>
               <Route path="/" element={<HomePage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+              <Route path="/terms-and-conditions" element={<TermsPage />} />
+              <Route path="/refund-policy" element={<RefundPolicyPage />} />
               <Route path="/search" element={<ProductListPage />} />
               <Route path="/category/:categoryId" element={<ProductListPage />} />
               <Route path="/product/:id" element={<ProductDetailPage />} />

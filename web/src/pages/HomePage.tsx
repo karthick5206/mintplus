@@ -31,6 +31,19 @@ export default function HomePage() {
     <div className="space-y-8">
       <BannerCarousel />
 
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {TRUST_BADGES.map((badge) => (
+          <div
+            key={badge.title}
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-4 text-center"
+          >
+            <span className="text-2xl">{badge.icon}</span>
+            <span className="text-sm font-semibold text-slate-800">{badge.title}</span>
+            <span className="text-xs text-slate-500">{badge.text}</span>
+          </div>
+        ))}
+      </section>
+
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">Categories</h2>
@@ -65,6 +78,35 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <section className="grid items-center gap-6 rounded-2xl border border-slate-200 bg-white p-6 sm:grid-cols-2 sm:p-8">
+        <img
+          src="https://placehold.co/600x400/2E7D32/FFFFFF.png?text=Native+Kitchens"
+          alt="Native ingredients for your kitchen"
+          className="h-48 w-full rounded-xl object-cover sm:h-full"
+        />
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">From native kitchens to your doorstep</h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            MintPlus helps you identify the native ingredients your household kitchen cabinet needs, so the tastes
+            you grew up with never fade. Every item is marketed by Vibhav Enterprise Solutions and hand-picked for
+            quality before it reaches your door.
+          </p>
+          <Link
+            to="/about"
+            className="mt-4 inline-block rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600"
+          >
+            Learn more about us
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }
+
+const TRUST_BADGES = [
+  { icon: '🌿', title: 'Native & fresh', text: 'Authentic ingredients, sourced with care' },
+  { icon: '🚚', title: 'Fast delivery', text: 'Ordered today, delivered to your door' },
+  { icon: '💵', title: 'Pay on delivery', text: 'Cash on delivery, no upfront payment' },
+  { icon: '🧾', title: 'GST invoicing', text: 'Every order comes with a tax invoice' },
+];
