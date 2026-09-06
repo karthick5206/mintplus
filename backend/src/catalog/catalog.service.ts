@@ -49,4 +49,11 @@ export class CatalogService {
     }
     return toProductResponse(product);
   }
+
+  listBanners() {
+    return this.prisma.banner.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+    });
+  }
 }

@@ -22,4 +22,9 @@ export class CatalogController {
   getProduct(@Param('id') id: string) {
     return this.catalogService.getProduct(id);
   }
+
+  @Get('banners')
+  listBanners() {
+    return this.catalogService.listBanners();
+  }
 }
