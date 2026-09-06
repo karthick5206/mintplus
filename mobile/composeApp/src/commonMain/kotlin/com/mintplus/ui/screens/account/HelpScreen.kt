@@ -10,9 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ContactSupport
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,11 +29,10 @@ import com.mintplus.ui.theme.MintSpacing
 
 private data class HelpTopic(val title: String, val icon: ImageVector)
 
+// About us / Privacy / Terms / Refund policy live directly under My Account now -- this screen
+// is just for topics that don't have their own top-level entry there.
 private val HELP_TOPICS = listOf(
-    HelpTopic("About us", Icons.Filled.Info),
     HelpTopic("Contact us", Icons.Filled.ContactSupport),
-    HelpTopic("Terms & conditions", Icons.Filled.Description),
-    HelpTopic("Privacy policy", Icons.Filled.PrivacyTip),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

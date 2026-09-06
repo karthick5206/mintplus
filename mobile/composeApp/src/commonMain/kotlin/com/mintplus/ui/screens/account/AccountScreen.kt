@@ -16,7 +16,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mintplus.shared.network.dto.AccountMenuDto
@@ -47,10 +53,20 @@ import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.theme.MintSpacing
 import org.koin.compose.viewmodel.koinViewModel
 
+private data class LegalLink(val topic: String, val icon: ImageVector)
+
+private val LEGAL_LINKS = listOf(
+    LegalLink("About us", Icons.Filled.Info),
+    LegalLink("Privacy policy", Icons.Filled.PrivacyTip),
+    LegalLink("Terms & conditions", Icons.Filled.Description),
+    LegalLink("Refund policy", Icons.Filled.Replay),
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountScreen(
     onMenuSelected: (String) -> Unit,
+    onStaticPageSelected: (String) -> Unit,
     onLoggedOut: () -> Unit,
     viewModel: AccountViewModel = koinViewModel(),
 ) {
@@ -120,6 +136,17 @@ fun AccountScreen(
             items(uiState.menus) { menu ->
                 AccountMenuRow(menu, onClick = { onMenuSelected(menu.menuCode) })
             }
+            item { HorizontalDivider(modifier = Modifier.padding(vertical = MintSpacing.xs)) }
+            items(LEGAL_LINKS) { link ->
+                ListItem(
+                    headlineContent = { Text(link.topic.replaceFirstChar { it.uppercase() }) },
+                    leadingContent = { Icon(link.icon, contentDescription = null) },
+                    trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
+                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                    modifier = Modifier.clickable { onStaticPageSelected(link.topic) },
+                )
+            }
+            item { HorizontalDivider(modifier = Modifier.padding(vertical = MintSpacing.xs)) }
             item {
                 ListItem(
                     headlineContent = { Text("Log out") },

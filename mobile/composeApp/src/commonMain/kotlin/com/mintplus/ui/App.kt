@@ -129,6 +129,7 @@ fun App() {
                                     else -> navigator.push(target)
                                 }
                             },
+                            onStaticPageSelected = { topic -> navigator.push(Screen.HelpContent(topic)) },
                             onLoggedOut = { navigator.replaceAll(Screen.Signin) },
                         )
 
