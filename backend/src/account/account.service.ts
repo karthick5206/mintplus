@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { EmailService } from '../email/email.service.js';
 import { toPublicCustomer } from '../common/customer.mapper.js';
 import { toNumber } from '../common/decimal.mapper.js';
 import type { Customer } from '@prisma/client';
@@ -7,7 +8,10 @@ import type { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 @Injectable()
 export class AccountService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emailService: EmailService,
+  ) {}
 
   listMenus() {
     return this.prisma.accountMenu.findMany({
@@ -38,7 +42,8 @@ export class AccountService {
    * wishlist, OTP history, refresh tokens, and their identity on the customer row itself -- is
    * wiped or anonymized. The freed-up email can be reused for a new signup afterwards.
    */
-  async deleteAccount(customerId: string) {
+  async deleteAccount(customer: Customer) {
+    const customerId = customer.id;
     // Orders keep a hard (non-cascading) FK to their delivery address, so an address that's
     // ever been shipped to must survive -- only addresses with no order history can be dropped.
     const referencedAddressIds = await this.prisma.order.findMany({
@@ -68,6 +73,11 @@ export class AccountService {
         },
       }),
     ]);
+
+    // Fire-and-forget: the account is already gone from the customer's point of view, so an
+    // email-provider hiccup here shouldn't surface as a failed deletion.
+    this.emailService.notifyAccountDeleted(customer.email, customer.name).catch(() => {});
+
     return { success: true };
   }
 }

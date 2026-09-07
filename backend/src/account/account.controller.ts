@@ -41,6 +41,6 @@ export class AccountController {
   @UseGuards(JwtAuthGuard)
   @Delete('me')
   deleteAccount(@CurrentCustomer() customer: Customer) {
-    return this.accountService.deleteAccount(customer.id);
+    return this.accountService.deleteAccount(customer);
   }
 }

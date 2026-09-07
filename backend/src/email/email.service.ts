@@ -57,6 +57,28 @@ export class EmailService {
     );
   }
 
+  /** Sent right before the account row is anonymized -- this is the last point the customer's
+   * real email address exists in the system, so it must fire before that update runs. */
+  async notifyAccountDeleted(toEmail: string, name: string | null): Promise<void> {
+    const greeting = name ? escapeHtml(name) : 'there';
+    await Promise.all([
+      this.send(
+        [toEmail],
+        'Your MintPlus account has been deleted',
+        `<p>Hi ${greeting},</p>
+         <p>As requested, your MintPlus account and personal data -- profile, saved addresses, and wishlist -- have been permanently deleted.</p>
+         <p>Your past orders are kept for tax and accounting records, as required by law, but are no longer linked to any personal profile.</p>
+         <p>If this wasn't you, or you'd like to shop with us again, you're welcome to create a new account at any time using this email address.</p>
+         <p style="margin-top:16px;color:#6b6864;font-size:13px">This is a one-time confirmation -- you won't receive further emails from this account.</p>`,
+      ),
+      this.sendToAdmins(
+        'Customer deleted their account',
+        `<p>A customer deleted their own account:</p>
+         <p><b>${greeting}</b> &lt;${escapeHtml(toEmail)}&gt;</p>`,
+      ),
+    ]);
+  }
+
   async notifyOrderPlaced(customerEmail: string, order: OrderEmailSummary): Promise<void> {
     const invoiceHtml = await this.invoiceService.renderEmailFragment(order.id).catch((error) => {
       this.logger.error(`Failed to render invoice for order ${order.id}: ${(error as Error).message}`);
