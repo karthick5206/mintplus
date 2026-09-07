@@ -6,6 +6,7 @@ import { CurrentCustomer } from '../auth/decorators/current-customer.decorator.j
 import { InvoiceService } from '../invoices/invoice.service.js';
 import { OrdersService } from './orders.service.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
+import { PreviewOrderDto } from './dto/preview-order.dto.js';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto.js';
 
 @ApiTags('orders')
@@ -21,6 +22,13 @@ export class OrdersController {
   @Post()
   create(@CurrentCustomer() customer: Customer, @Body() dto: CreateOrderDto) {
     return this.ordersService.create(customer, dto);
+  }
+
+  /** Same totals math as create(), without persisting anything -- lets checkout show the
+   * customer exactly what they'll be charged, coupon and all, before they place the order. */
+  @Post('preview')
+  preview(@CurrentCustomer() customer: Customer, @Body() dto: PreviewOrderDto) {
+    return this.ordersService.preview(customer, dto);
   }
 
   @Get()

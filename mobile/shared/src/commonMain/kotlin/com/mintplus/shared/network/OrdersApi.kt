@@ -3,6 +3,8 @@ package com.mintplus.shared.network
 import com.mintplus.shared.network.dto.CreateOrderRequest
 import com.mintplus.shared.network.dto.InvoiceLinkDto
 import com.mintplus.shared.network.dto.OrderDto
+import com.mintplus.shared.network.dto.OrderPreviewDto
+import com.mintplus.shared.network.dto.PreviewOrderRequest
 import com.mintplus.shared.network.dto.UpdateOrderStatusRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -13,6 +15,9 @@ import io.ktor.client.request.setBody
 class OrdersApi(private val client: HttpClient) {
     suspend fun create(request: CreateOrderRequest): OrderDto =
         client.post("orders") { setBody(request) }.bodyOrThrow()
+
+    suspend fun preview(request: PreviewOrderRequest): OrderPreviewDto =
+        client.post("orders/preview") { setBody(request) }.bodyOrThrow()
 
     suspend fun list(): List<OrderDto> = client.get("orders").bodyOrThrow()
 

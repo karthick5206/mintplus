@@ -5,22 +5,31 @@ import type { Address, Order } from '../api/types';
 import { useCart } from '../context/CartContext';
 import AddressForm from '../components/AddressForm';
 
-interface AppliedCoupon {
-  couponId: string;
+interface PreviewCoupon {
   code: string;
   name: string;
   offerAmount: number;
 }
 
+interface OrderPreview {
+  subtotal: number;
+  taxableTotal: number;
+  gstTotal: number;
+  deliveryTotal: number;
+  orderAmount: number;
+  coupon: PreviewCoupon | null;
+}
+
 export default function CheckoutPage() {
-  const { items, totals, clear } = useCart();
+  const { items, clear } = useCart();
   const navigate = useNavigate();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
+  const [appliedCode, setAppliedCode] = useState<string | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<OrderPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPlacing, setIsPlacing] = useState(false);
 
@@ -33,18 +42,42 @@ export default function CheckoutPage() {
     });
   }, []);
 
+  // Server-computed preview mirrors create()'s exact totals math (discount applied to taxable
+  // value, GST recalculated on the reduced base) so what's shown here always matches what's charged.
+  useEffect(() => {
+    if (items.length === 0) {
+      setPreview(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .post<OrderPreview>('orders/preview', {
+        items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
+        couponCode: appliedCode ?? undefined,
+      })
+      .then((result) => {
+        if (!cancelled) setPreview(result);
+      })
+      .catch(() => {
+        if (!cancelled) setPreview(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [items, appliedCode]);
+
   async function applyCoupon() {
     setCouponError(null);
-    if (!couponCode.trim()) return;
+    const code = couponCode.trim();
+    if (!code) return;
     try {
-      const result = await api.post<AppliedCoupon>('coupons/check', {
-        code: couponCode.trim(),
-        orderAmount: totals.grandTotal,
+      await api.post<OrderPreview>('orders/preview', {
+        items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
+        couponCode: code,
       });
-      setAppliedCoupon(result);
+      setAppliedCode(code);
     } catch (e) {
       setCouponError(e instanceof ApiError ? e.message : 'Could not apply coupon');
-      setAppliedCoupon(null);
     }
   }
 
@@ -60,7 +93,7 @@ export default function CheckoutPage() {
         items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
         addressId: selectedAddressId,
         paymentMode: 'COD',
-        couponCode: appliedCoupon?.code,
+        couponCode: appliedCode ?? undefined,
       });
       clear();
       navigate(`/order-confirmation/${order.id}`);
@@ -70,9 +103,6 @@ export default function CheckoutPage() {
       setIsPlacing(false);
     }
   }
-
-  const couponAmount = appliedCoupon?.offerAmount ?? 0;
-  const grandTotal = Math.max(0, totals.grandTotal - couponAmount);
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -145,9 +175,9 @@ export default function CheckoutPage() {
             </button>
           </div>
           {couponError && <p className="mt-2 text-xs text-red-600">{couponError}</p>}
-          {appliedCoupon && (
+          {preview?.coupon && (
             <p className="mt-2 text-xs text-green-700">
-              {appliedCoupon.name} applied: −₹{appliedCoupon.offerAmount.toFixed(2)}
+              {preview.coupon.name} applied: −₹{preview.coupon.offerAmount.toFixed(2)}
             </p>
           )}
         </section>
@@ -158,25 +188,29 @@ export default function CheckoutPage() {
         <div className="space-y-1.5 text-sm">
           <div className="flex justify-between text-slate-600">
             <span>Subtotal</span>
-            <span>₹{totals.subtotal.toFixed(2)}</span>
+            <span>₹{(preview?.subtotal ?? 0).toFixed(2)}</span>
+          </div>
+          {preview?.coupon && (
+            <div className="flex justify-between text-green-700">
+              <span>Coupon discount</span>
+              <span>−₹{preview.coupon.offerAmount.toFixed(2)}</span>
+            </div>
+          )}
+          <div className="flex justify-between text-slate-600">
+            <span>Taxable value</span>
+            <span>₹{(preview?.taxableTotal ?? 0).toFixed(2)}</span>
           </div>
           <div className="flex justify-between text-slate-600">
             <span>GST</span>
-            <span>₹{totals.gstTotal.toFixed(2)}</span>
+            <span>₹{(preview?.gstTotal ?? 0).toFixed(2)}</span>
           </div>
           <div className="flex justify-between text-slate-600">
             <span>Delivery</span>
-            <span>₹{totals.deliveryTotal.toFixed(2)}</span>
+            <span>₹{(preview?.deliveryTotal ?? 0).toFixed(2)}</span>
           </div>
-          {couponAmount > 0 && (
-            <div className="flex justify-between text-green-700">
-              <span>Coupon discount</span>
-              <span>−₹{couponAmount.toFixed(2)}</span>
-            </div>
-          )}
           <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-900">
             <span>Total</span>
-            <span>₹{grandTotal.toFixed(2)}</span>
+            <span>₹{(preview?.orderAmount ?? 0).toFixed(2)}</span>
           </div>
         </div>
         {error && <p className="mt-3 text-xs text-red-600">{error}</p>}

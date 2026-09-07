@@ -22,7 +22,7 @@ val uiModule = module {
     factory { (categoryId: String?) -> ProductListViewModel(get(), categoryId) }
     factory { (productId: String) -> ProductDetailViewModel(get(), get(), productId) }
     factory { CartViewModel(get()) }
-    factory { CheckoutViewModel(get(), get(), get(), get(), get(), get()) }
+    factory { CheckoutViewModel(get(), get(), get(), get(), get()) }
     factory { AccountViewModel(get(), get()) }
     factory { ProfileViewModel(get()) }
     factory { AddressListViewModel(get()) }

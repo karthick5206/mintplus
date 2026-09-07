@@ -105,7 +105,7 @@ fun CheckoutScreen(
                     Text("Apply")
                 }
             }
-            uiState.appliedCoupon?.let {
+            uiState.preview?.coupon?.let {
                 Text("${it.name} applied: -₹${it.offerAmount}", color = MaterialTheme.colorScheme.primary)
             }
 
@@ -157,11 +157,13 @@ private fun OrderSummaryCard(uiState: com.mintplus.shared.viewmodel.CheckoutUiSt
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 5.dp),
     ) {
         Column(modifier = Modifier.padding(MintSpacing.md), verticalArrangement = Arrangement.spacedBy(MintSpacing.xs)) {
-            SummaryRow("Subtotal", uiState.cart.subtotal)
-            SummaryRow("GST", uiState.cart.gstTotal)
-            SummaryRow("Delivery", uiState.cart.deliveryTotal)
+            val preview = uiState.preview
+            SummaryRow("Subtotal", preview?.subtotal ?: 0.0)
             if (uiState.couponAmount > 0) SummaryRow("Coupon discount", -uiState.couponAmount)
-            SummaryRow("Total", uiState.grandTotal, emphasize = true)
+            SummaryRow("Taxable value", preview?.taxableTotal ?: 0.0)
+            SummaryRow("GST", preview?.gstTotal ?: 0.0)
+            SummaryRow("Delivery", preview?.deliveryTotal ?: 0.0)
+            SummaryRow("Total", preview?.orderAmount ?: 0.0, emphasize = true)
         }
     }
 }

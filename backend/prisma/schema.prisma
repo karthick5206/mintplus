@@ -76,6 +76,7 @@ model Customer {
   wishlistItems WishlistItem[]
   orders        Order[]
   refreshTokens RefreshToken[]
+  coupons       Coupon[]
 
   @@map("customers")
 }
@@ -226,8 +227,14 @@ model Coupon {
   validFrom   DateTime? @map("valid_from")
   validTo     DateTime? @map("valid_to")
   createdAt   DateTime @default(now()) @map("created_at")
+  // Null customerId = a normal admin-created code anyone can use (existing behavior).
+  // Set customerId = a one-time coupon minted for that customer alone (e.g. referral welcome
+  // bonus); redeemedAt is stamped the moment it's used and the coupon can never apply again.
+  customerId  String?   @map("customer_id")
+  redeemedAt  DateTime? @map("redeemed_at")
 
-  orders Order[]
+  customer Customer?   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  orders   Order[]
 
   @@map("coupons")
 }

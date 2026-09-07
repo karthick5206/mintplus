@@ -22,6 +22,7 @@ import type { JwtAccessPayload } from './jwt-payload.interface.js';
 
 const OTP_TTL_MINUTES = 5;
 const BCRYPT_ROUNDS = 10;
+const REFERRAL_WELCOME_BONUS_AMOUNT = 50;
 
 @Injectable()
 export class AuthService {
@@ -105,6 +106,33 @@ export class AuthService {
     throw new Error('Could not allocate a unique referral code');
   }
 
+  /** One-time, customer-bound coupon -- see Coupon.customerId/redeemedAt in the schema.
+   * REFERRAL_WELCOME_BONUS_AMOUNT is the flat rupee amount off, applied to taxable value (see
+   * computeOrderTotals). */
+  private async grantReferralWelcomeCoupon(customerId: string): Promise<void> {
+    const code = `WELCOME-${await this.uniqueCouponSuffix()}`;
+    await this.prisma.coupon.create({
+      data: {
+        code,
+        name: 'Referral welcome bonus',
+        description: "Thanks for joining MintPlus through a friend's referral!",
+        offerAmount: REFERRAL_WELCOME_BONUS_AMOUNT,
+        minAmount: 0,
+        isActive: true,
+        customerId,
+      },
+    });
+  }
+
+  private async uniqueCouponSuffix(): Promise<string> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = generateReferralCode();
+      const clash = await this.prisma.coupon.findUnique({ where: { code: `WELCOME-${code}` } });
+      if (!clash) return code;
+    }
+    throw new Error('Could not allocate a unique coupon code');
+  }
+
   async requestOtp(dto: RequestOtpDto) {
     const customer = await this.prisma.customer.findUnique({ where: { email: dto.email } });
     if (!customer) {
@@ -145,6 +173,12 @@ export class AuthService {
         where: { id: customer.id },
         data: { isOtpVerified: true },
       });
+      // Granted on verification rather than at raw signup, so an account has to actually be
+      // confirmed real before the bonus exists -- otherwise anyone could farm unlimited unused
+      // coupons by repeatedly signing up with a referral code and never verifying.
+      if (customer.referredByCode) {
+        await this.grantReferralWelcomeCoupon(customer.id);
+      }
     }
 
     return this.issueTokens(customer);

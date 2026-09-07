@@ -20,6 +20,31 @@ data class UpdateOrderStatusRequest(
 )
 
 @Serializable
+data class PreviewOrderRequest(
+    val items: List<OrderItemInputDto>,
+    val couponCode: String? = null,
+)
+
+@Serializable
+data class OrderPreviewCouponDto(
+    val code: String,
+    val name: String,
+    val offerAmount: Double,
+)
+
+// Mirrors create()'s totals math server-side (discount applied to taxable value, GST recalculated
+// on the reduced base) so checkout can show exactly what will be charged before placing the order.
+@Serializable
+data class OrderPreviewDto(
+    val subtotal: Double,
+    val taxableTotal: Double,
+    val gstTotal: Double,
+    val deliveryTotal: Double,
+    val orderAmount: Double,
+    val coupon: OrderPreviewCouponDto? = null,
+)
+
+@Serializable
 data class OrderItemDto(
     val id: String,
     val productId: String,

@@ -6,13 +6,13 @@ import com.mintplus.shared.data.CartRepository
 import com.mintplus.shared.data.SessionStore
 import com.mintplus.shared.domain.CartSummary
 import com.mintplus.shared.network.AddressApi
-import com.mintplus.shared.network.CouponsApi
 import com.mintplus.shared.network.OrdersApi
 import com.mintplus.shared.network.dto.AddressDto
-import com.mintplus.shared.network.dto.CouponResultDto
 import com.mintplus.shared.network.dto.CreateOrderRequest
 import com.mintplus.shared.network.dto.OrderDto
 import com.mintplus.shared.network.dto.OrderItemInputDto
+import com.mintplus.shared.network.dto.OrderPreviewDto
+import com.mintplus.shared.network.dto.PreviewOrderRequest
 import com.mintplus.shared.network.dto.UpdateOrderStatusRequest
 import com.mintplus.shared.payment.PaymentLauncher
 import com.mintplus.shared.payment.PaymentResult
@@ -30,20 +30,20 @@ data class CheckoutUiState(
     val selectedAddressId: String? = null,
     val paymentMode: PaymentMode = PaymentMode.COD,
     val couponCode: String = "",
-    val appliedCoupon: CouponResultDto? = null,
+    val appliedCouponCode: String? = null,
+    val preview: OrderPreviewDto? = null,
     val isLoading: Boolean = false,
     val isPlacingOrder: Boolean = false,
     val errorMessage: String? = null,
     val placedOrder: OrderDto? = null,
 ) {
-    val couponAmount: Double get() = appliedCoupon?.offerAmount ?: 0.0
-    val grandTotal: Double get() = (cart.grandTotal - couponAmount).coerceAtLeast(0.0)
+    val couponAmount: Double get() = preview?.coupon?.offerAmount ?: 0.0
+    val grandTotal: Double get() = preview?.orderAmount ?: 0.0
 }
 
 class CheckoutViewModel(
     private val cartRepository: CartRepository,
     private val addressApi: AddressApi,
-    private val couponsApi: CouponsApi,
     private val ordersApi: OrdersApi,
     private val paymentLauncher: PaymentLauncher,
     private val sessionStore: SessionStore,
@@ -53,9 +53,34 @@ class CheckoutViewModel(
 
     init {
         viewModelScope.launch {
-            cartRepository.cartSummary.collect { summary -> _uiState.value = _uiState.value.copy(cart = summary) }
+            cartRepository.cartSummary.collect { summary ->
+                _uiState.value = _uiState.value.copy(cart = summary)
+                refreshPreview()
+            }
         }
         loadAddresses()
+    }
+
+    // Mirrors create()'s totals math server-side (discount applied to taxable value, GST
+    // recalculated on the reduced base) so the summary shown here always matches what's charged.
+    private fun refreshPreview() {
+        val state = _uiState.value
+        if (state.cart.items.isEmpty()) {
+            _uiState.value = _uiState.value.copy(preview = null)
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                ordersApi.preview(
+                    PreviewOrderRequest(
+                        items = state.cart.items.map { OrderItemInputDto(it.productId, it.quantity) },
+                        couponCode = state.appliedCouponCode,
+                    ),
+                )
+            }
+                .onSuccess { result -> _uiState.value = _uiState.value.copy(preview = result) }
+                .onFailure { _uiState.value = _uiState.value.copy(preview = null) }
+        }
     }
 
     fun loadAddresses() {
@@ -85,10 +110,20 @@ class CheckoutViewModel(
     fun applyCoupon() {
         val code = _uiState.value.couponCode.trim()
         if (code.isEmpty()) return
+        val state = _uiState.value
         viewModelScope.launch {
-            runCatching { couponsApi.check(code, _uiState.value.cart.grandTotal) }
-                .onSuccess { result -> _uiState.value = _uiState.value.copy(appliedCoupon = result, errorMessage = null) }
-                .onFailure { error -> _uiState.value = _uiState.value.copy(errorMessage = error.friendlyMessage(), appliedCoupon = null) }
+            runCatching {
+                ordersApi.preview(
+                    PreviewOrderRequest(
+                        items = state.cart.items.map { OrderItemInputDto(it.productId, it.quantity) },
+                        couponCode = code,
+                    ),
+                )
+            }
+                .onSuccess { result ->
+                    _uiState.value = _uiState.value.copy(appliedCouponCode = code, preview = result, errorMessage = null)
+                }
+                .onFailure { error -> _uiState.value = _uiState.value.copy(errorMessage = error.friendlyMessage()) }
         }
     }
 
@@ -108,7 +143,7 @@ class CheckoutViewModel(
                         items = state.cart.items.map { OrderItemInputDto(it.productId, it.quantity) },
                         addressId = addressId,
                         paymentMode = state.paymentMode.name,
-                        couponCode = state.appliedCoupon?.code,
+                        couponCode = state.appliedCouponCode,
                     ),
                 )
 
