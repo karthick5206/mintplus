@@ -43,6 +43,10 @@ fun createMintHttpClient(sessionStore: SessionStore, baseUrl: String = defaultAp
 
         install(Auth) {
             bearer {
+                // Without this, Ktor only attaches the token *after* a 401 challenge that carries
+                // a WWW-Authenticate header -- our NestJS guards return a plain 401 with no such
+                // header, so the reactive flow never triggers and the token is never sent at all.
+                sendWithoutRequest { true }
                 loadTokens {
                     val access = sessionStore.accessToken ?: return@loadTokens null
                     val refresh = sessionStore.refreshToken ?: return@loadTokens null
