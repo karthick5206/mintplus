@@ -35,7 +35,14 @@ fun ProductListScreen(
     onBack: () -> Unit,
     onProductClick: (String) -> Unit,
 ) {
-    val viewModel: ProductListViewModel = koinViewModel(parameters = { parametersOf(categoryId) })
+    // See ProductDetailScreen for why this needs an explicit key: ProductListViewModel is also
+    // used by SearchScreen (key "search"), and without a per-category key here, Koin's
+    // ViewModelStore would hand back whichever category (or the search results) was cached last
+    // instead of loading the category actually tapped.
+    val viewModel: ProductListViewModel = koinViewModel(
+        key = "product-list-${categoryId ?: "none"}",
+        parameters = { parametersOf(categoryId) },
+    )
     val uiState by viewModel.uiState.collectAsState()
 
     Scaffold(

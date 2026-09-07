@@ -11,14 +11,19 @@ import coil3.compose.AsyncImage
 import com.mintplus.shared.network.resolveImageUrl
 
 @Composable
-fun NetworkImage(url: String?, contentDescription: String?, modifier: Modifier = Modifier) {
+fun NetworkImage(
+    url: String?,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
     Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
         val resolvedUrl = resolveImageUrl(url)
         if (!resolvedUrl.isNullOrBlank()) {
             AsyncImage(
                 model = resolvedUrl,
                 contentDescription = contentDescription,
-                contentScale = ContentScale.Crop,
+                contentScale = contentScale,
                 modifier = Modifier.fillMaxSize(),
             )
         }

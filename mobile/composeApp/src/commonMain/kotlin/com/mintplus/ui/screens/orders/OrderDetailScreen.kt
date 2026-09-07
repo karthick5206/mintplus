@@ -45,7 +45,9 @@ import org.koin.core.parameter.parametersOf
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
-    val viewModel: OrderDetailViewModel = koinViewModel(parameters = { parametersOf(orderId) })
+    // See ProductDetailScreen for why this needs an explicit key: without one, Koin's
+    // ViewModelStore would reuse a previously-viewed order's cached ViewModel/data here.
+    val viewModel: OrderDetailViewModel = koinViewModel(key = "order-detail-$orderId", parameters = { parametersOf(orderId) })
     val uiState by viewModel.uiState.collectAsState()
     val openUrl = rememberUrlOpener()
 

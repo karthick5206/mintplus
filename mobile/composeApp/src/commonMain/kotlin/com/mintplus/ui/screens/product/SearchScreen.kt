@@ -33,7 +33,10 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun SearchScreen(onProductClick: (String) -> Unit) {
-    val viewModel: ProductListViewModel = koinViewModel(parameters = { parametersOf(null) })
+    // See ProductDetailScreen for why this needs an explicit key: ProductListViewModel is also
+    // used by ProductListScreen (keyed per category), so without a distinct key here Koin's
+    // ViewModelStore could hand back a cached category's instance instead of a real search one.
+    val viewModel: ProductListViewModel = koinViewModel(key = "product-list-search", parameters = { parametersOf(null) })
     val uiState by viewModel.uiState.collectAsState()
     var query by remember { mutableStateOf("") }
 

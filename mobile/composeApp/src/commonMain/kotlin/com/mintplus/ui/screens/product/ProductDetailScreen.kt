@@ -11,12 +11,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,11 +34,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -44,6 +50,7 @@ import com.mintplus.shared.viewmodel.ProductDetailViewModel
 import com.mintplus.ui.components.DiscountBadge
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.FullScreenLoading
+import com.mintplus.ui.components.ImageViewerDialog
 import com.mintplus.ui.components.NetworkImage
 import com.mintplus.ui.components.PrimaryButton
 import com.mintplus.ui.theme.LocalMintExtendedColors
@@ -59,7 +66,11 @@ fun ProductDetailScreen(
     onBack: () -> Unit,
     onGoToCart: () -> Unit,
 ) {
-    val viewModel: ProductDetailViewModel = koinViewModel(parameters = { parametersOf(productId) })
+    // Koin's ViewModelStore caches instances by class name, not by constructor params -- without a
+    // distinguishing key, navigating from one product's detail screen to another's would reuse the
+    // first product's cached ViewModel (and its already-loaded, now-wrong data) instead of creating
+    // a fresh one for the new productId.
+    val viewModel: ProductDetailViewModel = koinViewModel(key = "product-detail-$productId", parameters = { parametersOf(productId) })
     val uiState by viewModel.uiState.collectAsState()
     var quantity by remember { mutableIntStateOf(1) }
 
@@ -112,21 +123,93 @@ fun ProductDetailScreen(
                     (((product.mrp - product.price) / product.mrp) * 100).roundToInt()
                 } else 0
 
+                val images = remember(product.id) {
+                    product.imageUrls.ifEmpty { listOfNotNull(product.logoUrl) }
+                }
+                var viewerOpen by remember(product.id) { mutableStateOf(false) }
+                var viewerIndex by remember(product.id) { mutableIntStateOf(0) }
+
                 Column(
                     modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())
                         .background(MaterialTheme.colorScheme.background),
                 ) {
                     Box {
-                        Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                            NetworkImage(
-                                url = product.imageUrls.firstOrNull() ?: product.logoUrl,
-                                contentDescription = product.name,
-                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                            )
+                        if (images.size > 1) {
+                            val pagerState = rememberPagerState(pageCount = { images.size })
+                            Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
+                                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                                    Box(
+                                        modifier = Modifier.fillMaxSize()
+                                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                            .clickable {
+                                                viewerIndex = page
+                                                viewerOpen = true
+                                            },
+                                    ) {
+                                        NetworkImage(
+                                            url = images[page],
+                                            contentDescription = product.name,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = MintSpacing.sm),
+                                ) {
+                                    repeat(images.size) { index ->
+                                        val selected = pagerState.currentPage == index
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(horizontal = 3.dp)
+                                                .size(if (selected) 8.dp else 6.dp)
+                                                .clip(RoundedCornerShape(50))
+                                                .background(if (selected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.6f)),
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                    .clickable(enabled = images.isNotEmpty()) {
+                                        viewerIndex = 0
+                                        viewerOpen = true
+                                    },
+                            ) {
+                                NetworkImage(
+                                    url = images.firstOrNull(),
+                                    contentDescription = product.name,
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                )
+                            }
                         }
                         if (discountPercent > 0) {
                             DiscountBadge(percentOff = discountPercent, modifier = Modifier.padding(MintSpacing.md))
                         }
+                        if (images.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(MintSpacing.md)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.Black.copy(alpha = 0.5f))
+                                    .padding(horizontal = MintSpacing.sm, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Icons.Filled.ZoomIn, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Text(
+                                    "Tap to zoom",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(start = 4.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    if (viewerOpen) {
+                        ImageViewerDialog(images = images, initialIndex = viewerIndex, onDismiss = { viewerOpen = false })
                     }
 
                     Column(

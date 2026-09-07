@@ -4,6 +4,7 @@ import { api, resolveImageUrl } from '../api/client';
 import type { Product } from '../api/types';
 import { useCart } from '../context/CartContext';
 import { priceWithTax, taxRate } from '../utils/pricing';
+import ImageLightbox from '../components/ImageLightbox';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -12,11 +13,14 @@ export default function ProductDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const { add } = useCart();
   const [added, setAdded] = useState(false);
+  const [activeImage, setActiveImage] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
     if (!id) return;
     setIsLoading(true);
     setAdded(false);
+    setActiveImage(0);
     api
       .get<Product>(`catalog/products/${id}`)
       .then(setProduct)
@@ -26,7 +30,10 @@ export default function ProductDetailPage() {
   if (isLoading) return <p className="py-10 text-center text-slate-400">Loading…</p>;
   if (!product) return <p className="py-10 text-center text-slate-400">Product not found.</p>;
 
-  const image = resolveImageUrl(product.logoUrl);
+  const images = (product.imageUrls.length > 0 ? product.imageUrls : product.logoUrl ? [product.logoUrl] : [])
+    .map((url) => resolveImageUrl(url))
+    .filter((url): url is string => Boolean(url));
+  const image = images[activeImage];
   const discountPercent =
     product.mrp > product.price && product.mrp > 0
       ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
@@ -34,18 +41,45 @@ export default function ProductDetailPage() {
 
   return (
     <div className="grid gap-8 sm:grid-cols-2">
-      <div className="relative aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-        {image ? (
-          <img src={image} alt={product.name} className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-slate-300">No image</div>
-        )}
-        {discountPercent > 0 && (
-          <span className="absolute left-3 top-3 rounded bg-green-600 px-2 py-1 text-xs font-bold text-white">
-            {discountPercent}% OFF
-          </span>
+      <div>
+        <div
+          className="relative aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
+          onClick={() => image && setLightboxOpen(true)}
+        >
+          {image ? (
+            <img src={image} alt={product.name} className="h-full w-full cursor-zoom-in object-cover" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-slate-300">No image</div>
+          )}
+          {discountPercent > 0 && (
+            <span className="absolute left-3 top-3 rounded bg-green-600 px-2 py-1 text-xs font-bold text-white">
+              {discountPercent}% OFF
+            </span>
+          )}
+          {image && (
+            <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
+              🔍 Tap to zoom
+            </span>
+          )}
+        </div>
+        {images.length > 1 && (
+          <div className="mt-3 flex gap-2">
+            {images.map((thumb, i) => (
+              <button
+                key={thumb + i}
+                onClick={() => setActiveImage(i)}
+                className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${
+                  i === activeImage ? 'border-brand-500' : 'border-transparent'
+                }`}
+              >
+                <img src={thumb} alt={`${product.name} ${i + 1}`} className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
         )}
       </div>
+
+      {lightboxOpen && <ImageLightbox images={images} startIndex={activeImage} onClose={() => setLightboxOpen(false)} />}
 
       <div>
         <Link to={`/category/${product.categoryId}`} className="text-xs font-medium text-brand-500 hover:underline">
