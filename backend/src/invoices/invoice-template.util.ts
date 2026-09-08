@@ -1,4 +1,4 @@
-import type { Address, Customer, Order, OrderItem } from '@prisma/client';
+import type { Address, CreditNote, Customer, Order, OrderItem } from '@prisma/client';
 import { toNumber } from '../common/decimal.mapper.js';
 import { computeOrderTotals } from '../orders/order-totals.util.js';
 
@@ -8,9 +8,9 @@ export interface BusinessInfo {
   address: string;
 }
 
-type InvoiceOrder = Order & { items: OrderItem[]; customer: Customer; address: Address };
+type InvoiceOrder = Order & { items: OrderItem[]; customer: Customer; address: Address; creditNotes?: CreditNote[] };
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -18,19 +18,19 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function formatAddress(address: Address): string {
+export function formatAddress(address: Address): string {
   return [address.houseNo, address.addressLine, address.landmark, address.city, address.state, address.pincode]
     .filter(Boolean)
     .map((part) => escapeHtml(String(part)))
     .join(', ');
 }
 
-function formatDate(date: Date): string {
+export function formatDate(date: Date): string {
   return new Date(date).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-const money = (value: number) => `Rs ${value.toFixed(2)}`;
-const round2 = (value: number) => Math.round(value * 100) / 100;
+export const money = (value: number) => `Rs ${value.toFixed(2)}`;
+export const round2 = (value: number) => Math.round(value * 100) / 100;
 
 /** Number of distinct HSN/SAC + rate combinations across an order's items -- more than one means
  * the invoice needs a per-HSN tax table rather than a single blended CGST/SGST/IGST line, and
@@ -159,6 +159,24 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
       </div>`
     : '';
 
+  // Credit notes never rewrite this invoice's own figures (see order-totals.util.ts comments
+  // elsewhere) -- they're just referenced here so a reader knows to also check the linked
+  // document(s) for the adjusted amount.
+  const creditNotes = order.creditNotes ?? [];
+  const creditNoteBanner = creditNotes.length
+    ? `<div style="margin:14px 0;padding:10px 14px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;color:#92400e;font-size:13px">
+        <strong>${creditNotes.length > 1 ? 'Credit notes issued against this invoice:' : 'A credit note has been issued against this invoice:'}</strong>
+        <ul style="margin:6px 0 0;padding-left:18px">
+          ${creditNotes
+            .map(
+              (cn) =>
+                `<li>CN-${String(cn.sequenceNo).padStart(6, '0')} &middot; ${formatDate(cn.createdAt)} &middot; ${money(toNumber(cn.totalAdjustment))} &middot; ${escapeHtml(cn.reason)}</li>`,
+            )
+            .join('')}
+        </ul>
+      </div>`
+    : '';
+
   return `
     <div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#111827;font-size:13px;max-width:100%;box-sizing:border-box">
       <table role="presentation" style="width:100%;margin-bottom:14px;border-collapse:collapse">
@@ -177,6 +195,7 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
       </table>
 
       ${cancelledBanner}
+      ${creditNoteBanner}
 
       <table role="presentation" style="width:100%;margin-bottom:14px;border-collapse:collapse">
         <tr>

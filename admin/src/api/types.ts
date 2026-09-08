@@ -56,6 +56,19 @@ export interface AdminOrder {
   address: OrderAddress;
 }
 
+export interface CreditNote {
+  id: string;
+  orderId: string;
+  sequenceNo: number;
+  reason: string;
+  taxableAdjustment: number;
+  cgstAdjustment: number;
+  sgstAdjustment: number;
+  igstAdjustment: number;
+  totalAdjustment: number;
+  createdAt: string;
+}
+
 export interface OrderAddress {
   id: string;
   houseNo?: string | null;

@@ -22,7 +22,7 @@ export class InvoiceService {
   private async loadOrder(orderId: string) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      include: { items: true, customer: true, address: true },
+      include: { items: true, customer: true, address: true, creditNotes: { orderBy: { createdAt: 'desc' } } },
     });
     if (!order) {
       throw new NotFoundException('Order not found');

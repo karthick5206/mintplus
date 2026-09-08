@@ -263,12 +263,34 @@ model Order {
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
-  customer Customer    @relation(fields: [customerId], references: [id])
-  address  Address     @relation(fields: [addressId], references: [id])
-  coupon   Coupon?     @relation(fields: [couponId], references: [id])
+  customer Customer     @relation(fields: [customerId], references: [id])
+  address  Address      @relation(fields: [addressId], references: [id])
+  coupon   Coupon?      @relation(fields: [couponId], references: [id])
   items    OrderItem[]
+  creditNotes CreditNote[]
 
   @@map("orders")
+}
+
+/** A formal GST credit note issued against an order's original invoice -- used to correct a
+ * previously-issued invoice's taxable value/tax (rate or HSN corrections), refund a
+ * cancellation/return, or make any other post-issuance adjustment. The original invoice/order
+ * data is never rewritten; this is the compliant paper trail for reducing what's owed instead. */
+model CreditNote {
+  id                String   @id @default(uuid())
+  orderId           String   @map("order_id")
+  sequenceNo        Int      @unique @default(autoincrement()) @map("sequence_no")
+  reason            String
+  taxableAdjustment Decimal  @default(0) @map("taxable_adjustment") @db.Decimal(10, 2)
+  cgstAdjustment    Decimal  @default(0) @map("cgst_adjustment") @db.Decimal(10, 2)
+  sgstAdjustment    Decimal  @default(0) @map("sgst_adjustment") @db.Decimal(10, 2)
+  igstAdjustment    Decimal  @default(0) @map("igst_adjustment") @db.Decimal(10, 2)
+  totalAdjustment   Decimal  @map("total_adjustment") @db.Decimal(10, 2)
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("credit_notes")
 }
 
 model OrderItem {

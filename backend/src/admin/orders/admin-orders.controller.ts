@@ -3,12 +3,14 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { OrderStatus } from '@prisma/client';
 import { AdminJwtAuthGuard } from '../auth/guards/admin-jwt-auth.guard.js';
 import { InvoiceService } from '../../invoices/invoice.service.js';
+import { CreditNoteService } from '../../invoices/credit-note.service.js';
 import { AdminOrdersService } from './admin-orders.service.js';
 import { AdminUpdateOrderStatusDto } from './dto/update-order-status.dto.js';
 import { CancelOrderDto } from './dto/cancel-order.dto.js';
 import { UpdateOrderItemsDto } from './dto/update-order-items.dto.js';
 import { UpdateOrderAddressDto } from './dto/update-order-address.dto.js';
 import { SetOrderNoteDto } from './dto/set-order-note.dto.js';
+import { CreateCreditNoteDto } from './dto/create-credit-note.dto.js';
 
 @ApiTags('admin-orders')
 @ApiBearerAuth()
@@ -18,6 +20,7 @@ export class AdminOrdersController {
   constructor(
     private readonly adminOrdersService: AdminOrdersService,
     private readonly invoiceService: InvoiceService,
+    private readonly creditNoteService: CreditNoteService,
   ) {}
 
   @Get()
@@ -63,5 +66,22 @@ export class AdminOrdersController {
   @Patch(':id/note')
   setNote(@Param('id') id: string, @Body() dto: SetOrderNoteDto) {
     return this.adminOrdersService.setNote(id, dto.note);
+  }
+
+  @Get(':id/credit-notes')
+  async listCreditNotes(@Param('id') id: string) {
+    await this.adminOrdersService.getOne(id); // 404s if the order doesn't exist
+    return this.creditNoteService.listForOrder(id);
+  }
+
+  @Post(':id/credit-notes')
+  createCreditNote(@Param('id') id: string, @Body() dto: CreateCreditNoteDto) {
+    return this.creditNoteService.create(id, dto);
+  }
+
+  @Get(':id/credit-notes/:creditNoteId/link')
+  async getCreditNoteLink(@Param('id') id: string, @Param('creditNoteId') creditNoteId: string) {
+    await this.adminOrdersService.getOne(id); // 404s if the order doesn't exist
+    return { url: this.creditNoteService.mintLink(creditNoteId) };
   }
 }
