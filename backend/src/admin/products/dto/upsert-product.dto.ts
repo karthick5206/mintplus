@@ -70,6 +70,11 @@ export class UpsertProductDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  hsnCode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   logoUrl?: string;
 
   @ApiPropertyOptional({ type: [String] })

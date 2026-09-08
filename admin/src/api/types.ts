@@ -81,6 +81,7 @@ export interface Product {
   igst: number;
   deliveryCost: number;
   units: string | null;
+  hsnCode: string | null;
   logoUrl: string | null;
   imageUrls: string[];
   isTopSelling: boolean;

@@ -16,6 +16,7 @@ export function toAdminProductResponse(product: Product) {
     igst: toNumber(product.igst),
     deliveryCost: toNumber(product.deliveryCost),
     units: product.units,
+    hsnCode: product.hsnCode,
     logoUrl: product.logoUrl,
     imageUrls: product.imageUrls,
     isTopSelling: product.isTopSelling,

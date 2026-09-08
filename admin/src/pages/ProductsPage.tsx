@@ -18,6 +18,7 @@ const EMPTY_FORM = {
   igst: '',
   deliveryCost: '',
   units: '',
+  hsnCode: '',
   logoUrl: '',
   imageUrls: [] as string[],
   isTopSelling: false,
@@ -73,6 +74,7 @@ export default function ProductsPage() {
       igst: String(product.igst),
       deliveryCost: String(product.deliveryCost),
       units: product.units ?? '',
+      hsnCode: product.hsnCode ?? '',
       logoUrl: product.logoUrl ?? '',
       imageUrls: product.imageUrls ?? [],
       isTopSelling: product.isTopSelling,
@@ -95,6 +97,7 @@ export default function ProductsPage() {
       igst: form.igst ? Number(form.igst) : 0,
       deliveryCost: form.deliveryCost ? Number(form.deliveryCost) : 0,
       units: form.units || undefined,
+      hsnCode: form.hsnCode || undefined,
       logoUrl: form.logoUrl || undefined,
       imageUrls: form.imageUrls,
       isTopSelling: form.isTopSelling,
@@ -329,13 +332,24 @@ export default function ProductsPage() {
                   (based on CGST + SGST + IGST %)
                 </p>
               )}
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Units (e.g. "1 kg")</label>
-              <input
-                value={form.units}
-                onChange={(e) => setForm({ ...form, units: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">Units (e.g. "1 kg")</label>
+                <input
+                  value={form.units}
+                  onChange={(e) => setForm({ ...form, units: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">HSN/SAC code</label>
+                <input
+                  value={form.hsnCode}
+                  onChange={(e) => setForm({ ...form, hsnCode: e.target.value })}
+                  placeholder="e.g. 1006"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
             </div>
             <ImageUploadField
               label="Product image (primary)"

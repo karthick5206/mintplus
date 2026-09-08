@@ -187,6 +187,7 @@ model Product {
   igst           Decimal  @default(0) @db.Decimal(5, 2)
   deliveryCost   Decimal  @default(0) @map("delivery_cost") @db.Decimal(10, 2)
   units          String?
+  hsnCode        String?  @map("hsn_code")
   logoUrl        String?  @map("logo_url")
   imageUrls      String[] @map("image_urls")
   isTopSelling   Boolean  @default(false) @map("is_top_selling")
