@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
-import type { Address, Order } from '../api/types';
+import type { Address, Order, PaymentMode } from '../api/types';
 import { useCart } from '../context/CartContext';
 import AddressForm from '../components/AddressForm';
 
@@ -32,6 +32,7 @@ export default function CheckoutPage() {
   const [preview, setPreview] = useState<OrderPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPlacing, setIsPlacing] = useState(false);
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>('COD');
 
   useEffect(() => {
     api.get<Address[]>('addresses').then((list) => {
@@ -92,11 +93,11 @@ export default function CheckoutPage() {
       const order = await api.post<Order>('orders', {
         items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
         addressId: selectedAddressId,
-        paymentMode: 'COD',
+        paymentMode,
         couponCode: appliedCode ?? undefined,
       });
       clear();
-      navigate(`/order-confirmation/${order.id}`);
+      navigate(`/order-confirmation/${order.id}`, { state: { order } });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not place order');
     } finally {
@@ -154,11 +155,30 @@ export default function CheckoutPage() {
 
         <section className="rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="mb-3 text-sm font-semibold text-slate-700">Payment method</h2>
-          <div className="flex items-center gap-3 rounded-lg border border-brand-500 bg-brand-50 p-3 text-sm">
-            <input type="radio" checked readOnly />
-            <span className="font-medium">Cash on delivery</span>
+          <div className="space-y-2">
+            <label
+              className={`flex items-center gap-3 rounded-lg border p-3 text-sm ${
+                paymentMode === 'COD' ? 'border-brand-500 bg-brand-50' : 'border-slate-200'
+              }`}
+            >
+              <input type="radio" checked={paymentMode === 'COD'} onChange={() => setPaymentMode('COD')} />
+              <span className="font-medium">Cash on delivery</span>
+            </label>
+            <label
+              className={`flex items-center gap-3 rounded-lg border p-3 text-sm ${
+                paymentMode === 'UPI' ? 'border-brand-500 bg-brand-50' : 'border-slate-200'
+              }`}
+            >
+              <input type="radio" checked={paymentMode === 'UPI'} onChange={() => setPaymentMode('UPI')} />
+              <span className="font-medium">Pay via UPI (GPay / PhonePe / Paytm)</span>
+            </label>
           </div>
-          <p className="mt-2 text-xs text-slate-400">Online payment coming soon.</p>
+          {paymentMode === 'UPI' && (
+            <p className="mt-2 text-xs text-slate-400">
+              You'll get a QR code / UPI link to pay after placing the order. We'll confirm payment and start
+              processing shortly after.
+            </p>
+          )}
         </section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-5">

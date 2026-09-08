@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mintplus.shared.network.OrdersApi
 import com.mintplus.shared.network.dto.OrderDto
+import com.mintplus.shared.network.dto.UpiPaymentDto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +40,7 @@ data class OrderDetailUiState(
     val errorMessage: String? = null,
     val isLoadingInvoice: Boolean = false,
     val invoiceUrl: String? = null,
+    val upiPayment: UpiPaymentDto? = null,
 )
 
 class OrderDetailViewModel(private val ordersApi: OrdersApi, private val orderId: String) : ViewModel() {
@@ -53,8 +55,21 @@ class OrderDetailViewModel(private val ordersApi: OrdersApi, private val orderId
         _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
         viewModelScope.launch {
             runCatching { ordersApi.getOne(orderId) }
-                .onSuccess { order -> _uiState.value = _uiState.value.copy(isLoading = false, order = order) }
+                .onSuccess { order ->
+                    _uiState.value = _uiState.value.copy(isLoading = false, order = order)
+                    if (order.paymentMode == "UPI") loadUpiPayment()
+                }
                 .onFailure { error -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = error.friendlyMessage()) }
+        }
+    }
+
+    // Re-derivable at any time from the order's id and amount (no payment gateway involved), so
+    // it's fetched on demand rather than persisted -- safe to call again after a process death.
+    fun loadUpiPayment() {
+        viewModelScope.launch {
+            runCatching { ordersApi.getUpiPayment(orderId) }
+                .onSuccess { upiPayment -> _uiState.value = _uiState.value.copy(upiPayment = upiPayment) }
+                .onFailure { /* checkout can still show the order without the QR; not fatal */ }
         }
     }
 

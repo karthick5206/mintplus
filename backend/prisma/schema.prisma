@@ -22,6 +22,7 @@ enum AddressType {
 enum PaymentMode {
   COD
   ONLINE
+  UPI
 }
 
 enum PaymentStatus {

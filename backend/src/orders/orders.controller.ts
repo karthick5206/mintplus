@@ -47,6 +47,15 @@ export class OrdersController {
     return { url: this.invoiceService.mintLink(id) };
   }
 
+  /** Regenerates the UPI QR/link for an already-placed UPI order -- lets the app re-show it (app
+   * restart, tab reload) without re-placing the order, since it's fully derived from the order's
+   * id and amount. */
+  @Get(':id/upi-payment')
+  async getUpiPayment(@CurrentCustomer() customer: Customer, @Param('id') id: string) {
+    const order = await this.ordersService.getOne(customer.id, id);
+    return this.ordersService.getUpiPaymentDetails(order.id, order.orderAmount);
+  }
+
   @Patch(':id/status')
   updateStatus(
     @CurrentCustomer() customer: Customer,

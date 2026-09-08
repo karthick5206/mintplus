@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PaymentMode, PaymentStatus, OrderStatus, type Prisma } from '@prisma/client';
 import type { Customer } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -8,6 +9,7 @@ import { EmailService } from '../email/email.service.js';
 import { computeOrderTotals, type OrderLineInput } from './order-totals.util.js';
 import { toOrderResponse } from './orders.mapper.js';
 import { PAYMENT_GATEWAY, type PaymentGateway } from './payment/payment-gateway.interface.js';
+import { buildUpiPaymentDetails } from './payment/upi-payment.util.js';
 import type { CreateOrderDto, OrderItemInput } from './dto/create-order.dto.js';
 import type { PreviewOrderDto } from './dto/preview-order.dto.js';
 import type { UpdateOrderStatusDto } from './dto/update-order-status.dto.js';
@@ -18,6 +20,7 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly couponsService: CouponsService,
     private readonly emailService: EmailService,
+    private readonly config: ConfigService,
     @Inject(PAYMENT_GATEWAY) private readonly paymentGateway: PaymentGateway,
   ) {}
 
@@ -170,7 +173,22 @@ export class OrdersService {
       return { ...toOrderResponse(order), payment: session };
     }
 
+    if (dto.paymentMode === PaymentMode.UPI) {
+      const upiPayment = await this.getUpiPaymentDetails(order.id, toNumber(order.orderAmount));
+      return { ...toOrderResponse(order), upiPayment };
+    }
+
     return toOrderResponse(order);
+  }
+
+  /** No payment gateway involved -- a static UPI deep link/QR against the merchant's own VPA,
+   * regenerable at any time since it's fully derived from the order's id and amount. Payment
+   * confirmation is manual (admin marks the order paid in the CRM after checking their UPI
+   * account), the same trust model as COD. */
+  async getUpiPaymentDetails(orderId: string, orderAmount: number) {
+    const vpa = this.config.getOrThrow<string>('UPI_VPA');
+    const payeeName = this.config.get<string>('BUSINESS_NAME', 'MintPlus');
+    return buildUpiPaymentDetails({ vpa, payeeName, amount: orderAmount, orderId });
   }
 
   async updateStatus(customer: Customer, orderId: string, dto: UpdateOrderStatusDto) {

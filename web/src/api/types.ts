@@ -34,7 +34,7 @@ export interface Paginated<T> {
 
 export type OtpPurpose = 'SIGNUP' | 'LOGIN' | 'RESET_PASSWORD';
 export type AddressType = 'HOME' | 'OFFICE' | 'OTHER';
-export type PaymentMode = 'COD' | 'ONLINE';
+export type PaymentMode = 'COD' | 'ONLINE' | 'UPI';
 export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED';
 export type OrderStatus = 'PLACED' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
 
@@ -81,6 +81,13 @@ export interface OrderItem {
   mrp: number;
 }
 
+export interface UpiPaymentDetails {
+  link: string;
+  qrCodeDataUrl: string;
+  vpa: string;
+  payeeName: string;
+}
+
 export interface Order {
   id: string;
   addressId: string;
@@ -94,4 +101,5 @@ export interface Order {
   cancelReason: string | null;
   createdAt: string;
   items: OrderItem[];
+  upiPayment?: UpiPaymentDetails;
 }

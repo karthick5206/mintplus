@@ -64,6 +64,12 @@ data class OrderItemDto(
 @Serializable
 data class PaymentSessionDto(val cashfreeOrderId: String, val cashfreeToken: String)
 
+// No payment gateway involved -- a static UPI deep link/QR against the merchant's own VPA.
+// Fully derived from the order's id and amount, so it's safe to regenerate at any time (e.g. via
+// OrdersApi.upiPayment) rather than needing to be persisted.
+@Serializable
+data class UpiPaymentDto(val link: String, val qrCodeDataUrl: String, val vpa: String, val payeeName: String)
+
 @Serializable
 data class InvoiceLinkDto(val url: String)
 
@@ -87,4 +93,5 @@ data class OrderDto(
     val createdAt: String,
     val items: List<OrderItemDto> = emptyList(),
     val payment: PaymentSessionDto? = null,
+    val upiPayment: UpiPaymentDto? = null,
 )

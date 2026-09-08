@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-enum class PaymentMode { COD, ONLINE }
+enum class PaymentMode { COD, ONLINE, UPI }
 
 data class CheckoutUiState(
     val cart: CartSummary = CartSummary(emptyList()),

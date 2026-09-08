@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mintplus.shared.network.dto.AddressDto
 import com.mintplus.shared.viewmodel.CheckoutViewModel
+import com.mintplus.shared.viewmodel.PaymentMode
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.PrimaryButton
 import com.mintplus.ui.components.SectionHeader
@@ -86,12 +88,27 @@ fun CheckoutScreen(
             }
 
             SectionHeader(title = "Payment method")
-            PaymentOption(label = "Cash on delivery", selected = true, onSelect = {})
-            Text(
-                "Online payment coming soon",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(MintSpacing.sm)) {
+                PaymentOption(
+                    label = "Cash on delivery",
+                    icon = Icons.Filled.LocalShipping,
+                    selected = uiState.paymentMode == PaymentMode.COD,
+                    onSelect = { viewModel.setPaymentMode(PaymentMode.COD) },
+                )
+                PaymentOption(
+                    label = "Pay via UPI (GPay / PhonePe / Paytm)",
+                    icon = Icons.Filled.AccountBalanceWallet,
+                    selected = uiState.paymentMode == PaymentMode.UPI,
+                    onSelect = { viewModel.setPaymentMode(PaymentMode.UPI) },
+                )
+            }
+            if (uiState.paymentMode == PaymentMode.UPI) {
+                Text(
+                    "You'll get a QR code / UPI link to pay after placing the order. We'll confirm payment shortly after.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             SectionHeader(title = "Coupon")
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -138,10 +155,15 @@ private fun AddressOption(address: AddressDto, selected: Boolean, onSelect: () -
 }
 
 @Composable
-private fun PaymentOption(label: String, selected: Boolean, onSelect: () -> Unit) {
+private fun PaymentOption(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
     SelectableOptionCard(selected = selected, onSelect = onSelect) {
         Icon(
-            Icons.Filled.LocalShipping,
+            icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(end = MintSpacing.sm),

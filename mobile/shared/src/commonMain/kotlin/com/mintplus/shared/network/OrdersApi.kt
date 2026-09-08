@@ -6,6 +6,7 @@ import com.mintplus.shared.network.dto.OrderDto
 import com.mintplus.shared.network.dto.OrderPreviewDto
 import com.mintplus.shared.network.dto.PreviewOrderRequest
 import com.mintplus.shared.network.dto.UpdateOrderStatusRequest
+import com.mintplus.shared.network.dto.UpiPaymentDto
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
@@ -27,4 +28,6 @@ class OrdersApi(private val client: HttpClient) {
         client.patch("orders/$id/status") { setBody(request) }.bodyOrThrow()
 
     suspend fun getInvoiceLink(id: String): InvoiceLinkDto = client.get("orders/$id/invoice-link").bodyOrThrow()
+
+    suspend fun getUpiPayment(id: String): UpiPaymentDto = client.get("orders/$id/upi-payment").bodyOrThrow()
 }
