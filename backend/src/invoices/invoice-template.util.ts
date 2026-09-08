@@ -76,37 +76,45 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
     })
     .join('');
 
-  // Tax summary grouped by rate bucket (cgst%/sgst%/igst%) -- the standard "tax summary" section
-  // of a GST invoice, and naturally compact since most orders use one or two rate buckets.
-  const taxBuckets = new Map<string, { cgstPct: number; sgstPct: number; igstPct: number; taxable: number; cgst: number; sgst: number; igst: number }>();
+  // GST breakdown by tax type (CGST/SGST/IGST), summed across every line regardless of that
+  // line's own rate -- shown as plain rows in the totals box below instead of a separate
+  // rate-bucket table. Each row's percentage is only shown when every line charging that tax
+  // type uses the same rate; a mixed-rate order just omits the parenthetical rather than
+  // claiming a single rate that isn't accurate for the whole order.
+  let cgstTotal = 0;
+  let sgstTotal = 0;
+  let igstTotal = 0;
+  const cgstRates = new Set<number>();
+  const sgstRates = new Set<number>();
+  const igstRates = new Set<number>();
   sortedItems.forEach((item, index) => {
     const cgstPct = toNumber(item.cgst);
     const sgstPct = toNumber(item.sgst);
     const igstPct = toNumber(item.igst);
     const rate = cgstPct + sgstPct + igstPct;
     const prorated = totals.lines[index];
-    const key = `${cgstPct}-${sgstPct}-${igstPct}`;
-    const bucket = taxBuckets.get(key) ?? { cgstPct, sgstPct, igstPct, taxable: 0, cgst: 0, sgst: 0, igst: 0 };
-    bucket.taxable = round2(bucket.taxable + prorated.taxableAmount);
-    bucket.cgst = round2(bucket.cgst + (rate > 0 ? (prorated.taxAmount * cgstPct) / rate : 0));
-    bucket.sgst = round2(bucket.sgst + (rate > 0 ? (prorated.taxAmount * sgstPct) / rate : 0));
-    bucket.igst = round2(bucket.igst + (rate > 0 ? (prorated.taxAmount * igstPct) / rate : 0));
-    taxBuckets.set(key, bucket);
+    if (rate > 0) {
+      cgstTotal += (prorated.taxAmount * cgstPct) / rate;
+      sgstTotal += (prorated.taxAmount * sgstPct) / rate;
+      igstTotal += (prorated.taxAmount * igstPct) / rate;
+    }
+    if (cgstPct > 0) cgstRates.add(cgstPct);
+    if (sgstPct > 0) sgstRates.add(sgstPct);
+    if (igstPct > 0) igstRates.add(igstPct);
   });
+  cgstTotal = round2(cgstTotal);
+  sgstTotal = round2(sgstTotal);
+  igstTotal = round2(igstTotal);
 
-  const taxSummaryRows = [...taxBuckets.values()]
-    .map(
-      (bucket) => `
-        <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb">${bucket.cgstPct + bucket.sgstPct + bucket.igstPct}%</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(bucket.taxable)}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${bucket.cgstPct > 0 ? money(bucket.cgst) : '-'}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${bucket.sgstPct > 0 ? money(bucket.sgst) : '-'}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${bucket.igstPct > 0 ? money(bucket.igst) : '-'}</td>
-        </tr>`,
-    )
-    .join('');
-  const showTaxSummary = order.showGst && taxBuckets.size > 0;
+  const gstLabel = (name: string, rates: Set<number>) => (rates.size === 1 ? `${name} (${[...rates][0]}%)` : name);
+  const hasGstBreakdown = cgstTotal > 0 || sgstTotal > 0 || igstTotal > 0;
+  const gstSummaryRows = hasGstBreakdown
+    ? [
+        cgstTotal > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('CGST', cgstRates)}</td><td style="padding:3px 8px;text-align:right">${money(cgstTotal)}</td></tr>` : '',
+        sgstTotal > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('SGST', sgstRates)}</td><td style="padding:3px 8px;text-align:right">${money(sgstTotal)}</td></tr>` : '',
+        igstTotal > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('IGST', igstRates)}</td><td style="padding:3px 8px;text-align:right">${money(igstTotal)}</td></tr>` : '',
+      ].join('')
+    : `<tr><td style="padding:3px 8px;color:#6b7280">GST total</td><td style="padding:3px 8px;text-align:right">${money(toNumber(order.gstTotal))}</td></tr>`;
 
   const cancelledBanner = isCancelled
     ? `<div style="margin:14px 0;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px">
@@ -165,24 +173,9 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
         <tbody>${itemRows}</tbody>
       </table>
 
-      ${showTaxSummary ? `
-      <div style="font-size:11px;text-transform:uppercase;color:#6b7280;margin-bottom:4px">Tax summary</div>
-      <table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:14px">
-        <thead>
-          <tr style="background:#f9fafb">
-            <th style="padding:5px 8px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280">Rate</th>
-            <th style="padding:5px 8px;text-align:right;font-size:11px;text-transform:uppercase;color:#6b7280">Taxable</th>
-            <th style="padding:5px 8px;text-align:right;font-size:11px;text-transform:uppercase;color:#6b7280">CGST</th>
-            <th style="padding:5px 8px;text-align:right;font-size:11px;text-transform:uppercase;color:#6b7280">SGST</th>
-            <th style="padding:5px 8px;text-align:right;font-size:11px;text-transform:uppercase;color:#6b7280">IGST</th>
-          </tr>
-        </thead>
-        <tbody>${taxSummaryRows}</tbody>
-      </table>` : ''}
-
       <table role="presentation" style="width:100%;max-width:280px;margin-left:auto;border-collapse:collapse">
         <tr><td style="padding:3px 8px;color:#6b7280">Taxable value</td><td style="padding:3px 8px;text-align:right">${money(totals.taxableTotal)}</td></tr>
-        <tr><td style="padding:3px 8px;color:#6b7280">GST total</td><td style="padding:3px 8px;text-align:right">${money(toNumber(order.gstTotal))}</td></tr>
+        ${gstSummaryRows}
         <tr><td style="padding:3px 8px;color:#6b7280">Delivery</td><td style="padding:3px 8px;text-align:right">${money(toNumber(order.deliveryTotal))}</td></tr>
         <tr style="border-top:2px solid #111827">
           <td style="padding:6px 8px;font-weight:700">Grand total</td>
