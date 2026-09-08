@@ -66,9 +66,10 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
   );
   const hasDiscount = toNumber(order.couponAmount) > 0;
 
-  // Simple item table: Item / Qty / Rate / Amount. Tax is a per-rate-bucket concept, not a
-  // per-item one, so it's broken out into its own summary table below instead of widening every
-  // row with three more columns.
+  // Simple item table: Item / HSN-SAC / Qty / Rate / Amount. Tax itself is a per-rate-bucket
+  // concept, not a per-item one, so it's broken out into its own summary section below instead
+  // of widening every row with three more columns -- but HSN/SAC is per-item and short enough
+  // (4-8 digits) to earn its own narrow column without threatening the layout.
   const itemRows = sortedItems
     .map((item, index) => {
       const price = toNumber(item.price);
@@ -76,7 +77,8 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
       const prorated = totals.lines[index];
       return `
         <tr>
-          <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;word-break:break-word">${escapeHtml(item.productNameSnapshot)}${item.units || item.hsnCode ? `<br/><span style="color:#6b7280;font-size:11px">${[item.units, item.hsnCode ? `HSN ${item.hsnCode}` : null].filter(Boolean).map((part) => escapeHtml(part as string)).join(' &middot; ')}</span>` : ''}</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;word-break:break-word">${escapeHtml(item.productNameSnapshot)}${item.units ? `<br/><span style="color:#6b7280;font-size:11px">${escapeHtml(item.units)}</span>` : ''}</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:center;color:#6b7280">${item.hsnCode ? escapeHtml(item.hsnCode) : '-'}</td>
           <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:center">${qty}</td>
           <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(price)}</td>
           <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:600">
@@ -195,6 +197,7 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
         <thead>
           <tr style="background:#f9fafb">
             <th style="padding:6px 8px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280">Item</th>
+            <th style="padding:6px 8px;text-align:center;font-size:11px;text-transform:uppercase;color:#6b7280">HSN/SAC</th>
             <th style="padding:6px 8px;text-align:center;font-size:11px;text-transform:uppercase;color:#6b7280">Qty</th>
             <th style="padding:6px 8px;text-align:right;font-size:11px;text-transform:uppercase;color:#6b7280">Rate</th>
             <th style="padding:6px 8px;text-align:right;font-size:11px;text-transform:uppercase;color:#6b7280">Amount</th>
