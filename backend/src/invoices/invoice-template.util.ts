@@ -32,6 +32,17 @@ function formatDate(date: Date): string {
 const money = (value: number) => `Rs ${value.toFixed(2)}`;
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
+/** Number of distinct HSN/SAC + rate combinations across an order's items -- more than one means
+ * the invoice needs a per-HSN tax table rather than a single blended CGST/SGST/IGST line, and
+ * (being wider) needs the printable page turned landscape to fit without shrinking text. */
+function countHsnRateBuckets(order: InvoiceOrder): number {
+  const keys = new Set<string>();
+  for (const item of order.items) {
+    keys.add(`${item.hsnCode ?? ''}-${toNumber(item.cgst)}-${toNumber(item.sgst)}-${toNumber(item.igst)}`);
+  }
+  return keys.size;
+}
+
 /** Renders the invoice as a standalone HTML fragment -- embeddable in an email or wrapped into a full page. */
 export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInfo): string {
   const isCancelled = order.orderStatus === 'CANCELLED';
@@ -76,45 +87,64 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
     })
     .join('');
 
-  // GST breakdown by tax type (CGST/SGST/IGST), summed across every line regardless of that
-  // line's own rate -- shown as plain rows in the totals box below instead of a separate
-  // rate-bucket table. Each row's percentage is only shown when every line charging that tax
-  // type uses the same rate; a mixed-rate order just omits the parenthetical rather than
-  // claiming a single rate that isn't accurate for the whole order.
-  let cgstTotal = 0;
-  let sgstTotal = 0;
-  let igstTotal = 0;
-  const cgstRates = new Set<number>();
-  const sgstRates = new Set<number>();
-  const igstRates = new Set<number>();
+  // GST breakdown grouped by HSN/SAC + rate -- the same grouping a GST return's HSN summary
+  // needs. When every taxed line shares one bucket (the common case), the totals box below just
+  // shows plain CGST/SGST/IGST lines; a genuinely mixed order (different HSN codes and/or rates)
+  // gets its own per-HSN table instead, since a single blended rate would misrepresent it.
+  interface HsnBucket {
+    hsnCode: string;
+    cgstPct: number;
+    sgstPct: number;
+    igstPct: number;
+    taxable: number;
+    cgst: number;
+    sgst: number;
+    igst: number;
+  }
+  const hsnBuckets = new Map<string, HsnBucket>();
   sortedItems.forEach((item, index) => {
     const cgstPct = toNumber(item.cgst);
     const sgstPct = toNumber(item.sgst);
     const igstPct = toNumber(item.igst);
     const rate = cgstPct + sgstPct + igstPct;
     const prorated = totals.lines[index];
-    if (rate > 0) {
-      cgstTotal += (prorated.taxAmount * cgstPct) / rate;
-      sgstTotal += (prorated.taxAmount * sgstPct) / rate;
-      igstTotal += (prorated.taxAmount * igstPct) / rate;
-    }
-    if (cgstPct > 0) cgstRates.add(cgstPct);
-    if (sgstPct > 0) sgstRates.add(sgstPct);
-    if (igstPct > 0) igstRates.add(igstPct);
+    const hsnCode = item.hsnCode ?? '';
+    const key = `${hsnCode}-${cgstPct}-${sgstPct}-${igstPct}`;
+    const bucket = hsnBuckets.get(key) ?? { hsnCode, cgstPct, sgstPct, igstPct, taxable: 0, cgst: 0, sgst: 0, igst: 0 };
+    bucket.taxable = round2(bucket.taxable + prorated.taxableAmount);
+    bucket.cgst = round2(bucket.cgst + (rate > 0 ? (prorated.taxAmount * cgstPct) / rate : 0));
+    bucket.sgst = round2(bucket.sgst + (rate > 0 ? (prorated.taxAmount * sgstPct) / rate : 0));
+    bucket.igst = round2(bucket.igst + (rate > 0 ? (prorated.taxAmount * igstPct) / rate : 0));
+    hsnBuckets.set(key, bucket);
   });
-  cgstTotal = round2(cgstTotal);
-  sgstTotal = round2(sgstTotal);
-  igstTotal = round2(igstTotal);
+  const buckets = [...hsnBuckets.values()];
+  const showHsnTable = order.showGst && buckets.length > 1;
 
-  const gstLabel = (name: string, rates: Set<number>) => (rates.size === 1 ? `${name} (${[...rates][0]}%)` : name);
-  const hasGstBreakdown = cgstTotal > 0 || sgstTotal > 0 || igstTotal > 0;
-  const gstSummaryRows = hasGstBreakdown
-    ? [
-        cgstTotal > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('CGST', cgstRates)}</td><td style="padding:3px 8px;text-align:right">${money(cgstTotal)}</td></tr>` : '',
-        sgstTotal > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('SGST', sgstRates)}</td><td style="padding:3px 8px;text-align:right">${money(sgstTotal)}</td></tr>` : '',
-        igstTotal > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('IGST', igstRates)}</td><td style="padding:3px 8px;text-align:right">${money(igstTotal)}</td></tr>` : '',
-      ].join('')
-    : `<tr><td style="padding:3px 8px;color:#6b7280">GST total</td><td style="padding:3px 8px;text-align:right">${money(toNumber(order.gstTotal))}</td></tr>`;
+  const hsnSummaryRows = buckets
+    .map(
+      (bucket) => `
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb">${bucket.hsnCode ? escapeHtml(bucket.hsnCode) : '-'}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${bucket.cgstPct + bucket.sgstPct + bucket.igstPct}%</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(bucket.taxable)}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${bucket.cgstPct > 0 ? money(bucket.cgst) : '-'}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${bucket.sgstPct > 0 ? money(bucket.sgst) : '-'}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${bucket.igstPct > 0 ? money(bucket.igst) : '-'}</td>
+        </tr>`,
+    )
+    .join('');
+
+  const gstLabel = (name: string, pct: number) => `${name} (${pct}%)`;
+  const singleBucket = buckets.length === 1 ? buckets[0] : null;
+  const gstSummaryRows = showHsnTable
+    ? `<tr><td style="padding:3px 8px;color:#6b7280">GST total</td><td style="padding:3px 8px;text-align:right">${money(round2(buckets.reduce((sum, b) => sum + b.cgst + b.sgst + b.igst, 0)))}</td></tr>`
+    : singleBucket
+      ? [
+          singleBucket.cgst > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('CGST', singleBucket.cgstPct)}</td><td style="padding:3px 8px;text-align:right">${money(singleBucket.cgst)}</td></tr>` : '',
+          singleBucket.sgst > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('SGST', singleBucket.sgstPct)}</td><td style="padding:3px 8px;text-align:right">${money(singleBucket.sgst)}</td></tr>` : '',
+          singleBucket.igst > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('IGST', singleBucket.igstPct)}</td><td style="padding:3px 8px;text-align:right">${money(singleBucket.igst)}</td></tr>` : '',
+        ].join('')
+      : `<tr><td style="padding:3px 8px;color:#6b7280">GST total</td><td style="padding:3px 8px;text-align:right">${money(toNumber(order.gstTotal))}</td></tr>`;
 
   const cancelledBanner = isCancelled
     ? `<div style="margin:14px 0;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px">
@@ -173,6 +203,22 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
         <tbody>${itemRows}</tbody>
       </table>
 
+      ${showHsnTable ? `
+      <div style="font-size:11px;text-transform:uppercase;color:#6b7280;margin-bottom:4px">Tax summary (by HSN/SAC)</div>
+      <table role="presentation" style="width:100%;border-collapse:collapse;margin-bottom:14px">
+        <thead>
+          <tr style="background:#f9fafb">
+            <th style="padding:5px 8px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280">HSN/SAC</th>
+            <th style="padding:5px 8px;text-align:right;font-size:11px;text-transform:uppercase;color:#6b7280">Rate</th>
+            <th style="padding:5px 8px;text-align:right;font-size:11px;text-transform:uppercase;color:#6b7280">Taxable</th>
+            <th style="padding:5px 8px;text-align:right;font-size:11px;text-transform:uppercase;color:#6b7280">CGST</th>
+            <th style="padding:5px 8px;text-align:right;font-size:11px;text-transform:uppercase;color:#6b7280">SGST</th>
+            <th style="padding:5px 8px;text-align:right;font-size:11px;text-transform:uppercase;color:#6b7280">IGST</th>
+          </tr>
+        </thead>
+        <tbody>${hsnSummaryRows}</tbody>
+      </table>` : ''}
+
       <table role="presentation" style="width:100%;max-width:280px;margin-left:auto;border-collapse:collapse">
         <tr><td style="padding:3px 8px;color:#6b7280">Taxable value</td><td style="padding:3px 8px;text-align:right">${money(totals.taxableTotal)}</td></tr>
         ${gstSummaryRows}
@@ -191,6 +237,12 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
 
 /** Full standalone printable HTML document for the token-gated public invoice URL. */
 export function renderInvoiceDocument(order: InvoiceOrder, business: BusinessInfo): string {
+  // The per-HSN tax table only appears for a genuinely mixed-rate order, and is wider than the
+  // rest of the invoice -- rather than shrinking it to fit portrait, turn the printable page
+  // (and the on-screen card) landscape whenever that table is present.
+  const isLandscape = order.showGst && countHsnRateBuckets(order) > 1;
+  const cardMaxWidth = isLandscape ? '980px' : '680px';
+
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -200,16 +252,16 @@ export function renderInvoiceDocument(order: InvoiceOrder, business: BusinessInf
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: 20px 12px; background: #f3f4f6; }
-  .print-bar { max-width: 680px; margin: 0 auto 12px; text-align: right; }
+  .print-bar { max-width: ${cardMaxWidth}; margin: 0 auto 12px; text-align: right; }
   .print-bar button {
     background: #db261f; color: #fff; border: none; border-radius: 8px;
     padding: 8px 16px; font-size: 14px; cursor: pointer;
   }
   .invoice-card {
-    background: #fff; padding: 20px; border-radius: 12px; max-width: 680px; margin: 0 auto;
+    background: #fff; padding: 20px; border-radius: 12px; max-width: ${cardMaxWidth}; margin: 0 auto;
     box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow-x: auto;
   }
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4 ${isLandscape ? 'landscape' : 'portrait'}; margin: 12mm; }
   @media print {
     body { background: #fff; padding: 0; }
     .print-bar { display: none; }
