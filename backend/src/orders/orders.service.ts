@@ -110,6 +110,7 @@ export class OrdersService {
           sgst: product.sgst,
           igst: product.igst,
           units: product.units,
+          hsnCode: product.hsnCode,
           quantity: line.quantity,
           price: product.price,
           mrp: product.mrp,

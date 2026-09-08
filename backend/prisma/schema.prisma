@@ -281,6 +281,7 @@ model OrderItem {
   sgst                Decimal @default(0) @db.Decimal(5, 2)
   igst                Decimal @default(0) @db.Decimal(5, 2)
   units               String?
+  hsnCode             String? @map("hsn_code")
   quantity             Int     @default(1)
   price               Decimal @db.Decimal(10, 2)
   mrp                 Decimal @db.Decimal(10, 2)

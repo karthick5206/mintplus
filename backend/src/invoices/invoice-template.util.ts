@@ -65,7 +65,7 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
       const prorated = totals.lines[index];
       return `
         <tr>
-          <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;word-break:break-word">${escapeHtml(item.productNameSnapshot)}${item.units ? `<br/><span style="color:#6b7280;font-size:11px">${escapeHtml(item.units)}</span>` : ''}</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;word-break:break-word">${escapeHtml(item.productNameSnapshot)}${item.units || item.hsnCode ? `<br/><span style="color:#6b7280;font-size:11px">${[item.units, item.hsnCode ? `HSN ${item.hsnCode}` : null].filter(Boolean).map((part) => escapeHtml(part as string)).join(' &middot; ')}</span>` : ''}</td>
           <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:center">${qty}</td>
           <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(price)}</td>
           <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:600">
