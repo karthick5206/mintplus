@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom';
+import Logo from './Logo';
 
 export default function Footer() {
   return (
     <footer className="border-t border-slate-200 bg-white">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 py-10 sm:grid-cols-4">
         <div className="col-span-2 sm:col-span-1">
-          <Link to="/" className="text-lg font-bold text-brand-500">
+          <Link to="/" className="flex items-center gap-2 text-lg font-bold text-brand-500">
+            <Logo size={24} />
             MintPlus
           </Link>
-          <p className="mt-2 text-sm text-slate-500">Fresh, native groceries delivered to your door.</p>
+          <p className="mt-2 text-sm text-slate-500">Groceries, essentials & more, delivered to your door.</p>
         </div>
 
         <div>
@@ -38,6 +40,11 @@ export default function Footer() {
             <li>
               <Link to="/about" className="hover:text-brand-500">
                 About us
+              </Link>
+            </li>
+            <li>
+              <Link to="/contact-us" className="hover:text-brand-500">
+                Contact us
               </Link>
             </li>
           </ul>

@@ -1,5 +1,6 @@
 package com.mintplus.ui.screens.orders
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,15 +20,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mintplus.shared.network.dto.OrderDto
 import com.mintplus.shared.network.dto.OrderItemDto
@@ -35,6 +42,7 @@ import com.mintplus.shared.viewmodel.OrderDetailViewModel
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.FullScreenLoading
 import com.mintplus.ui.components.NetworkImage
+import com.mintplus.ui.components.PrimaryButton
 import com.mintplus.ui.components.SecondaryButton
 import com.mintplus.ui.components.StatusBadge
 import com.mintplus.ui.platform.rememberUrlOpener
@@ -44,12 +52,32 @@ import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
+fun OrderDetailScreen(orderId: String, onBack: () -> Unit, onNeedHelp: () -> Unit, onGoToCart: () -> Unit) {
     // See ProductDetailScreen for why this needs an explicit key: without one, Koin's
     // ViewModelStore would reuse a previously-viewed order's cached ViewModel/data here.
     val viewModel: OrderDetailViewModel = koinViewModel(key = "order-detail-$orderId", parameters = { parametersOf(orderId) })
     val uiState by viewModel.uiState.collectAsState()
     val openUrl = rememberUrlOpener()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Re-fetches whenever the app is foregrounded while this screen is showing, so a status
+    // change made in the CRM while the customer had this exact order open shows up without them
+    // needing to back out and re-enter the screen to force a fresh load.
+    LifecycleResumeEffect(Unit) {
+        viewModel.load()
+        onPauseOrDispose { }
+    }
+
+    LaunchedEffect(uiState.reorderedToCart) {
+        if (uiState.reorderedToCart) {
+            viewModel.consumeReorderedToCartEvent()
+            onGoToCart()
+        }
+    }
+
+    LaunchedEffect(uiState.reorderMessage) {
+        uiState.reorderMessage?.let { snackbarHostState.showSnackbar(it) }
+    }
 
     Scaffold(
         topBar = {
@@ -60,6 +88,7 @@ fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         when {
             uiState.isLoading && uiState.order == null -> FullScreenLoading(Modifier.padding(padding))
@@ -84,8 +113,29 @@ fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
                         CancelledBanner(order)
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(MintSpacing.sm)) {
-                        order.items.forEach { item -> OrderItemRow(item) }
+                    if (order.vendorOrders.size > 1) {
+                        Column(verticalArrangement = Arrangement.spacedBy(MintSpacing.md)) {
+                            order.vendorOrders.forEach { vendorOrder ->
+                                Column(verticalArrangement = Arrangement.spacedBy(MintSpacing.sm)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            "Sold by ${vendorOrder.vendorName ?: "Vendor"}",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        )
+                                        StatusBadge(vendorOrder.status)
+                                    }
+                                    vendorOrder.items.forEach { item -> OrderItemRow(item) }
+                                }
+                            }
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(MintSpacing.sm)) {
+                            order.items.forEach { item -> OrderItemRow(item) }
+                        }
                     }
 
                     Card(shape = MaterialTheme.shapes.medium, elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 5.dp)) {
@@ -102,9 +152,23 @@ fun OrderDetailScreen(orderId: String, onBack: () -> Unit) {
                         ErrorMessage(uiState.errorMessage!!)
                     }
 
+                    PrimaryButton(
+                        text = if (uiState.isReordering) "Adding to cart…" else "Buy again",
+                        isLoading = uiState.isReordering,
+                        onClick = { viewModel.buyAgain() },
+                    )
+
                     SecondaryButton(
                         text = if (uiState.isLoadingInvoice) "Opening invoice…" else "View / print invoice",
                         onClick = { viewModel.viewInvoice { url -> openUrl(url) } },
+                    )
+
+                    Text(
+                        "Need Help?",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.fillMaxWidth().clickable(onClick = onNeedHelp),
+                        textAlign = TextAlign.Center,
                     )
                 }
             }

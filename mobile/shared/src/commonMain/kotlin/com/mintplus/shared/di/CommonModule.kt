@@ -9,12 +9,16 @@ import com.mintplus.shared.network.AccountApi
 import com.mintplus.shared.network.AddressApi
 import com.mintplus.shared.network.AuthApi
 import com.mintplus.shared.network.CatalogApi
+import com.mintplus.shared.network.ContactApi
 import com.mintplus.shared.network.CouponsApi
 import com.mintplus.shared.network.OrdersApi
+import com.mintplus.shared.network.PushApi
+import com.mintplus.shared.network.ReviewsApi
 import com.mintplus.shared.network.SettingsApi
 import com.mintplus.shared.network.WishlistApi
 import com.mintplus.shared.network.createMintHttpClient
 import com.mintplus.shared.payment.PaymentLauncher
+import com.mintplus.shared.push.PushTokenProvider
 import org.koin.dsl.module
 
 /** Data-layer bindings only (network, cache, repositories). UI-layer ViewModel bindings live in
@@ -32,9 +36,13 @@ val commonModule = module {
     single { SettingsApi(get()) }
     single { AccountApi(get()) }
     single { WishlistApi(get()) }
+    single { ContactApi(get()) }
+    single { ReviewsApi(get()) }
+    single { PushApi(get()) }
+    single { PushTokenProvider() }
 
     single { MintDatabase(get<DatabaseDriverFactory>().createDriver()) }
     single { CartRepository(get()) }
-    single { AuthRepository(get(), get(), get(), get()) }
+    single { AuthRepository(get(), get(), get(), get(), get(), get()) }
     single { PaymentLauncher() }
 }

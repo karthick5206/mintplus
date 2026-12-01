@@ -11,6 +11,10 @@ import {
 export class UpsertProductDto {
   @ApiProperty()
   @IsString()
+  vendorId!: string;
+
+  @ApiProperty()
+  @IsString()
   categoryId!: string;
 
   @ApiProperty()
@@ -92,4 +96,10 @@ export class UpsertProductDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  lowStockThreshold?: number;
 }

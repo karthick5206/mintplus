@@ -151,18 +151,20 @@ export default function CouponsPage() {
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">Min amount</label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   value={form.minAmount}
-                  onChange={(e) => setForm({ ...form, minAmount: e.target.value })}
+                  onChange={(e) => setForm({ ...form, minAmount: e.target.value.replace(/[^0-9.]/g, '') })}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">Max amount</label>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   value={form.maxAmount}
-                  onChange={(e) => setForm({ ...form, maxAmount: e.target.value })}
+                  onChange={(e) => setForm({ ...form, maxAmount: e.target.value.replace(/[^0-9.]/g, '') })}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
@@ -170,9 +172,10 @@ export default function CouponsPage() {
                 <label className="mb-1 block text-sm font-medium text-slate-700">Offer ₹</label>
                 <input
                   required
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   value={form.offerAmount}
-                  onChange={(e) => setForm({ ...form, offerAmount: e.target.value })}
+                  onChange={(e) => setForm({ ...form, offerAmount: e.target.value.replace(/[^0-9.]/g, '') })}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>

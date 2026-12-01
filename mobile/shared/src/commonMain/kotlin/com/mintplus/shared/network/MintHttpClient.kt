@@ -8,6 +8,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.LogLevel
@@ -26,6 +27,17 @@ import kotlinx.serialization.json.Json
 fun createMintHttpClient(sessionStore: SessionStore, baseUrl: String = defaultApiBaseUrl()): HttpClient {
     return HttpClient(createHttpClientEngine()) {
         expectSuccess = false
+
+        // Without an explicit deadline, a stalled connection (flaky wifi, a dropped mobile
+        // network) hangs forever with no error -- since the session is meant to be remembered
+        // indefinitely, a request has to fail cleanly and stay retryable rather than leave the
+        // UI stuck on a spinner. Failing here never clears the stored session (see refreshTokens
+        // below); only a real 401 from the server does that.
+        install(HttpTimeout) {
+            requestTimeoutMillis = 20_000
+            connectTimeoutMillis = 15_000
+            socketTimeoutMillis = 20_000
+        }
 
         install(ContentNegotiation) {
             json(

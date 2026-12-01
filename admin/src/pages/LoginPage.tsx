@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../api/client';
+import LogoMark from '../components/LogoMark';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -28,8 +29,11 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50">
       <form onSubmit={handleSubmit} className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="mb-1 text-2xl font-semibold text-slate-900">MintPlus Admin</h1>
-        <p className="mb-6 text-sm text-slate-500">Sign in to manage orders, products, and customers.</p>
+        <div className="mb-4 flex justify-center">
+          <LogoMark size={64} />
+        </div>
+        <h1 className="mb-1 text-center text-2xl font-semibold text-slate-900">MintPlus Admin</h1>
+        <p className="mb-6 text-center text-sm text-slate-500">Sign in to manage orders, products, and customers.</p>
 
         <label className="mb-1 block text-sm font-medium text-slate-700">Email</label>
         <input
@@ -58,6 +62,9 @@ export default function LoginPage() {
         >
           {isLoading ? 'Signing in…' : 'Sign in'}
         </button>
+        <Link to="/forgot-password" className="mt-4 block text-center text-sm text-slate-500 hover:underline">
+          Forgot password?
+        </Link>
       </form>
     </div>
   );

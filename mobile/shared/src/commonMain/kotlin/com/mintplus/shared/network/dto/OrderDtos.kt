@@ -70,8 +70,30 @@ data class PaymentSessionDto(val cashfreeOrderId: String, val cashfreeToken: Str
 @Serializable
 data class UpiPaymentDto(val link: String, val qrCodeDataUrl: String, val vpa: String, val payeeName: String)
 
+// Response of OrdersApi.previewUpi -- same totals as OrderPreviewDto, plus a UPI link/QR the
+// customer can pay against before anything is created. No order exists yet at this point.
+@Serializable
+data class UpiPreviewDto(
+    val subtotal: Double,
+    val taxableTotal: Double,
+    val gstTotal: Double,
+    val deliveryTotal: Double,
+    val orderAmount: Double,
+    val coupon: OrderPreviewCouponDto? = null,
+    val upiPayment: UpiPaymentDto,
+)
+
 @Serializable
 data class InvoiceLinkDto(val url: String)
+
+@Serializable
+data class VendorOrderDto(
+    val id: String,
+    val vendorId: String,
+    val vendorName: String? = null,
+    val status: String,
+    val items: List<OrderItemDto> = emptyList(),
+)
 
 @Serializable
 data class OrderDto(
@@ -92,6 +114,7 @@ data class OrderDto(
     val cancelledAt: String? = null,
     val createdAt: String,
     val items: List<OrderItemDto> = emptyList(),
+    val vendorOrders: List<VendorOrderDto> = emptyList(),
     val payment: PaymentSessionDto? = null,
     val upiPayment: UpiPaymentDto? = null,
 )

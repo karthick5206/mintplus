@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import type { AdminOrder, OrderStatus, Paginated } from '../api/types';
 import Badge from '../components/Badge';
@@ -13,6 +14,8 @@ export default function OrdersPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const highlightId = searchParams.get('highlight');
 
   async function load() {
     setIsLoading(true);
@@ -33,11 +36,34 @@ export default function OrdersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter]);
 
-  async function updateStatus(id: string, orderStatus: OrderStatus) {
-    setUpdatingId(id);
+  // Coming from a deep link (e.g. the dashboard's "Review" action) -- open that order's detail
+  // automatically once the list has loaded, then drop the param so a refresh doesn't reopen it.
+  useEffect(() => {
+    if (!highlightId || isLoading) return;
+    const match = orders.find((o) => o.id === highlightId);
+    if (match) {
+      setSelectedOrder(match);
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('highlight');
+        return next;
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlightId, isLoading, orders]);
+
+  // Only meaningful for a single-vendor order -- a multi-vendor order's per-vendor status is set
+  // from the detail view instead, since there's no single status to pick here.
+  async function updateStatus(order: AdminOrder, orderStatus: OrderStatus) {
+    const vendorOrder = order.vendorOrders[0];
+    if (!vendorOrder) return;
+    setUpdatingId(order.id);
     try {
-      const updated = await api.patch<AdminOrder>(`admin/orders/${id}/status`, { orderStatus });
-      setOrders((prev) => prev.map((o) => (o.id === id ? updated : o)));
+      const updated = await api.patch<AdminOrder>(
+        `admin/orders/${order.id}/vendor-orders/${vendorOrder.id}/status`,
+        { orderStatus },
+      );
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
     } catch {
       setError('Failed to update order status');
     } finally {
@@ -96,7 +122,7 @@ export default function OrdersPage() {
             ) : (
               orders.map((order) => (
                 <tr key={order.id} className="border-b border-slate-100 last:border-0">
-                  <td className="px-4 py-3 font-mono text-xs text-slate-600">{order.id.slice(0, 8)}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-slate-600">{order.orderNumber ?? order.id.slice(0, 8)}</td>
                   <td className="px-4 py-3">
                     <div className="font-medium text-slate-800">{order.customer.name ?? '—'}</div>
                     <div className="text-xs text-slate-500">{order.customer.email}</div>
@@ -111,18 +137,24 @@ export default function OrdersPage() {
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-500">{new Date(order.createdAt).toLocaleDateString()}</td>
                   <td className="px-4 py-3">
-                    <select
-                      value={order.orderStatus}
-                      disabled={updatingId === order.id}
-                      onChange={(e) => updateStatus(order.id, e.target.value as OrderStatus)}
-                      className="rounded-lg border border-slate-300 px-2 py-1 text-xs disabled:opacity-50"
-                    >
-                      {STATUS_OPTIONS.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
+                    {order.vendorOrders.length > 1 ? (
+                      <span className="text-xs text-slate-400" title="Multiple vendors — update from View / Edit">
+                        {order.vendorOrders.length} vendors
+                      </span>
+                    ) : (
+                      <select
+                        value={order.orderStatus}
+                        disabled={updatingId === order.id}
+                        onChange={(e) => updateStatus(order, e.target.value as OrderStatus)}
+                        className="rounded-lg border border-slate-300 px-2 py-1 text-xs disabled:opacity-50"
+                      >
+                        {STATUS_OPTIONS.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <button

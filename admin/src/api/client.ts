@@ -87,6 +87,26 @@ export async function uploadImages(files: File[]): Promise<{ urls: string[] }> {
   return response.json();
 }
 
+/** Fetches an authenticated binary response (a ZIP, in practice) and triggers a browser download
+ * -- a plain `<a href>` can't carry the Bearer token, so this fetches as a blob first. */
+export async function downloadFile(path: string, filename: string): Promise<void> {
+  const token = getToken();
+  const response = await fetch(`${API_BASE_URL}/${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({ message: response.statusText }));
+    throw new ApiError(body.message ?? 'Download failed', response.status);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 /** Base URL for asset paths returned by the API (e.g. "/uploads/products/x.png"). */
 export const ASSET_BASE_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 

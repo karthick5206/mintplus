@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import Logo from './Logo';
 
 export default function Header() {
   const { customer, logout } = useAuth();
@@ -22,7 +23,8 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-4">
-        <Link to="/" className="flex-shrink-0 text-xl font-bold text-brand-500">
+        <Link to="/" className="flex flex-shrink-0 items-center gap-2 text-xl font-bold text-brand-500">
+          <Logo />
           MintPlus
         </Link>
 
@@ -30,7 +32,7 @@ export default function Header() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search groceries…"
+            placeholder="Search products, brands & more…"
             className="w-full rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm focus:border-brand-400 focus:outline-none"
           />
         </form>

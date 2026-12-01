@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.mintplus.shared.viewmodel.AuthViewModel
 import com.mintplus.ui.components.AuthHeader
 import com.mintplus.ui.components.ErrorMessage
@@ -34,7 +33,7 @@ fun NewPasswordScreen(
             onValueChange = { password = it },
             label = "New password",
             leadingIcon = Icons.Filled.Lock,
-            visualTransformation = PasswordVisualTransformation(),
+            isPassword = true,
         )
 
         uiState.errorMessage?.let { ErrorMessage(it) }

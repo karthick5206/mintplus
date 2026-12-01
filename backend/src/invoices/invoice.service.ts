@@ -11,7 +11,9 @@ export class InvoiceService {
     private readonly config: ConfigService,
   ) {}
 
-  private businessInfo(): BusinessInfo {
+  /** Public so other modules rendering an invoice (e.g. the admin bulk PDF export) use the exact
+   * same business letterhead info without duplicating these three config reads. */
+  businessInfo(): BusinessInfo {
     return {
       name: this.config.get<string>('BUSINESS_NAME', 'MintPlus'),
       gstin: this.config.get<string>('BUSINESS_GSTIN', ''),

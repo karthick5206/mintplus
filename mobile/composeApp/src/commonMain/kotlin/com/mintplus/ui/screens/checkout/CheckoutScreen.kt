@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -33,8 +35,10 @@ import com.mintplus.shared.viewmodel.CheckoutViewModel
 import com.mintplus.shared.viewmodel.PaymentMode
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.PrimaryButton
+import com.mintplus.ui.components.SecondaryButton
 import com.mintplus.ui.components.SectionHeader
 import com.mintplus.ui.components.SelectableOptionCard
+import com.mintplus.ui.platform.rememberUrlOpener
 import com.mintplus.ui.theme.MintSpacing
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -47,6 +51,7 @@ fun CheckoutScreen(
     viewModel: CheckoutViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val openUrl = rememberUrlOpener()
 
     // Addresses are otherwise only fetched once when the ViewModel is first created, so an
     // address added just now (via onAddAddress below) wouldn't show up on returning here.
@@ -67,7 +72,7 @@ fun CheckoutScreen(
         },
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).fillMaxWidth().padding(MintSpacing.md),
+            modifier = Modifier.padding(padding).fillMaxWidth().verticalScroll(rememberScrollState()).padding(MintSpacing.md),
             verticalArrangement = Arrangement.spacedBy(MintSpacing.md),
         ) {
             SectionHeader(title = "Delivery address")
@@ -102,15 +107,62 @@ fun CheckoutScreen(
                     onSelect = { viewModel.setPaymentMode(PaymentMode.UPI) },
                 )
             }
-            if (uiState.paymentMode == PaymentMode.UPI) {
+            if (uiState.paymentMode == PaymentMode.UPI && uiState.upiPayment == null) {
                 Text(
-                    "You'll get a QR code / UPI link to pay after placing the order. We'll confirm payment shortly after.",
+                    "Tap \"Pay via UPI\" below to get a QR code / UPI link. Your order is only placed once you confirm you've paid.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
+            uiState.upiPayment?.let { upiPayment ->
+                Card(
+                    shape = MaterialTheme.shapes.medium,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(MintSpacing.md),
+                        verticalArrangement = Arrangement.spacedBy(MintSpacing.xs),
+                    ) {
+                        Text("Complete your payment", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Paying to ${upiPayment.payeeName} · ${upiPayment.vpa}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        PrimaryButton(
+                            text = "Pay via UPI app",
+                            modifier = Modifier.fillMaxWidth().padding(top = MintSpacing.xs),
+                            onClick = { openUrl(upiPayment.link) },
+                        )
+                        Text(
+                            "No order is placed until you confirm below that you've paid.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
             SectionHeader(title = "Coupon")
+            if (uiState.couponSuggestions.isNotEmpty() && uiState.appliedCouponCode == null) {
+                Column(verticalArrangement = Arrangement.spacedBy(MintSpacing.xs)) {
+                    Text(
+                        "Available offers for you",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    uiState.couponSuggestions.forEach { suggestion ->
+                        CouponSuggestionRow(
+                            name = suggestion.name,
+                            code = suggestion.code,
+                            discount = suggestion.discount,
+                            description = suggestion.description,
+                            onApply = { viewModel.applyCoupon(suggestion.code) },
+                        )
+                    }
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = uiState.couponCode,
@@ -130,12 +182,23 @@ fun CheckoutScreen(
 
             uiState.errorMessage?.let { ErrorMessage(it) }
 
+            val ctaText = when {
+                uiState.paymentMode == PaymentMode.UPI && uiState.upiPayment != null -> "I've completed the payment"
+                uiState.paymentMode == PaymentMode.UPI -> "Pay via UPI"
+                else -> "Place order"
+            }
             PrimaryButton(
-                text = "Place order",
-                isLoading = uiState.isPlacingOrder,
+                text = ctaText,
+                isLoading = uiState.isPlacingOrder || uiState.isStartingUpiPayment,
                 enabled = uiState.selectedAddressId != null && uiState.cart.items.isNotEmpty(),
                 onClick = { viewModel.placeOrder {} },
             )
+            if (uiState.paymentMode == PaymentMode.UPI && uiState.upiPayment != null) {
+                SecondaryButton(
+                    text = "Cancel, choose a different payment method",
+                    onClick = { viewModel.cancelUpiPayment() },
+                )
+            }
         }
     }
 }
@@ -169,6 +232,29 @@ private fun PaymentOption(
             modifier = Modifier.padding(end = MintSpacing.sm),
         )
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun CouponSuggestionRow(name: String, code: String, discount: Double, description: String?, onApply: () -> Unit) {
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(MintSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("$name ($code)", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    "Save ₹$discount" + (description?.let { " · $it" } ?: ""),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            OutlinedButton(onClick = onApply) { Text("Apply") }
+        }
     }
 }
 

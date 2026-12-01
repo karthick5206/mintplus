@@ -42,7 +42,7 @@ function round2(value: number): number {
 export function computeOrderTotals(
   lines: OrderLineInput[],
   couponAmount: number,
-  options: { showGst: boolean; showDelivery: boolean },
+  options: { showDelivery: boolean },
 ): OrderTotals {
   const subtotal = round2(lines.reduce((sum, line) => sum + line.price * line.quantity, 0));
   const clampedCoupon = Math.min(Math.max(0, couponAmount), subtotal);
@@ -68,10 +68,11 @@ export function computeOrderTotals(
   const gstTotal = round2(prorated.reduce((sum, line) => sum + line.taxAmount, 0));
   const deliveryTotal = round2(lines.reduce((sum, line) => sum + line.deliveryCost * line.quantity, 0));
   const taxableTotal = Math.max(0, round2(subtotal - clampedCoupon));
-  const orderAmount = Math.max(
-    0,
-    round2(taxableTotal + (options.showGst ? gstTotal : 0) + (options.showDelivery ? deliveryTotal : 0)),
-  );
+  // GST is always part of what the customer is charged -- a product's price is entered
+  // tax-inclusive, so the tax portion is baked into the total regardless of whether a vendor's
+  // "show GST" flag is on. That flag only controls whether the invoice itemizes it (see
+  // invoice-template.util.ts) -- it must never change the amount actually charged.
+  const orderAmount = Math.max(0, round2(taxableTotal + gstTotal + (options.showDelivery ? deliveryTotal : 0)));
 
   return { lines: prorated, subtotal, couponAmount: clampedCoupon, taxableTotal, gstTotal, deliveryTotal, orderAmount };
 }

@@ -3,6 +3,7 @@ import { resolveImageUrl } from '../api/client';
 import { useCart } from '../context/CartContext';
 import type { Product } from '../api/types';
 import { priceWithTax, taxRate } from '../utils/pricing';
+import { StarRating } from './StarRating';
 
 export default function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
@@ -30,6 +31,13 @@ export default function ProductCard({ product }: { product: Product }) {
         <div className="p-3">
           <p className="line-clamp-2 min-h-[2.5rem] text-sm font-medium text-slate-800">{product.name}</p>
           {product.units && <p className="text-xs text-slate-400">{product.units}</p>}
+          {product.vendorName && <p className="text-[11px] text-slate-400">Sold by {product.vendorName}</p>}
+          {product.reviewCount > 0 && (
+            <div className="mt-0.5 flex items-center gap-1">
+              <StarRating rating={product.averageRating ?? 0} />
+              <span className="text-[11px] text-slate-400">({product.reviewCount})</span>
+            </div>
+          )}
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-base font-bold text-brand-500">₹{product.price.toFixed(2)}</span>
             {product.mrp > product.price && (

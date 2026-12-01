@@ -1,10 +1,18 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
 import AuthLayout from './AuthLayout';
+import PasswordInput from '../../components/PasswordInput';
 
 export default function SignupPage() {
-  const [form, setForm] = useState({ name: '', email: '', password: '', mobile: '', referralCode: '' });
+  const [searchParams] = useSearchParams();
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    mobile: '',
+    referralCode: (searchParams.get('ref') ?? '').toUpperCase(),
+  });
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
@@ -49,14 +57,12 @@ export default function SignupPage() {
           placeholder="Mobile number"
           className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
         />
-        <input
+        <PasswordInput
           required
-          type="password"
           minLength={6}
           value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
+          onChange={(value) => setForm({ ...form, password: value })}
           placeholder="Password (min. 6 characters)"
-          className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
         />
         <input
           value={form.referralCode}

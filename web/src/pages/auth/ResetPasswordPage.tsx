@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import type { AuthTokens } from '../../api/types';
 import AuthLayout from './AuthLayout';
+import PasswordInput from '../../components/PasswordInput';
 
 export default function ResetPasswordPage() {
   const location = useLocation();
@@ -48,15 +49,7 @@ export default function ResetPasswordPage() {
           inputMode="numeric"
           className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-center text-lg tracking-[0.3em]"
         />
-        <input
-          required
-          type="password"
-          minLength={6}
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          placeholder="New password"
-          className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
-        />
+        <PasswordInput required minLength={6} value={newPassword} onChange={setNewPassword} placeholder="New password" />
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button
           type="submit"

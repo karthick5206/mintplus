@@ -3,6 +3,7 @@ package com.mintplus.ui.navigation
 sealed interface Screen {
     data object Splash : Screen
     data class AppUpdate(val minVersion: String) : Screen
+    data object BiometricLock : Screen
     data object Signin : Screen
     data object Signup : Screen
     data object ForgotPassword : Screen
@@ -30,6 +31,7 @@ sealed interface Screen {
     data object Refer : Screen
     data object Help : Screen
     data class HelpContent(val topic: String) : Screen
+    data class ContactUs(val orderId: String? = null) : Screen
 }
 
 val Screen.isTabRoot: Boolean

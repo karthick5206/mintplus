@@ -73,7 +73,7 @@ fun HomeScreen(
                             color = Color.White,
                         )
                         Text(
-                            "Native groceries, delivered fast",
+                            "Groceries, essentials & more, delivered fast",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White.copy(alpha = 0.85f),
                         )
@@ -147,7 +147,7 @@ private fun HomeContent(
                             modifier = Modifier.size(20.dp),
                         )
                         Text(
-                            "Search for groceries, snacks & more",
+                            "Search products, brands & more",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = MintSpacing.sm),
@@ -216,7 +216,7 @@ private fun CategoryRail(categories: List<CategoryDto>, onCategoryClick: (Catego
 private data class TrustItem(val emoji: String, val label: String)
 
 private val TRUST_ITEMS = listOf(
-    TrustItem("🌿", "Native & fresh"),
+    TrustItem("✅", "Quality checked"),
     TrustItem("🚚", "Fast delivery"),
     TrustItem("💵", "Pay on delivery"),
     TrustItem("🧾", "GST invoicing"),

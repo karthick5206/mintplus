@@ -1,13 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { disablePushNotifications, enablePushNotifications, isPushEnabled } from '../push/pushClient';
 
 export default function AccountPage() {
   const { customer, logout } = useAuth();
   const navigate = useNavigate();
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [isTogglingPush, setIsTogglingPush] = useState(false);
+  const [pushError, setPushError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPushEnabled(isPushEnabled());
+  }, []);
+
+  async function togglePush() {
+    setIsTogglingPush(true);
+    setPushError(null);
+    try {
+      if (pushEnabled) {
+        await disablePushNotifications();
+        setPushEnabled(false);
+      } else {
+        const enabled = await enablePushNotifications();
+        setPushEnabled(enabled);
+        if (!enabled) setPushError('Enable notifications in your browser settings to turn this on.');
+      }
+    } finally {
+      setIsTogglingPush(false);
+    }
+  }
 
   if (!customer) return null;
 
@@ -57,12 +82,34 @@ export default function AccountPage() {
         </div>
       </div>
 
+      <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-slate-700">Push notifications</p>
+            <p className="text-xs text-slate-400">Order updates and back-in-stock alerts</p>
+          </div>
+          <button
+            onClick={togglePush}
+            disabled={isTogglingPush}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
+              pushEnabled ? 'border border-slate-300 text-slate-600 hover:bg-slate-50' : 'bg-brand-500 text-white hover:bg-brand-600'
+            }`}
+          >
+            {isTogglingPush ? 'Please wait…' : pushEnabled ? 'Enabled ✓' : 'Enable'}
+          </button>
+        </div>
+        {pushError && <p className="mt-2 text-xs text-red-600">{pushError}</p>}
+      </div>
+
       <div className="mt-4 space-y-2">
         <Link to="/addresses" className="block rounded-xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
           Manage addresses
         </Link>
         <Link to="/orders" className="block rounded-xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
           Order history
+        </Link>
+        <Link to="/refer" className="block rounded-xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          🎁 Refer a friend
         </Link>
       </div>
 
@@ -107,6 +154,7 @@ export default function AccountPage() {
 
 const LEGAL_LINKS = [
   { to: '/about', label: 'About us', icon: 'ℹ️' },
+  { to: '/contact-us', label: 'Contact us', icon: '✉️' },
   { to: '/privacy-policy', label: 'Privacy policy', icon: '🔒' },
   { to: '/terms-and-conditions', label: 'Terms & conditions', icon: '📄' },
   { to: '/refund-policy', label: 'Refund policy', icon: '↩️' },

@@ -16,18 +16,22 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +50,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.mintplus.shared.domain.priceWithTax
 import com.mintplus.shared.domain.taxRate
+import com.mintplus.shared.network.dto.ReviewDto
 import com.mintplus.shared.viewmodel.ProductDetailViewModel
 import com.mintplus.ui.components.DiscountBadge
 import com.mintplus.ui.components.ErrorMessage
@@ -53,6 +58,7 @@ import com.mintplus.ui.components.FullScreenLoading
 import com.mintplus.ui.components.ImageViewerDialog
 import com.mintplus.ui.components.NetworkImage
 import com.mintplus.ui.components.PrimaryButton
+import com.mintplus.ui.components.SecondaryButton
 import com.mintplus.ui.theme.LocalMintExtendedColors
 import com.mintplus.ui.theme.MintSpacing
 import org.koin.compose.viewmodel.koinViewModel
@@ -222,6 +228,20 @@ fun ProductDetailScreen(
                         product.units?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        if (product.reviewCount > 0) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(top = MintSpacing.xs),
+                            ) {
+                                StarRow(rating = product.averageRating ?: 0.0)
+                                Text(
+                                    "${roundToOneDecimal(product.averageRating ?: 0.0)} (${product.reviewCount})",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = MintSpacing.xs),
+                                )
+                            }
+                        }
 
                         Row(
                             verticalAlignment = Alignment.Bottom,
@@ -269,6 +289,15 @@ fun ProductDetailScreen(
                             }
                         }
 
+                        if (product.lowStock) {
+                            Text(
+                                "Limited stock — we'll arrange this for you if it runs out before delivery.",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = LocalMintExtendedColors.current.warning,
+                                modifier = Modifier.padding(top = MintSpacing.sm),
+                            )
+                        }
+
                         product.description?.let {
                             Text(
                                 "Product details",
@@ -277,12 +306,189 @@ fun ProductDetailScreen(
                             )
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+
+                        HorizontalDivider(modifier = Modifier.padding(top = MintSpacing.lg, bottom = MintSpacing.md))
+                        ReviewsSection(uiState = uiState, viewModel = viewModel)
                     }
                 }
             }
         }
     }
 }
+
+/** Star display + write/edit form + the review list, all keyed off the shared ViewModel state so
+ * submitting or deleting a review refreshes both the summary above (product.reviewCount/average)
+ * and this list in one round trip. */
+@Composable
+private fun ReviewsSection(
+    uiState: com.mintplus.shared.viewmodel.ProductDetailUiState,
+    viewModel: ProductDetailViewModel,
+) {
+    var showForm by remember { mutableStateOf(false) }
+    var draftRating by remember { mutableIntStateOf(5) }
+    var draftComment by remember { mutableStateOf("") }
+
+    fun openForm(existing: ReviewDto?) {
+        draftRating = existing?.rating ?: 5
+        draftComment = existing?.comment ?: ""
+        showForm = true
+    }
+
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Ratings & reviews", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+            val summary = uiState.reviews?.summary
+            if (summary != null && summary.reviewCount > 0) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StarRow(rating = summary.averageRating ?: 0.0)
+                    Text(
+                        " ${roundToOneDecimal(summary.averageRating ?: 0.0)} (${summary.reviewCount})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        val myReview = uiState.myReview?.review
+        val canReview = uiState.myReview?.canReview == true
+
+        Column(modifier = Modifier.padding(top = MintSpacing.sm)) {
+            when {
+                !uiState.isSignedIn -> Text(
+                    "Sign in to write a review after your order is delivered.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                showForm -> {
+                    StarPicker(rating = draftRating, onRatingChange = { draftRating = it })
+                    OutlinedTextField(
+                        value = draftComment,
+                        onValueChange = { draftComment = it },
+                        placeholder = { Text("Share your experience with this product (optional)") },
+                        keyboardOptions = KeyboardOptions.Default,
+                        modifier = Modifier.fillMaxWidth().padding(top = MintSpacing.sm),
+                        minLines = 3,
+                    )
+                    val reviewError = uiState.reviewError
+                    if (reviewError != null) {
+                        ErrorMessage(reviewError)
+                    }
+                    Row(modifier = Modifier.padding(top = MintSpacing.sm), horizontalArrangement = Arrangement.spacedBy(MintSpacing.sm)) {
+                        PrimaryButton(
+                            text = if (uiState.isSubmittingReview) "Saving…" else "Submit review",
+                            modifier = Modifier.weight(1f),
+                            isLoading = uiState.isSubmittingReview,
+                            onClick = { viewModel.submitReview(draftRating, draftComment); showForm = false },
+                        )
+                        SecondaryButton(text = "Cancel", modifier = Modifier.weight(1f), onClick = { showForm = false })
+                    }
+                }
+                myReview != null -> {
+                    val mine = myReview
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.medium)
+                            .padding(MintSpacing.sm),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            StarRow(rating = mine.rating.toDouble())
+                            Row {
+                                TextButton(onClick = { openForm(mine) }) { Text("Edit") }
+                                TextButton(onClick = { viewModel.deleteReview() }) { Text("Delete") }
+                            }
+                        }
+                        mine.comment?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = MintSpacing.xs))
+                        }
+                        Text(
+                            "Your review",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = MintSpacing.xs),
+                        )
+                    }
+                }
+                canReview -> {
+                    SecondaryButton(text = "Write a review", onClick = { openForm(null) })
+                }
+                else -> Text(
+                    "You can review this product once your order is delivered.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        val otherReviews = uiState.reviews?.items?.filter { it.id != myReview?.id } ?: emptyList()
+        if (otherReviews.isEmpty() && uiState.reviews?.items?.isEmpty() == true) {
+            Text(
+                "No reviews yet — be the first to share your experience.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = MintSpacing.md),
+            )
+        }
+        Column(modifier = Modifier.padding(top = MintSpacing.md), verticalArrangement = Arrangement.spacedBy(MintSpacing.md)) {
+            otherReviews.forEach { review ->
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(review.customerName, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+                        StarRow(rating = review.rating.toDouble())
+                    }
+                    review.comment?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
+                    }
+                    Text(
+                        review.createdAt.take(10),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StarRow(rating: Double) {
+    val filled = rating.roundToInt().coerceIn(0, 5)
+    Text(
+        "★".repeat(filled) + "☆".repeat(5 - filled),
+        style = MaterialTheme.typography.bodyMedium,
+        color = LocalMintExtendedColors.current.warning,
+    )
+}
+
+@Composable
+private fun StarPicker(rating: Int, onRatingChange: (Int) -> Unit) {
+    Row {
+        (1..5).forEach { star ->
+            Text(
+                if (star <= rating) "★" else "☆",
+                style = MaterialTheme.typography.headlineSmall,
+                color = LocalMintExtendedColors.current.warning,
+                modifier = Modifier.clickable { onRatingChange(star) }.padding(end = 4.dp),
+            )
+        }
+    }
+}
+
+private fun roundToOneDecimal(value: Double): Double = kotlin.math.round(value * 10) / 10.0
 
 @Composable
 private fun QuantityStepper(

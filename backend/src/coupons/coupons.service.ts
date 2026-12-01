@@ -24,6 +24,36 @@ export class CouponsService {
     await tx.coupon.update({ where: { id: couponId }, data: { redeemedAt: new Date() } });
   }
 
+  /** Coupons this customer could actually apply right now, best discount first -- powers the
+   * "available offers" suggestions shown at checkout instead of making customers hunt for a code. */
+  async suggestions(customerId: string, orderAmount: number) {
+    const now = new Date();
+    const coupons = await this.prisma.coupon.findMany({
+      where: {
+        isActive: true,
+        redeemedAt: null,
+        minAmount: { lte: orderAmount },
+        AND: [
+          { OR: [{ validFrom: null }, { validFrom: { lte: now } }] },
+          { OR: [{ validTo: null }, { validTo: { gte: now } }] },
+          { OR: [{ maxAmount: null }, { maxAmount: { gte: orderAmount } }] },
+          { OR: [{ customerId: null }, { customerId }] },
+        ],
+      },
+      orderBy: { offerAmount: 'desc' },
+      take: 10,
+    });
+
+    return coupons.map((coupon) => ({
+      code: coupon.code,
+      name: coupon.name,
+      description: coupon.description,
+      offerAmount: toNumber(coupon.offerAmount),
+      minAmount: toNumber(coupon.minAmount),
+      discount: Math.min(toNumber(coupon.offerAmount), orderAmount),
+    }));
+  }
+
   private validate(
     coupon: Awaited<ReturnType<PrismaService['coupon']['findUnique']>>,
     customerId: string,

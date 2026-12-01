@@ -2,6 +2,7 @@ package com.mintplus.shared.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mintplus.shared.data.CartRepository
 import com.mintplus.shared.network.OrdersApi
 import com.mintplus.shared.network.dto.OrderDto
 import com.mintplus.shared.network.dto.UpiPaymentDto
@@ -10,13 +11,37 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/** Resolves the order's items against today's catalog (current price/availability) and adds them
+ * to the local cart -- shared by both the list and detail screens' "Buy again" action. */
+private suspend fun reorder(
+    ordersApi: OrdersApi,
+    cartRepository: CartRepository,
+    orderId: String,
+): Result<String?> = runCatching {
+    val result = ordersApi.reorder(orderId)
+    for (item in result.items) {
+        cartRepository.addOrIncrement(item.product, item.quantity)
+    }
+    if (result.unavailable.isNotEmpty()) {
+        "Added ${result.items.size} item(s) to cart. No longer available: ${result.unavailable.joinToString(", ")}."
+    } else {
+        null
+    }
+}
+
 data class OrdersListUiState(
     val orders: List<OrderDto> = emptyList(),
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
+    val reorderingId: String? = null,
+    val reorderMessage: String? = null,
+    val reorderedToCart: Boolean = false,
 )
 
-class OrdersListViewModel(private val ordersApi: OrdersApi) : ViewModel() {
+class OrdersListViewModel(
+    private val ordersApi: OrdersApi,
+    private val cartRepository: CartRepository,
+) : ViewModel() {
     private val _uiState = MutableStateFlow(OrdersListUiState())
     val uiState: StateFlow<OrdersListUiState> = _uiState.asStateFlow()
 
@@ -32,6 +57,27 @@ class OrdersListViewModel(private val ordersApi: OrdersApi) : ViewModel() {
                 .onFailure { error -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = error.friendlyMessage()) }
         }
     }
+
+    fun buyAgain(orderId: String) {
+        _uiState.value = _uiState.value.copy(reorderingId = orderId, reorderMessage = null)
+        viewModelScope.launch {
+            reorder(ordersApi, cartRepository, orderId)
+                .onSuccess { message ->
+                    _uiState.value = _uiState.value.copy(
+                        reorderingId = null,
+                        reorderMessage = message,
+                        reorderedToCart = message == null,
+                    )
+                }
+                .onFailure { error ->
+                    _uiState.value = _uiState.value.copy(reorderingId = null, reorderMessage = error.friendlyMessage())
+                }
+        }
+    }
+
+    fun consumeReorderedToCartEvent() {
+        _uiState.value = _uiState.value.copy(reorderedToCart = false)
+    }
 }
 
 data class OrderDetailUiState(
@@ -41,9 +87,16 @@ data class OrderDetailUiState(
     val isLoadingInvoice: Boolean = false,
     val invoiceUrl: String? = null,
     val upiPayment: UpiPaymentDto? = null,
+    val isReordering: Boolean = false,
+    val reorderMessage: String? = null,
+    val reorderedToCart: Boolean = false,
 )
 
-class OrderDetailViewModel(private val ordersApi: OrdersApi, private val orderId: String) : ViewModel() {
+class OrderDetailViewModel(
+    private val ordersApi: OrdersApi,
+    private val cartRepository: CartRepository,
+    private val orderId: String,
+) : ViewModel() {
     private val _uiState = MutableStateFlow(OrderDetailUiState())
     val uiState: StateFlow<OrderDetailUiState> = _uiState.asStateFlow()
 
@@ -83,5 +136,26 @@ class OrderDetailViewModel(private val ordersApi: OrdersApi, private val orderId
                 }
                 .onFailure { error -> _uiState.value = _uiState.value.copy(isLoadingInvoice = false, errorMessage = error.friendlyMessage()) }
         }
+    }
+
+    fun buyAgain() {
+        _uiState.value = _uiState.value.copy(isReordering = true, reorderMessage = null)
+        viewModelScope.launch {
+            reorder(ordersApi, cartRepository, orderId)
+                .onSuccess { message ->
+                    _uiState.value = _uiState.value.copy(
+                        isReordering = false,
+                        reorderMessage = message,
+                        reorderedToCart = message == null,
+                    )
+                }
+                .onFailure { error ->
+                    _uiState.value = _uiState.value.copy(isReordering = false, reorderMessage = error.friendlyMessage())
+                }
+        }
+    }
+
+    fun consumeReorderedToCartEvent() {
+        _uiState.value = _uiState.value.copy(reorderedToCart = false)
     }
 }

@@ -8,7 +8,7 @@ export interface BusinessInfo {
   address: string;
 }
 
-type InvoiceOrder = Order & { items: OrderItem[]; customer: Customer; address: Address; creditNotes?: CreditNote[] };
+export type InvoiceOrder = Order & { items: OrderItem[]; customer: Customer; address: Address; creditNotes?: CreditNote[] };
 
 export function escapeHtml(value: string): string {
   return value
@@ -32,10 +32,16 @@ export function formatDate(date: Date): string {
 export const money = (value: number) => `Rs ${value.toFixed(2)}`;
 export const round2 = (value: number) => Math.round(value * 100) / 100;
 
+/** The order's human-facing business number (e.g. Vibhav_Ord_26_27_20260913_001) -- falls back to
+ * the short UUID for orders placed before this numbering scheme existed. */
+export function displayOrderNumber(order: Pick<Order, 'id' | 'orderNumber'>): string {
+  return order.orderNumber ?? order.id.slice(0, 8).toUpperCase();
+}
+
 /** Number of distinct HSN/SAC + rate combinations across an order's items -- more than one means
  * the invoice needs a per-HSN tax table rather than a single blended CGST/SGST/IGST line, and
  * (being wider) needs the printable page turned landscape to fit without shrinking text. */
-function countHsnRateBuckets(order: InvoiceOrder): number {
+export function countHsnRateBuckets(order: InvoiceOrder): number {
   const keys = new Set<string>();
   for (const item of order.items) {
     keys.add(`${item.hsnCode ?? ''}-${toNumber(item.cgst)}-${toNumber(item.sgst)}-${toNumber(item.igst)}`);
@@ -62,7 +68,7 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
       deliveryCost: toNumber(item.deliveryCost),
     })),
     toNumber(order.couponAmount),
-    { showGst: order.showGst, showDelivery: order.showDelivery },
+    { showDelivery: order.showDelivery },
   );
   const hasDiscount = toNumber(order.couponAmount) > 0;
 
@@ -70,19 +76,26 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
   // concept, not a per-item one, so it's broken out into its own summary section below instead
   // of widening every row with three more columns -- but HSN/SAC is per-item and short enough
   // (4-8 digits) to earn its own narrow column without threatening the layout.
+  // When this document isn't itemizing GST, every figure printed here -- rate, amount, subtotal,
+  // grand total -- must already be tax-inclusive, so a customer adding up the page by hand gets
+  // the same number as the grand total. Otherwise "Subtotal" would silently be less than what was
+  // actually charged with no line explaining the gap.
   const itemRows = sortedItems
     .map((item, index) => {
       const price = toNumber(item.price);
+      const itemRate = toNumber(item.cgst) + toNumber(item.sgst) + toNumber(item.igst);
       const qty = item.quantity;
       const prorated = totals.lines[index];
+      const displayRate = order.showGst ? price : round2(price * (1 + itemRate / 100));
+      const displayAmount = order.showGst ? prorated.taxableAmount : round2(prorated.taxableAmount + prorated.taxAmount);
       return `
         <tr>
           <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;word-break:break-word">${escapeHtml(item.productNameSnapshot)}${item.units ? `<br/><span style="color:#6b7280;font-size:11px">${escapeHtml(item.units)}</span>` : ''}</td>
           <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:center;color:#6b7280">${item.hsnCode ? escapeHtml(item.hsnCode) : '-'}</td>
           <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:center">${qty}</td>
-          <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(price)}</td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(displayRate)}</td>
           <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:600">
-            ${money(prorated.taxableAmount)}
+            ${money(displayAmount)}
             ${hasDiscount && prorated.discountAllocated > 0 ? `<br/><span style="color:#059669;font-size:11px;font-weight:400">-${money(prorated.discountAllocated)} discount</span>` : ''}
           </td>
         </tr>`;
@@ -138,15 +151,20 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
 
   const gstLabel = (name: string, pct: number) => `${name} (${pct}%)`;
   const singleBucket = buckets.length === 1 ? buckets[0] : null;
-  const gstSummaryRows = showHsnTable
-    ? `<tr><td style="padding:3px 8px;color:#6b7280">GST total</td><td style="padding:3px 8px;text-align:right">${money(round2(buckets.reduce((sum, b) => sum + b.cgst + b.sgst + b.igst, 0)))}</td></tr>`
-    : singleBucket
-      ? [
-          singleBucket.cgst > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('CGST', singleBucket.cgstPct)}</td><td style="padding:3px 8px;text-align:right">${money(singleBucket.cgst)}</td></tr>` : '',
-          singleBucket.sgst > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('SGST', singleBucket.sgstPct)}</td><td style="padding:3px 8px;text-align:right">${money(singleBucket.sgst)}</td></tr>` : '',
-          singleBucket.igst > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('IGST', singleBucket.igstPct)}</td><td style="padding:3px 8px;text-align:right">${money(singleBucket.igst)}</td></tr>` : '',
-        ].join('')
-      : `<tr><td style="padding:3px 8px;color:#6b7280">GST total</td><td style="padding:3px 8px;text-align:right">${money(toNumber(order.gstTotal))}</td></tr>`;
+  // When this vendor isn't (yet) GST-registered, the taxable/tax split above is purely internal
+  // bookkeeping for later -- the printed document must not show a tax breakdown, only what the
+  // customer paid. Crucially, order.orderAmount itself never depends on this: same total either way.
+  const gstSummaryRows = !order.showGst
+    ? ''
+    : showHsnTable
+      ? `<tr><td style="padding:3px 8px;color:#6b7280">GST total</td><td style="padding:3px 8px;text-align:right">${money(round2(buckets.reduce((sum, b) => sum + b.cgst + b.sgst + b.igst, 0)))}</td></tr>`
+      : singleBucket
+        ? [
+            singleBucket.cgst > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('CGST', singleBucket.cgstPct)}</td><td style="padding:3px 8px;text-align:right">${money(singleBucket.cgst)}</td></tr>` : '',
+            singleBucket.sgst > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('SGST', singleBucket.sgstPct)}</td><td style="padding:3px 8px;text-align:right">${money(singleBucket.sgst)}</td></tr>` : '',
+            singleBucket.igst > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">${gstLabel('IGST', singleBucket.igstPct)}</td><td style="padding:3px 8px;text-align:right">${money(singleBucket.igst)}</td></tr>` : '',
+          ].join('')
+        : `<tr><td style="padding:3px 8px;color:#6b7280">GST total</td><td style="padding:3px 8px;text-align:right">${money(toNumber(order.gstTotal))}</td></tr>`;
 
   const cancelledBanner = isCancelled
     ? `<div style="margin:14px 0;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px">
@@ -183,12 +201,12 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
         <tr>
           <td style="vertical-align:top">
             <div style="font-size:18px;font-weight:700;color:#db261f">${escapeHtml(business.name)}</div>
-            ${business.gstin ? `<div style="color:#6b7280;font-size:12px">GSTIN: ${escapeHtml(business.gstin)}</div>` : ''}
+            ${order.showGst && business.gstin ? `<div style="color:#6b7280;font-size:12px">GSTIN: ${escapeHtml(business.gstin)}</div>` : ''}
             ${business.address ? `<div style="color:#6b7280;font-size:12px;max-width:280px">${escapeHtml(business.address)}</div>` : ''}
           </td>
           <td style="text-align:right;vertical-align:top">
-            <div style="font-size:16px;font-weight:700">TAX INVOICE</div>
-            <div style="color:#6b7280;font-size:12px">Invoice #${order.id.slice(0, 8).toUpperCase()}</div>
+            <div style="font-size:16px;font-weight:700">${order.showGst ? 'TAX INVOICE' : 'INVOICE'}</div>
+            <div style="color:#6b7280;font-size:12px">Invoice #${displayOrderNumber(order)}</div>
             <div style="color:#6b7280;font-size:12px">${formatDate(order.createdAt)}</div>
           </td>
         </tr>
@@ -203,7 +221,7 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
             <div style="font-size:11px;text-transform:uppercase;color:#6b7280;margin-bottom:4px">Billed to</div>
             <div style="font-weight:600;word-break:break-word">${escapeHtml(order.customer.name ?? order.customer.email)}</div>
             <div style="color:#6b7280;font-size:12px;word-break:break-word">${escapeHtml(order.customer.email)}</div>
-            ${order.customer.gstin ? `<div style="color:#6b7280;font-size:12px">GSTIN: ${escapeHtml(order.customer.gstin)}</div>` : ''}
+            ${order.showGst && order.customer.gstin ? `<div style="color:#6b7280;font-size:12px">GSTIN: ${escapeHtml(order.customer.gstin)}</div>` : ''}
           </td>
           <td style="vertical-align:top;width:50%">
             <div style="font-size:11px;text-transform:uppercase;color:#6b7280;margin-bottom:4px">Delivery address</div>
@@ -242,7 +260,7 @@ export function renderInvoiceFragment(order: InvoiceOrder, business: BusinessInf
       </table>` : ''}
 
       <table role="presentation" style="width:100%;max-width:280px;margin-left:auto;border-collapse:collapse">
-        <tr><td style="padding:3px 8px;color:#6b7280">Taxable value</td><td style="padding:3px 8px;text-align:right">${money(totals.taxableTotal)}</td></tr>
+        <tr><td style="padding:3px 8px;color:#6b7280">${order.showGst ? 'Taxable value' : 'Subtotal'}</td><td style="padding:3px 8px;text-align:right">${money(order.showGst ? totals.taxableTotal : round2(totals.taxableTotal + totals.gstTotal))}</td></tr>
         ${gstSummaryRows}
         <tr><td style="padding:3px 8px;color:#6b7280">Delivery</td><td style="padding:3px 8px;text-align:right">${money(toNumber(order.deliveryTotal))}</td></tr>
         <tr style="border-top:2px solid #111827">
@@ -270,7 +288,7 @@ export function renderInvoiceDocument(order: InvoiceOrder, business: BusinessInf
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Invoice ${order.id.slice(0, 8).toUpperCase()}</title>
+<title>Invoice ${displayOrderNumber(order)}</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: 20px 12px; background: #f3f4f6; }

@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.mintplus.shared.viewmodel.AuthViewModel
 import com.mintplus.ui.components.AuthHeader
 import com.mintplus.ui.components.ErrorMessage
@@ -40,7 +39,7 @@ fun SignupScreen(
     val isMobileValid = mobile.trim().length >= 7
 
     ScreenScaffoldColumn {
-        AuthHeader(title = "Create your account", subtitle = "Join MintPlus for fresh groceries delivered fast")
+        AuthHeader(title = "Create your account", subtitle = "Join MintPlus for groceries, essentials & more, delivered fast")
 
         MintTextField(value = name, onValueChange = { name = it }, label = "Full name", leadingIcon = Icons.Filled.Person)
         MintTextField(
@@ -62,7 +61,7 @@ fun SignupScreen(
             onValueChange = { password = it },
             label = "Password",
             leadingIcon = Icons.Filled.Lock,
-            visualTransformation = PasswordVisualTransformation(),
+            isPassword = true,
         )
         MintTextField(
             value = referralCode,

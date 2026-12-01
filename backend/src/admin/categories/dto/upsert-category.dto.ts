@@ -4,6 +4,10 @@ import { IsBoolean, IsOptional, IsString } from 'class-validator';
 export class UpsertCategoryDto {
   @ApiProperty()
   @IsString()
+  vendorId!: string;
+
+  @ApiProperty()
+  @IsString()
   name!: string;
 
   @ApiPropertyOptional()

@@ -9,6 +9,7 @@ export interface Category {
 export interface Product {
   id: string;
   vendorId: string;
+  vendorName: string | null;
   categoryId: string;
   name: string;
   description: string | null;
@@ -23,6 +24,33 @@ export interface Product {
   logoUrl: string | null;
   imageUrls: string[];
   isTopSelling: boolean;
+  lowStock: boolean;
+  outOfStock: boolean;
+  averageRating: number | null;
+  reviewCount: number;
+}
+
+export interface Review {
+  id: string;
+  productId: string;
+  rating: number;
+  comment: string | null;
+  customerName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReviewList {
+  items: Review[];
+  page: number;
+  limit: number;
+  total: number;
+  summary: { averageRating: number | null; reviewCount: number };
+}
+
+export interface MyReview {
+  canReview: boolean;
+  review: Review | null;
 }
 
 export interface Paginated<T> {
@@ -81,6 +109,11 @@ export interface OrderItem {
   mrp: number;
 }
 
+export interface ReorderResult {
+  items: { product: Product; quantity: number }[];
+  unavailable: string[];
+}
+
 export interface UpiPaymentDetails {
   link: string;
   qrCodeDataUrl: string;
@@ -88,8 +121,17 @@ export interface UpiPaymentDetails {
   payeeName: string;
 }
 
+export interface VendorOrder {
+  id: string;
+  vendorId: string;
+  vendorName: string | null;
+  status: OrderStatus;
+  items: OrderItem[];
+}
+
 export interface Order {
   id: string;
+  orderNumber: string | null;
   addressId: string;
   paymentMode: PaymentMode;
   orderAmount: number;
@@ -101,5 +143,6 @@ export interface Order {
   cancelReason: string | null;
   createdAt: string;
   items: OrderItem[];
+  vendorOrders: VendorOrder[];
   upiPayment?: UpiPaymentDetails;
 }

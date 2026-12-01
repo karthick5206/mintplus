@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule, type JwtSignOptions } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { EmailModule } from '../../email/email.module.js';
 import { AdminAuthController } from './admin-auth.controller.js';
 import { AdminAuthService } from './admin-auth.service.js';
 import { AdminJwtStrategy } from './strategies/admin-jwt.strategy.js';
@@ -19,6 +20,7 @@ import { AdminJwtStrategy } from './strategies/admin-jwt.strategy.js';
         },
       }),
     }),
+    EmailModule,
   ],
   controllers: [AdminAuthController],
   providers: [AdminAuthService, AdminJwtStrategy],

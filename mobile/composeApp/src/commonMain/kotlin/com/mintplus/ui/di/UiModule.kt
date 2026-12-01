@@ -7,6 +7,7 @@ import com.mintplus.shared.viewmodel.AuthViewModel
 import com.mintplus.shared.viewmodel.CartViewModel
 import com.mintplus.shared.viewmodel.CategoryListViewModel
 import com.mintplus.shared.viewmodel.CheckoutViewModel
+import com.mintplus.shared.viewmodel.ContactViewModel
 import com.mintplus.shared.viewmodel.HomeViewModel
 import com.mintplus.shared.viewmodel.OrderDetailViewModel
 import com.mintplus.shared.viewmodel.OrdersListViewModel
@@ -20,15 +21,16 @@ val uiModule = module {
     factory { AuthViewModel(get()) }
     factory { HomeViewModel(get()) }
     factory { (categoryId: String?) -> ProductListViewModel(get(), categoryId) }
-    factory { (productId: String) -> ProductDetailViewModel(get(), get(), productId) }
+    factory { (productId: String) -> ProductDetailViewModel(get(), get(), get(), get(), productId) }
     factory { CartViewModel(get()) }
-    factory { CheckoutViewModel(get(), get(), get(), get(), get()) }
+    factory { CheckoutViewModel(get(), get(), get(), get(), get(), get()) }
     factory { AccountViewModel(get(), get()) }
     factory { ProfileViewModel(get()) }
     factory { AddressListViewModel(get()) }
     factory { AddEditAddressViewModel(get()) }
     factory { WishlistViewModel(get()) }
     factory { CategoryListViewModel(get()) }
-    factory { OrdersListViewModel(get()) }
-    factory { (orderId: String) -> OrderDetailViewModel(get(), orderId) }
+    factory { OrdersListViewModel(get(), get()) }
+    factory { (orderId: String) -> OrderDetailViewModel(get(), get(), orderId) }
+    factory { (orderId: String?) -> ContactViewModel(get(), get(), orderId) }
 }

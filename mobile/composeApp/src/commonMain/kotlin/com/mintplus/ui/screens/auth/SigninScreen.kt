@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.mintplus.shared.viewmodel.AuthViewModel
 import com.mintplus.ui.components.AuthHeader
 import com.mintplus.ui.components.ErrorMessage
@@ -48,7 +47,7 @@ fun SigninScreen(
             onValueChange = { password = it },
             label = "Password",
             leadingIcon = Icons.Filled.Lock,
-            visualTransformation = PasswordVisualTransformation(),
+            isPassword = true,
         )
 
         uiState.errorMessage?.let { ErrorMessage(it) }

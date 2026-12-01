@@ -1,6 +1,11 @@
 *.iml
 .gradle/
 local.properties
+
+# Release signing -- never commit the keystore or its passwords. Back both up somewhere safe
+# outside this machine; losing them means the app can never be updated under the same identity.
+keystore.properties
+/keystore/
 .idea/
 .DS_Store
 build/

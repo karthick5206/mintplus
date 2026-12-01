@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ themed-icon silhouette: just the bag. Material You forces this whole layer to one
+     flat tone, so the dots (and an M drawn in that same tone) wouldn't be visible against it
+     anyway; both only carry meaning in the full-color version. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.9"
+        android:strokeLineCap="round"
+        android:pathData="M41.4,42.8 Q41.4,29.5 54,29.5 Q66.6,29.5 66.6,42.8" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M35.8,42.8 L72.2,42.8 L68,80.6 L40,80.6 Z" />
+</vector>

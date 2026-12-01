@@ -21,6 +21,10 @@ export function toAdminProductResponse(product: Product) {
     imageUrls: product.imageUrls,
     isTopSelling: product.isTopSelling,
     isActive: product.isActive,
+    stockQuantity: product.stockQuantity,
+    lowStockThreshold: product.lowStockThreshold,
+    averageRating: product.averageRating != null ? toNumber(product.averageRating) : null,
+    reviewCount: product.reviewCount,
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
   };

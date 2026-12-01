@@ -157,7 +157,7 @@ export default function CustomersPage() {
                   {detail.orders.map((order) => (
                     <div key={order.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2">
                       <div>
-                        <p className="font-mono text-xs text-slate-500">{order.id.slice(0, 8)}</p>
+                        <p className="font-mono text-xs text-slate-500">{order.orderNumber ?? order.id.slice(0, 8)}</p>
                         <p className="text-xs text-slate-400">{new Date(order.createdAt).toLocaleDateString()}</p>
                       </div>
                       <div className="text-right">

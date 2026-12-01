@@ -1,14 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, resolveImageUrl } from '../api/client';
-import type { Category } from '../api/types';
+import type { Category, Vendor } from '../api/types';
 import ImageUploadField from '../components/ImageUploadField';
 import Lightbox from '../components/Lightbox';
 import Modal from '../components/Modal';
 
-const EMPTY_FORM = { name: '', imageUrl: '' };
+const EMPTY_FORM = { vendorId: '', name: '', imageUrl: '' };
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [vendors, setVendors] = useState<Vendor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Category | null>(null);
@@ -19,7 +20,12 @@ export default function CategoriesPage() {
   async function load() {
     setIsLoading(true);
     try {
-      setCategories(await api.get<Category[]>('admin/categories'));
+      const [categoriesResult, vendorsResult] = await Promise.all([
+        api.get<Category[]>('admin/categories'),
+        api.get<Vendor[]>('admin/vendors'),
+      ]);
+      setCategories(categoriesResult);
+      setVendors(vendorsResult);
     } catch {
       setError('Failed to load categories');
     } finally {
@@ -33,13 +39,13 @@ export default function CategoriesPage() {
 
   function openCreate() {
     setEditing(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, vendorId: vendors[0]?.id ?? '' });
     setShowForm(true);
   }
 
   function openEdit(category: Category) {
     setEditing(category);
-    setForm({ name: category.name, imageUrl: category.imageUrl ?? '' });
+    setForm({ vendorId: category.vendorId, name: category.name, imageUrl: category.imageUrl ?? '' });
     setShowForm(true);
   }
 
@@ -64,6 +70,8 @@ export default function CategoriesPage() {
     await api.delete(`admin/categories/${id}`);
     await load();
   }
+
+  const vendorName = (id: string) => vendors.find((v) => v.id === id)?.name ?? '—';
 
   return (
     <div>
@@ -107,7 +115,8 @@ export default function CategoriesPage() {
                 <h3 className="font-medium text-slate-800">{category.name}</h3>
                 {!category.isActive && <span className="text-xs text-red-500">inactive</span>}
               </div>
-              <p className="mb-3 text-xs text-slate-500">{category._count?.products ?? 0} products</p>
+              <p className="mb-1 text-xs text-slate-500">{category._count?.products ?? 0} products</p>
+              <p className="mb-3 text-xs text-slate-400">{vendorName(category.vendorId)}</p>
               <div className="flex gap-3 text-xs font-medium">
                 <button onClick={() => openEdit(category)} className="text-slate-600 hover:underline">
                   Edit
@@ -124,6 +133,22 @@ export default function CategoriesPage() {
       {showForm && (
         <Modal title={editing ? 'Edit category' : 'Add category'} onClose={() => setShowForm(false)}>
           <form onSubmit={handleSubmit} className="space-y-3">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700">Vendor</label>
+              <select
+                required
+                value={form.vendorId}
+                onChange={(e) => setForm({ ...form, vendorId: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              >
+                {vendors.length === 0 && <option value="">No vendors yet</option>}
+                {vendors.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">Name</label>
               <input

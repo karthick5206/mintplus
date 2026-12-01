@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
-import type { Address, Order, PaymentMode } from '../api/types';
+import type { Address, Order, PaymentMode, UpiPaymentDetails } from '../api/types';
 import { useCart } from '../context/CartContext';
 import AddressForm from '../components/AddressForm';
 
@@ -9,6 +9,15 @@ interface PreviewCoupon {
   code: string;
   name: string;
   offerAmount: number;
+}
+
+interface CouponSuggestion {
+  code: string;
+  name: string;
+  description: string | null;
+  offerAmount: number;
+  minAmount: number;
+  discount: number;
 }
 
 interface OrderPreview {
@@ -21,7 +30,7 @@ interface OrderPreview {
 }
 
 export default function CheckoutPage() {
-  const { items, clear } = useCart();
+  const { items, clear, totals } = useCart();
   const navigate = useNavigate();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
@@ -30,9 +39,15 @@ export default function CheckoutPage() {
   const [appliedCode, setAppliedCode] = useState<string | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [preview, setPreview] = useState<OrderPreview | null>(null);
+  const [suggestions, setSuggestions] = useState<CouponSuggestion[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isPlacing, setIsPlacing] = useState(false);
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('COD');
+  // Set once the customer clicks "Place order" with UPI selected -- shows the QR/link, but
+  // nothing is created in the database yet. The order is only created when they come back and
+  // confirm they've paid; picking "Cancel" or navigating away leaves nothing behind.
+  const [upiPending, setUpiPending] = useState<UpiPaymentDetails | null>(null);
+  const [isStartingUpi, setIsStartingUpi] = useState(false);
 
   useEffect(() => {
     api.get<Address[]>('addresses').then((list) => {
@@ -67,9 +82,29 @@ export default function CheckoutPage() {
     };
   }, [items, appliedCode]);
 
-  async function applyCoupon() {
+  // Suggested offers the customer is actually eligible for right now, best discount first --
+  // shown so they don't have to already know a code to get a discount.
+  useEffect(() => {
+    if (items.length === 0 || totals.subtotal <= 0) {
+      setSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    api
+      .get<CouponSuggestion[]>(`coupons/suggestions?orderAmount=${totals.subtotal}`)
+      .then((result) => {
+        if (!cancelled) setSuggestions(result);
+      })
+      .catch(() => {
+        if (!cancelled) setSuggestions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [items, totals.subtotal]);
+
+  async function applyCoupon(code = couponCode.trim()) {
     setCouponError(null);
-    const code = couponCode.trim();
     if (!code) return;
     try {
       await api.post<OrderPreview>('orders/preview', {
@@ -77,6 +112,7 @@ export default function CheckoutPage() {
         couponCode: code,
       });
       setAppliedCode(code);
+      setCouponCode(code);
     } catch (e) {
       setCouponError(e instanceof ApiError ? e.message : 'Could not apply coupon');
     }
@@ -88,6 +124,29 @@ export default function CheckoutPage() {
       return;
     }
     setError(null);
+
+    // UPI: show the QR/link first. The order itself is only created once the customer confirms
+    // they've actually paid (confirmUpiPaid below) -- not the instant they pick UPI.
+    if (paymentMode === 'UPI') {
+      setIsStartingUpi(true);
+      try {
+        const result = await api.post<{ upiPayment: UpiPaymentDetails }>('orders/upi-preview', {
+          items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
+          couponCode: appliedCode ?? undefined,
+        });
+        setUpiPending(result.upiPayment);
+      } catch (e) {
+        setError(e instanceof ApiError ? e.message : 'Could not start UPI payment');
+      } finally {
+        setIsStartingUpi(false);
+      }
+      return;
+    }
+
+    await createOrder();
+  }
+
+  async function createOrder() {
     setIsPlacing(true);
     try {
       const order = await api.post<Order>('orders', {
@@ -161,7 +220,14 @@ export default function CheckoutPage() {
                 paymentMode === 'COD' ? 'border-brand-500 bg-brand-50' : 'border-slate-200'
               }`}
             >
-              <input type="radio" checked={paymentMode === 'COD'} onChange={() => setPaymentMode('COD')} />
+              <input
+                type="radio"
+                checked={paymentMode === 'COD'}
+                onChange={() => {
+                  setPaymentMode('COD');
+                  setUpiPending(null);
+                }}
+              />
               <span className="font-medium">Cash on delivery</span>
             </label>
             <label
@@ -183,6 +249,35 @@ export default function CheckoutPage() {
 
         <section className="rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="mb-3 text-sm font-semibold text-slate-700">Coupon</h2>
+
+          {suggestions.length > 0 && !appliedCode && (
+            <div className="mb-4 space-y-2">
+              <p className="text-xs font-medium text-slate-500">Available offers for you</p>
+              {suggestions.map((s) => (
+                <div
+                  key={s.code}
+                  className="flex items-center justify-between rounded-lg border border-dashed border-brand-300 bg-brand-50/50 px-3 py-2"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">
+                      {s.name} <span className="font-mono text-xs text-slate-500">({s.code})</span>
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Save ₹{s.discount.toFixed(2)}
+                      {s.description ? ` · ${s.description}` : ''}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => applyCoupon(s.code)}
+                    className="whitespace-nowrap rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600"
+                  >
+                    Apply
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="flex gap-2">
             <input
               value={couponCode}
@@ -190,7 +285,7 @@ export default function CheckoutPage() {
               placeholder="Enter coupon code"
               className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
-            <button onClick={applyCoupon} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50">
+            <button onClick={() => applyCoupon()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50">
               Apply
             </button>
           </div>
@@ -234,13 +329,46 @@ export default function CheckoutPage() {
           </div>
         </div>
         {error && <p className="mt-3 text-xs text-red-600">{error}</p>}
-        <button
-          onClick={placeOrder}
-          disabled={isPlacing || items.length === 0}
-          className="mt-4 w-full rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600 disabled:opacity-50"
-        >
-          {isPlacing ? 'Placing order…' : 'Place order'}
-        </button>
+
+        {upiPending ? (
+          <div className="mt-4 rounded-lg border border-slate-200 p-4 text-center">
+            <img src={upiPending.qrCodeDataUrl} alt="UPI QR code" className="mx-auto h-48 w-48" />
+            <p className="mt-3 text-xs text-slate-500">
+              Scan with any UPI app, or on your phone tap below to open one directly.
+            </p>
+            <a
+              href={upiPending.link}
+              className="mt-3 block w-full rounded-lg border border-brand-500 py-2 text-sm font-semibold text-brand-500 hover:bg-brand-50"
+            >
+              Open UPI app
+            </a>
+            <p className="mt-2 text-xs text-slate-400">
+              Paying to {upiPending.payeeName} &middot; {upiPending.vpa}
+            </p>
+            <button
+              onClick={createOrder}
+              disabled={isPlacing}
+              className="mt-4 w-full rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600 disabled:opacity-50"
+            >
+              {isPlacing ? 'Confirming…' : "I've completed the payment"}
+            </button>
+            <button
+              onClick={() => setUpiPending(null)}
+              disabled={isPlacing}
+              className="mt-2 w-full rounded-lg py-2 text-sm font-medium text-slate-500 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Cancel, choose a different payment method
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={placeOrder}
+            disabled={isPlacing || isStartingUpi || items.length === 0}
+            className="mt-4 w-full rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600 disabled:opacity-50"
+          >
+            {isStartingUpi ? 'Loading UPI details…' : isPlacing ? 'Placing order…' : 'Place order'}
+          </button>
+        )}
       </div>
     </div>
   );

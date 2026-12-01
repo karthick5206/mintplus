@@ -14,7 +14,10 @@ export interface Paginated<T> {
 
 export type OrderStatus = 'PLACED' | 'CONFIRMED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
 export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED';
-export type PaymentMode = 'COD' | 'ONLINE';
+export type PaymentMode = 'COD' | 'ONLINE' | 'UPI';
+export type VendorStatus = 'PENDING' | 'APPROVED' | 'SUSPENDED';
+export type PurchaseOrderStatus = 'DRAFT' | 'ORDERED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'CANCELLED';
+export type ReturnStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'COMPLETED';
 
 export interface OrderItem {
   id: string;
@@ -32,8 +35,24 @@ export interface OrderItem {
   deliveryCost: number;
 }
 
+export interface VendorOrder {
+  id: string;
+  vendorId: string;
+  vendorName: string | null;
+  status: OrderStatus;
+  subtotal: number;
+  gstTotal: number;
+  deliveryTotal: number;
+  cancelReason: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items: OrderItem[];
+}
+
 export interface AdminOrder {
   id: string;
+  orderNumber: string | null;
   addressId: string;
   paymentMode: PaymentMode;
   orderAmount: number;
@@ -52,6 +71,7 @@ export interface AdminOrder {
   createdAt: string;
   updatedAt: string;
   items: OrderItem[];
+  vendorOrders: VendorOrder[];
   customer: { id: string; name: string | null; email: string };
   address: OrderAddress;
 }
@@ -99,8 +119,23 @@ export interface Product {
   imageUrls: string[];
   isTopSelling: boolean;
   isActive: boolean;
+  stockQuantity: number;
+  lowStockThreshold: number | null;
+  averageRating: number | null;
+  reviewCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Review {
+  id: string;
+  rating: number;
+  comment: string | null;
+  isHidden: boolean;
+  createdAt: string;
+  updatedAt: string;
+  customer: { id: string; name: string | null; email: string };
+  product: { id: string; name: string };
 }
 
 export interface Category {
@@ -110,6 +145,190 @@ export interface Category {
   imageUrl: string | null;
   isActive: boolean;
   _count?: { products: number };
+}
+
+export interface Vendor {
+  id: string;
+  name: string;
+  contactName: string | null;
+  email: string | null;
+  phone: string | null;
+  gstin: string | null;
+  businessAddress: string | null;
+  status: VendorStatus;
+  showGst: boolean;
+  showDelivery: boolean;
+  createdAt: string;
+  _count?: { products: number; categories: number };
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  contactName: string | null;
+  phone: string | null;
+  email: string | null;
+  gstin: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface PurchaseOrderItem {
+  id: string;
+  productId: string;
+  orderedQty: number;
+  receivedQty: number;
+  costPrice: number;
+  product: { id: string; name: string; logoUrl: string | null; units: string | null };
+}
+
+export interface PurchaseOrder {
+  id: string;
+  supplierId: string;
+  vendorId: string;
+  status: PurchaseOrderStatus;
+  expectedAt: string | null;
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+  supplier: Supplier;
+  vendor: { id: string; name: string };
+  items: PurchaseOrderItem[];
+}
+
+export interface ReturnItem {
+  id: string;
+  orderItemId: string;
+  quantity: number;
+  restock: boolean;
+  orderItem: OrderItem;
+}
+
+export interface Return {
+  id: string;
+  orderId: string;
+  vendorOrderId: string;
+  status: ReturnStatus;
+  reason: string;
+  refundAmount: number;
+  creditNoteId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items: ReturnItem[];
+  vendorOrder: { id: string; vendor: { id: string; name: string } };
+  order: { id: string; customer: { id: string; name: string | null; email: string } };
+}
+
+export interface InvoiceListRow {
+  id: string;
+  orderNumber: string | null;
+  customerName: string | null;
+  customerEmail: string;
+  createdAt: string;
+  orderAmount: number;
+  gstTotal: number;
+  paymentMode: PaymentMode;
+  paymentStatus: PaymentStatus;
+  orderStatus: OrderStatus;
+  cancelReason: string | null;
+  cancelledAt: string | null;
+  refundAmount: number;
+}
+
+export interface GstReportRow {
+  hsnCode: string;
+  ratePct: number;
+  quantity: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+}
+
+export interface GstReport {
+  from: string;
+  to: string;
+  orderCount: number;
+  rows: GstReportRow[];
+  totals: { taxable: number; cgst: number; sgst: number; igst: number };
+}
+
+export interface NonGstSalesRow {
+  orderId: string;
+  orderNumber: string | null;
+  customerName: string | null;
+  customerEmail: string;
+  createdAt: string;
+  orderAmount: number;
+  deliveryTotal: number;
+}
+
+export interface NonGstSalesReport {
+  from: string;
+  to: string;
+  orderCount: number;
+  totalRevenue: number;
+  rows: NonGstSalesRow[];
+}
+
+export interface VendorSettlementRow {
+  vendorId: string;
+  vendorName: string;
+  orderCount: number;
+  grossSales: number;
+  cancelledAmount: number;
+  refunds: number;
+  netPayable: number;
+}
+
+export interface VendorSettlementReport {
+  from: string;
+  to: string;
+  rows: VendorSettlementRow[];
+}
+
+export interface InventoryValuationRow {
+  productId: string;
+  name: string;
+  vendorName: string;
+  stockQuantity: number;
+  costPrice: number | null;
+  value: number | null;
+}
+
+export interface InventoryValuationReport {
+  asOf: string;
+  totalValue: number;
+  rows: InventoryValuationRow[];
+}
+
+export interface StockMovementReportRow {
+  id: string;
+  productId: string;
+  productName: string;
+  quantity: number;
+  reason: string;
+  referenceType: string | null;
+  referenceId: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface StockMovementReport {
+  from: string;
+  to: string;
+  rows: StockMovementReportRow[];
+}
+
+export interface StockMovement {
+  id: string;
+  productId: string;
+  quantity: number;
+  reason: 'ORDER_PLACED' | 'ORDER_CANCELLED' | 'PURCHASE_RECEIVED' | 'RETURN_RESTOCKED' | 'MANUAL_ADJUSTMENT';
+  referenceType: string | null;
+  referenceId: string | null;
+  note: string | null;
+  createdAt: string;
 }
 
 export interface Customer {
@@ -136,10 +355,12 @@ export interface SalesDay {
   date: string;
   total: number;
   orderCount: number;
+  gstTotal: number;
 }
 
 export interface DashboardLatestOrder {
   id: string;
+  orderNumber: string | null;
   orderAmount: number;
   orderStatus: OrderStatus;
   paymentStatus: PaymentStatus;
@@ -148,14 +369,64 @@ export interface DashboardLatestOrder {
   customer: { name: string | null; email: string };
 }
 
+export interface DashboardPendingUpiOrder {
+  id: string;
+  orderNumber: string | null;
+  orderAmount: number;
+  createdAt: string;
+  customer: { name: string | null; email: string };
+}
+
+export interface DashboardTopProduct {
+  productId: string;
+  name: string;
+  quantity: number;
+  revenue: number;
+}
+
+export interface DashboardTopCustomer {
+  customerId: string;
+  name: string | null;
+  email: string;
+  totalSpend: number;
+}
+
+export interface DashboardCoupon {
+  couponId: string;
+  code: string;
+  name: string;
+  redemptions: number;
+  discountGiven: number;
+}
+
 export interface DashboardSummary {
   totalCustomers: number;
   totalOrders: number;
   totalRevenue: number;
   todaySales: number;
   todayOrderCount: number;
+  averageOrderValue: number;
   salesPerDay: SalesDay[];
   latestOrders: DashboardLatestOrder[];
+
+  orderStatusBreakdown: { status: OrderStatus; count: number }[];
+  paymentModeBreakdown: { mode: PaymentMode; count: number; revenue: number }[];
+  upiPendingConfirmation: { count: number; orders: DashboardPendingUpiOrder[] };
+  cancellation: { rate: number; cancelledCount: number; topReasons: { reason: string; count: number }[] };
+  topSellingProducts: DashboardTopProduct[];
+  slowMovingProducts: { productId: string; name: string }[];
+  categoryRevenue: { category: string; revenue: number }[];
+  customerSegments: { newCustomers: number; returningCustomers: number };
+  topCustomers: DashboardTopCustomer[];
+  referral: { referredCustomers: number; totalRewardPointsBalance: number };
+  wishlistNoPurchase: { productId: string; name: string; wishlistCount: number }[];
+  couponUsage: { totalDiscountGiven: number; topCoupons: DashboardCoupon[] };
+  creditNotes: { count: number; totalAmount: number };
+  lowStockProducts: { productId: string; name: string; stockQuantity: number; lowStockThreshold: number }[];
+
+  gstStatus: { enabled: boolean; gstin: string | null };
+  gstSplit: { showGst: boolean; count: number; revenue: number }[];
+  currentFinancialYear: { label: string; orderCount: number };
 }
 
 export interface Banner {

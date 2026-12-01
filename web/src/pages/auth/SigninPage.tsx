@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import type { AuthTokens } from '../../api/types';
 import AuthLayout from './AuthLayout';
+import PasswordInput from '../../components/PasswordInput';
 
 export default function SigninPage() {
   const [email, setEmail] = useState('');
@@ -41,14 +42,7 @@ export default function SigninPage() {
           placeholder="Email address"
           className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
         />
-        <input
-          required
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
-          className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
-        />
+        <PasswordInput required value={password} onChange={setPassword} placeholder="Password" />
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button
           type="submit"

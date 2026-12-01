@@ -1,7 +1,7 @@
 import type { Address, CreditNote, Customer, Order } from '@prisma/client';
 import { toNumber } from '../common/decimal.mapper.js';
 import type { BusinessInfo } from './invoice-template.util.js';
-import { escapeHtml, formatAddress, formatDate, money, round2 } from './invoice-template.util.js';
+import { displayOrderNumber, escapeHtml, formatAddress, formatDate, money, round2 } from './invoice-template.util.js';
 
 type CreditNoteWithOrder = CreditNote & { order: Order & { customer: Customer; address: Address } };
 
@@ -25,7 +25,7 @@ export function renderCreditNoteFragment(creditNote: CreditNoteWithOrder, busine
         <tr>
           <td style="vertical-align:top">
             <div style="font-size:18px;font-weight:700;color:#db261f">${escapeHtml(business.name)}</div>
-            ${business.gstin ? `<div style="color:#6b7280;font-size:12px">GSTIN: ${escapeHtml(business.gstin)}</div>` : ''}
+            ${order.showGst && business.gstin ? `<div style="color:#6b7280;font-size:12px">GSTIN: ${escapeHtml(business.gstin)}</div>` : ''}
             ${business.address ? `<div style="color:#6b7280;font-size:12px;max-width:280px">${escapeHtml(business.address)}</div>` : ''}
           </td>
           <td style="text-align:right;vertical-align:top">
@@ -37,7 +37,7 @@ export function renderCreditNoteFragment(creditNote: CreditNoteWithOrder, busine
       </table>
 
       <div style="margin:0 0 14px;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;color:#991b1b;font-size:13px">
-        Issued against Tax Invoice #${order.id.slice(0, 8).toUpperCase()} dated ${formatDate(order.createdAt)}.
+        Issued against Tax Invoice #${displayOrderNumber(order)} dated ${formatDate(order.createdAt)}.
       </div>
 
       <table role="presentation" style="width:100%;margin-bottom:14px;border-collapse:collapse">
@@ -46,7 +46,7 @@ export function renderCreditNoteFragment(creditNote: CreditNoteWithOrder, busine
             <div style="font-size:11px;text-transform:uppercase;color:#6b7280;margin-bottom:4px">Billed to</div>
             <div style="font-weight:600;word-break:break-word">${escapeHtml(order.customer.name ?? order.customer.email)}</div>
             <div style="color:#6b7280;font-size:12px;word-break:break-word">${escapeHtml(order.customer.email)}</div>
-            ${order.customer.gstin ? `<div style="color:#6b7280;font-size:12px">GSTIN: ${escapeHtml(order.customer.gstin)}</div>` : ''}
+            ${order.showGst && order.customer.gstin ? `<div style="color:#6b7280;font-size:12px">GSTIN: ${escapeHtml(order.customer.gstin)}</div>` : ''}
           </td>
           <td style="vertical-align:top;width:50%">
             <div style="font-size:11px;text-transform:uppercase;color:#6b7280;margin-bottom:4px">Delivery address</div>
@@ -59,10 +59,10 @@ export function renderCreditNoteFragment(creditNote: CreditNoteWithOrder, busine
       <div style="margin-bottom:14px;color:#374151">${escapeHtml(creditNote.reason)}</div>
 
       <table role="presentation" style="width:100%;max-width:320px;margin-left:auto;border-collapse:collapse">
-        <tr><td style="padding:3px 8px;color:#6b7280">Taxable value credited</td><td style="padding:3px 8px;text-align:right">${money(toNumber(creditNote.taxableAdjustment))}</td></tr>
-        ${toNumber(creditNote.cgstAdjustment) > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">CGST credited</td><td style="padding:3px 8px;text-align:right">${money(toNumber(creditNote.cgstAdjustment))}</td></tr>` : ''}
-        ${toNumber(creditNote.sgstAdjustment) > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">SGST credited</td><td style="padding:3px 8px;text-align:right">${money(toNumber(creditNote.sgstAdjustment))}</td></tr>` : ''}
-        ${toNumber(creditNote.igstAdjustment) > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">IGST credited</td><td style="padding:3px 8px;text-align:right">${money(toNumber(creditNote.igstAdjustment))}</td></tr>` : ''}
+        ${order.showGst ? `<tr><td style="padding:3px 8px;color:#6b7280">Taxable value credited</td><td style="padding:3px 8px;text-align:right">${money(toNumber(creditNote.taxableAdjustment))}</td></tr>` : ''}
+        ${order.showGst && toNumber(creditNote.cgstAdjustment) > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">CGST credited</td><td style="padding:3px 8px;text-align:right">${money(toNumber(creditNote.cgstAdjustment))}</td></tr>` : ''}
+        ${order.showGst && toNumber(creditNote.sgstAdjustment) > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">SGST credited</td><td style="padding:3px 8px;text-align:right">${money(toNumber(creditNote.sgstAdjustment))}</td></tr>` : ''}
+        ${order.showGst && toNumber(creditNote.igstAdjustment) > 0 ? `<tr><td style="padding:3px 8px;color:#6b7280">IGST credited</td><td style="padding:3px 8px;text-align:right">${money(toNumber(creditNote.igstAdjustment))}</td></tr>` : ''}
         <tr style="border-top:2px solid #111827">
           <td style="padding:6px 8px;font-weight:700">Total credit</td>
           <td style="padding:6px 8px;text-align:right;font-weight:700">${money(round2(totalAdjustment))}</td>

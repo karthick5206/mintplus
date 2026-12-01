@@ -1,36 +1,45 @@
 {
   "project_info": {
-    "project_number": "669088441295",
-    "project_id": "mintplus-30c54",
-    "storage_bucket": "mintplus-30c54.appspot.com"
+    "project_number": "640514863640",
+    "project_id": "mintplus-1eaf2",
+    "storage_bucket": "mintplus-1eaf2.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:669088441295:android:ca2273a94cbc5f22aae8ba",
+        "mobilesdk_app_id": "1:640514863640:android:146ca905c87be4e149496d",
         "android_client_info": {
           "package_name": "com.mintplus"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "669088441295-rmebpmr8l96sqdhtmoqjc8hctosv3q7o.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBXNse_FjlPrsA6BIkdHpeHTVMycOqWWso"
+          "current_key": "AIzaSyDolHbcXd6MlNr-Qw0Q_82kaaLy66T290Y"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "669088441295-rmebpmr8l96sqdhtmoqjc8hctosv3q7o.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:640514863640:android:b7a9ba76d1e24cde49496d",
+        "android_client_info": {
+          "package_name": "com.vibhav.mintplus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDolHbcXd6MlNr-Qw0Q_82kaaLy66T290Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
         }
       }
     }

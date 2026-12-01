@@ -6,14 +6,17 @@ import com.mintplus.shared.data.CartRepository
 import com.mintplus.shared.data.SessionStore
 import com.mintplus.shared.domain.CartSummary
 import com.mintplus.shared.network.AddressApi
+import com.mintplus.shared.network.CouponsApi
 import com.mintplus.shared.network.OrdersApi
 import com.mintplus.shared.network.dto.AddressDto
+import com.mintplus.shared.network.dto.CouponSuggestionDto
 import com.mintplus.shared.network.dto.CreateOrderRequest
 import com.mintplus.shared.network.dto.OrderDto
 import com.mintplus.shared.network.dto.OrderItemInputDto
 import com.mintplus.shared.network.dto.OrderPreviewDto
 import com.mintplus.shared.network.dto.PreviewOrderRequest
 import com.mintplus.shared.network.dto.UpdateOrderStatusRequest
+import com.mintplus.shared.network.dto.UpiPaymentDto
 import com.mintplus.shared.payment.PaymentLauncher
 import com.mintplus.shared.payment.PaymentResult
 import com.mintplus.shared.payment.PaymentSessionParams
@@ -31,11 +34,17 @@ data class CheckoutUiState(
     val paymentMode: PaymentMode = PaymentMode.COD,
     val couponCode: String = "",
     val appliedCouponCode: String? = null,
+    val couponSuggestions: List<CouponSuggestionDto> = emptyList(),
     val preview: OrderPreviewDto? = null,
     val isLoading: Boolean = false,
     val isPlacingOrder: Boolean = false,
     val errorMessage: String? = null,
     val placedOrder: OrderDto? = null,
+    // Set once the customer taps "Place order" with UPI selected -- shows the QR/link, but no
+    // order has been created yet. Only confirming payment (placeOrder() called again while this
+    // is set) actually creates the order; cancelUpiPayment() discards it with nothing left behind.
+    val upiPayment: UpiPaymentDto? = null,
+    val isStartingUpiPayment: Boolean = false,
 ) {
     val couponAmount: Double get() = preview?.coupon?.offerAmount ?: 0.0
     val grandTotal: Double get() = preview?.orderAmount ?: 0.0
@@ -45,6 +54,7 @@ class CheckoutViewModel(
     private val cartRepository: CartRepository,
     private val addressApi: AddressApi,
     private val ordersApi: OrdersApi,
+    private val couponsApi: CouponsApi,
     private val paymentLauncher: PaymentLauncher,
     private val sessionStore: SessionStore,
 ) : ViewModel() {
@@ -56,9 +66,22 @@ class CheckoutViewModel(
             cartRepository.cartSummary.collect { summary ->
                 _uiState.value = _uiState.value.copy(cart = summary)
                 refreshPreview()
+                refreshCouponSuggestions()
             }
         }
         loadAddresses()
+    }
+
+    // Coupons this customer can actually use right now, best discount first -- shown so they
+    // don't have to already know a code to get a discount.
+    private fun refreshCouponSuggestions() {
+        val state = _uiState.value
+        if (state.cart.items.isEmpty() || state.appliedCouponCode != null) return
+        viewModelScope.launch {
+            runCatching { couponsApi.suggestions(state.cart.subtotal) }
+                .onSuccess { result -> _uiState.value = _uiState.value.copy(couponSuggestions = result) }
+                .onFailure { _uiState.value = _uiState.value.copy(couponSuggestions = emptyList()) }
+        }
     }
 
     // Mirrors create()'s totals math server-side (discount applied to taxable value, GST
@@ -100,15 +123,21 @@ class CheckoutViewModel(
     }
 
     fun setPaymentMode(mode: PaymentMode) {
-        _uiState.value = _uiState.value.copy(paymentMode = mode)
+        // Switching modes after already fetching a UPI QR (but before confirming) discards it --
+        // nothing was ever created for it.
+        _uiState.value = _uiState.value.copy(paymentMode = mode, upiPayment = null)
+    }
+
+    fun cancelUpiPayment() {
+        _uiState.value = _uiState.value.copy(upiPayment = null)
     }
 
     fun setCouponCode(code: String) {
         _uiState.value = _uiState.value.copy(couponCode = code)
     }
 
-    fun applyCoupon() {
-        val code = _uiState.value.couponCode.trim()
+    fun applyCoupon(explicitCode: String? = null) {
+        val code = (explicitCode ?: _uiState.value.couponCode).trim()
         if (code.isEmpty()) return
         val state = _uiState.value
         viewModelScope.launch {
@@ -121,7 +150,13 @@ class CheckoutViewModel(
                 )
             }
                 .onSuccess { result ->
-                    _uiState.value = _uiState.value.copy(appliedCouponCode = code, preview = result, errorMessage = null)
+                    _uiState.value = _uiState.value.copy(
+                        couponCode = code,
+                        appliedCouponCode = code,
+                        preview = result,
+                        errorMessage = null,
+                        couponSuggestions = emptyList(),
+                    )
                 }
                 .onFailure { error -> _uiState.value = _uiState.value.copy(errorMessage = error.friendlyMessage()) }
         }
@@ -132,6 +167,13 @@ class CheckoutViewModel(
         val addressId = state.selectedAddressId
         if (addressId == null || state.cart.items.isEmpty()) {
             _uiState.value = state.copy(errorMessage = "Add an address and at least one item before checking out")
+            return
+        }
+
+        // First tap on UPI: show the QR/link, don't create anything yet. The order is only
+        // created on the *next* tap of this same button, once upiPayment is already set below.
+        if (state.paymentMode == PaymentMode.UPI && state.upiPayment == null) {
+            startUpiPayment()
             return
         }
 
@@ -177,6 +219,27 @@ class CheckoutViewModel(
             }.onFailure { error ->
                 _uiState.value = _uiState.value.copy(isPlacingOrder = false, errorMessage = error.friendlyMessage())
             }
+        }
+    }
+
+    private fun startUpiPayment() {
+        val state = _uiState.value
+        _uiState.value = state.copy(isStartingUpiPayment = true, errorMessage = null)
+        viewModelScope.launch {
+            runCatching {
+                ordersApi.previewUpi(
+                    PreviewOrderRequest(
+                        items = state.cart.items.map { OrderItemInputDto(it.productId, it.quantity) },
+                        couponCode = state.appliedCouponCode,
+                    ),
+                )
+            }
+                .onSuccess { result ->
+                    _uiState.value = _uiState.value.copy(isStartingUpiPayment = false, upiPayment = result.upiPayment)
+                }
+                .onFailure { error ->
+                    _uiState.value = _uiState.value.copy(isStartingUpiPayment = false, errorMessage = error.friendlyMessage())
+                }
         }
     }
 }

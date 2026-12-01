@@ -44,6 +44,40 @@ enum AdminRole {
   STAFF
 }
 
+enum VendorStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+}
+
+enum StockMovementReason {
+  ORDER_PLACED
+  ORDER_CANCELLED
+  PURCHASE_RECEIVED
+  RETURN_RESTOCKED
+  MANUAL_ADJUSTMENT
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  ORDERED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum DevicePlatform {
+  ANDROID
+  WEB
+}
+
 model AdminUser {
   id           String    @id @default(uuid())
   email        String    @unique
@@ -78,6 +112,9 @@ model Customer {
   orders        Order[]
   refreshTokens RefreshToken[]
   coupons       Coupon[]
+  reviews       Review[]
+  stockAlerts   StockAlert[]
+  deviceTokens  DeviceToken[]
 
   @@map("customers")
 }
@@ -136,14 +173,22 @@ model Address {
 }
 
 model Vendor {
-  id         String   @id @default(uuid())
-  name       String
-  showGst    Boolean  @default(true) @map("show_gst")
-  showDelivery Boolean @default(true) @map("show_delivery")
-  createdAt  DateTime @default(now()) @map("created_at")
+  id              String       @id @default(uuid())
+  name            String
+  contactName     String?      @map("contact_name")
+  email           String?      @unique
+  phone           String?
+  gstin           String?
+  businessAddress String?      @map("business_address")
+  status          VendorStatus @default(APPROVED)
+  showGst         Boolean      @default(true) @map("show_gst")
+  showDelivery    Boolean      @default(true) @map("show_delivery")
+  createdAt       DateTime     @default(now()) @map("created_at")
 
-  categories Category[]
-  products   Product[]
+  categories     Category[]
+  products       Product[]
+  vendorOrders   VendorOrder[]
+  purchaseOrders PurchaseOrder[]
 
   @@map("vendors")
 }
@@ -196,13 +241,50 @@ model Product {
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
-  vendor        Vendor         @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  category      Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  wishlistItems WishlistItem[]
-  orderItems    OrderItem[]
+  stockQuantity     Int  @default(0) @map("stock_quantity")
+  lowStockThreshold Int? @map("low_stock_threshold")
+
+  // Maintained as a running aggregate over visible reviews (same pattern as stockQuantity) --
+  // recomputed in the same transaction as any review create/update/delete/hide, so catalog
+  // listings never need a per-request join or aggregate query just to show a star rating.
+  averageRating Decimal? @map("average_rating") @db.Decimal(3, 2)
+  reviewCount   Int      @default(0) @map("review_count")
+
+  vendor             Vendor              @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  category           Category            @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  wishlistItems      WishlistItem[]
+  orderItems         OrderItem[]
+  stockMovements     StockMovement[]
+  purchaseOrderItems PurchaseOrderItem[]
+  reviews            Review[]
+  stockAlerts        StockAlert[]
 
   @@index([categoryId])
   @@map("products")
+}
+
+/** One review per (product, customer) pair -- enforced at the DB level, not just in application
+ * code. Only a customer with a delivered order line for the product can create one (checked at
+ * the service layer, since "verified purchase" depends on order/vendor-order state that doesn't
+ * belong in a schema constraint). Reviews publish immediately (no pre-approval queue -- that would
+ * just delay real customer value for a small team); `isHidden` is the admin's after-the-fact
+ * moderation lever for anything abusive. */
+model Review {
+  id         String   @id @default(uuid())
+  productId  String   @map("product_id")
+  customerId String   @map("customer_id")
+  rating     Int
+  comment    String?
+  isHidden   Boolean  @default(false) @map("is_hidden")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, customerId])
+  @@index([productId])
+  @@map("reviews")
 }
 
 model WishlistItem {
@@ -215,6 +297,40 @@ model WishlistItem {
 
   @@id([customerId, productId])
   @@map("wishlist_items")
+}
+
+/** A customer's standing request to be emailed once an out-of-stock product becomes available
+ * again. One-shot: the row is deleted the moment the notification email is sent (see
+ * StockAlertsService), so a customer can freely re-subscribe for the next time it runs out. */
+model StockAlert {
+  customerId String   @map("customer_id")
+  productId  String   @map("product_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([customerId, productId])
+  @@index([productId])
+  @@map("stock_alerts")
+}
+
+/** One push-capable device/browser registration. `token` is the unique FCM registration token --
+ * unique across the whole table (not per-customer) since a token identifies one physical
+ * install/browser, and re-registering it under a different customer (a shared device, or a
+ * logout/login) should simply reassign ownership rather than create a duplicate row. */
+model DeviceToken {
+  id         String         @id @default(uuid())
+  customerId String         @map("customer_id")
+  token      String         @unique
+  platform   DevicePlatform
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("device_tokens")
 }
 
 model Coupon {
@@ -243,6 +359,10 @@ model Coupon {
 
 model Order {
   id              String        @id @default(uuid())
+  // Human-facing business identifier (e.g. Vibhav_Ord_26_27_20260913_001) -- separate from `id`,
+  // which stays a UUID for URLs/relations. Nullable because orders placed before this field
+  // existed never got one; new orders always do (see order-number.util.ts).
+  orderNumber     String?       @unique @map("order_number")
   customerId      String        @map("customer_id")
   addressId       String        @map("address_id")
   paymentMode     PaymentMode   @map("payment_mode")
@@ -264,13 +384,43 @@ model Order {
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
-  customer Customer     @relation(fields: [customerId], references: [id])
-  address  Address      @relation(fields: [addressId], references: [id])
-  coupon   Coupon?      @relation(fields: [couponId], references: [id])
-  items    OrderItem[]
-  creditNotes CreditNote[]
+  customer     Customer      @relation(fields: [customerId], references: [id])
+  address      Address       @relation(fields: [addressId], references: [id])
+  coupon       Coupon?       @relation(fields: [couponId], references: [id])
+  items        OrderItem[]
+  creditNotes  CreditNote[]
+  vendorOrders VendorOrder[]
+  returns      Return[]
 
   @@map("orders")
+}
+
+/** One vendor's slice of a customer's order. The customer checks out once against the parent
+ * `Order` (one cart, one payment, one invoice) -- but when the cart spans vendors, each vendor
+ * gets its own VendorOrder so their fulfillment status, cancellation, and stock are independent of
+ * the others. `Order.orderStatus` is a derived rollup of these, not set directly once an order has
+ * vendor orders. */
+model VendorOrder {
+  id            String      @id @default(uuid())
+  orderId       String      @map("order_id")
+  vendorId      String      @map("vendor_id")
+  status        OrderStatus @default(PLACED)
+  subtotal      Decimal     @default(0) @db.Decimal(10, 2)
+  gstTotal      Decimal     @default(0) @map("gst_total") @db.Decimal(10, 2)
+  deliveryTotal Decimal     @default(0) @map("delivery_total") @db.Decimal(10, 2)
+  cancelReason  String?     @map("cancel_reason")
+  cancelledAt   DateTime?   @map("cancelled_at")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  order   Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendor  Vendor      @relation(fields: [vendorId], references: [id])
+  items   OrderItem[]
+  returns Return[]
+
+  @@index([orderId])
+  @@index([vendorId])
+  @@map("vendor_orders")
 }
 
 /** A formal GST credit note issued against an order's original invoice -- used to correct a
@@ -289,7 +439,8 @@ model CreditNote {
   totalAdjustment   Decimal  @map("total_adjustment") @db.Decimal(10, 2)
   createdAt         DateTime @default(now()) @map("created_at")
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  returns Return[]
 
   @@map("credit_notes")
 }
@@ -297,6 +448,7 @@ model CreditNote {
 model OrderItem {
   id                  String  @id @default(uuid())
   orderId             String  @map("order_id")
+  vendorOrderId       String  @map("vendor_order_id")
   productId           String  @map("product_id")
   productNameSnapshot String  @map("product_name_snapshot")
   productLogoSnapshot String? @map("product_logo_snapshot")
@@ -311,8 +463,10 @@ model OrderItem {
   offerAmount         Decimal @default(0) @map("offer_amount") @db.Decimal(10, 2)
   deliveryCost        Decimal @default(0) @map("delivery_cost") @db.Decimal(10, 2)
 
-  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product @relation(fields: [productId], references: [id])
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendorOrder VendorOrder  @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
+  product     Product      @relation(fields: [productId], references: [id])
+  returnItems ReturnItem[]
 
   @@map("order_items")
 }
@@ -334,4 +488,118 @@ model AppConfig {
   forceUpdate       Boolean @default(false) @map("force_update")
 
   @@map("app_config")
+}
+
+/** One row per financial year (e.g. "26_27"), incremented atomically as part of the same
+ * transaction that creates an Order -- this is what makes order numbers reset to 001 on 1 April
+ * each year instead of climbing forever. */
+model OrderSequence {
+  financialYear String @id @map("financial_year")
+  lastNumber    Int    @default(0) @map("last_number")
+
+  @@map("order_sequences")
+}
+
+/** Signed ledger of every stock change -- the single source of truth for `Product.stockQuantity`,
+ * which is always updated in the same transaction as the movement row that explains why it moved. */
+model StockMovement {
+  id            String              @id @default(uuid())
+  productId     String              @map("product_id")
+  quantity      Int
+  reason        StockMovementReason
+  referenceType String?             @map("reference_type")
+  referenceId   String?             @map("reference_id")
+  note          String?
+  createdAt     DateTime            @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("stock_movements")
+}
+
+model Supplier {
+  id          String   @id @default(uuid())
+  name        String
+  contactName String?  @map("contact_name")
+  phone       String?
+  email       String?
+  gstin       String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  purchaseOrders PurchaseOrder[]
+
+  @@map("suppliers")
+}
+
+model PurchaseOrder {
+  id         String              @id @default(uuid())
+  supplierId String              @map("supplier_id")
+  vendorId   String              @map("vendor_id")
+  status     PurchaseOrderStatus @default(DRAFT)
+  expectedAt DateTime?           @map("expected_at")
+  note       String?
+  createdAt  DateTime            @default(now()) @map("created_at")
+  updatedAt  DateTime            @updatedAt @map("updated_at")
+
+  supplier Supplier            @relation(fields: [supplierId], references: [id])
+  vendor   Vendor              @relation(fields: [vendorId], references: [id])
+  items    PurchaseOrderItem[]
+
+  @@index([supplierId])
+  @@index([vendorId])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id              String  @id @default(uuid())
+  purchaseOrderId String  @map("purchase_order_id")
+  productId       String  @map("product_id")
+  orderedQty      Int     @map("ordered_qty")
+  receivedQty     Int     @default(0) @map("received_qty")
+  costPrice       Decimal @map("cost_price") @db.Decimal(10, 2)
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product       Product       @relation(fields: [productId], references: [id])
+
+  @@map("purchase_order_items")
+}
+
+/** A customer return scoped to one vendor's slice of an order (`VendorOrder`) -- fits naturally
+ * since only that vendor's stock/fulfillment is affected. Completing a return with `restock: true`
+ * lines writes RETURN_RESTOCKED stock movements and issues a CreditNote via the existing
+ * GST credit-note flow (no separate refund-document logic needed). */
+model Return {
+  id            String       @id @default(uuid())
+  orderId       String       @map("order_id")
+  vendorOrderId String       @map("vendor_order_id")
+  status        ReturnStatus @default(REQUESTED)
+  reason        String
+  refundAmount  Decimal      @default(0) @map("refund_amount") @db.Decimal(10, 2)
+  creditNoteId  String?      @map("credit_note_id")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendorOrder VendorOrder @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
+  creditNote  CreditNote? @relation(fields: [creditNoteId], references: [id])
+  items       ReturnItem[]
+
+  @@index([orderId])
+  @@index([vendorOrderId])
+  @@map("returns")
+}
+
+model ReturnItem {
+  id          String  @id @default(uuid())
+  returnId    String  @map("return_id")
+  orderItemId String  @map("order_item_id")
+  quantity    Int
+  restock     Boolean @default(true)
+
+  return    Return    @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id])
+
+  @@map("return_items")
 }

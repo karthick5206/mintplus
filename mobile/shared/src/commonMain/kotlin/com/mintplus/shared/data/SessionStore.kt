@@ -18,6 +18,12 @@ class SessionStore(private val settings: Settings) {
     val isLoggedIn: Boolean
         get() = accessToken != null
 
+    // Device-level preference, not account data -- deliberately NOT cleared by clear() (logout)
+    // below, so it carries over the next time someone signs back in on this device.
+    var biometricUnlockEnabled: Boolean
+        get() = settings.getBoolean(KEY_BIOMETRIC_UNLOCK, false)
+        set(value) = settings.putBoolean(KEY_BIOMETRIC_UNLOCK, value)
+
     fun saveTokens(accessToken: String, refreshToken: String, customerId: String) {
         this.accessToken = accessToken
         this.refreshToken = refreshToken
@@ -38,5 +44,6 @@ class SessionStore(private val settings: Settings) {
         const val KEY_ACCESS_TOKEN = "access_token"
         const val KEY_REFRESH_TOKEN = "refresh_token"
         const val KEY_CUSTOMER_ID = "customer_id"
+        const val KEY_BIOMETRIC_UNLOCK = "biometric_unlock_enabled"
     }
 }

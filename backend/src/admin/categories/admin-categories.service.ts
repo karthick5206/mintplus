@@ -14,11 +14,11 @@ export class AdminCategoriesService {
   }
 
   async create(dto: UpsertCategoryDto) {
-    const vendor = await this.prisma.vendor.findFirst();
+    const vendor = await this.prisma.vendor.findUnique({ where: { id: dto.vendorId } });
     if (!vendor) {
-      throw new BadRequestException('No vendor configured');
+      throw new BadRequestException('Vendor not found');
     }
-    return this.prisma.category.create({ data: { ...dto, vendorId: vendor.id } });
+    return this.prisma.category.create({ data: dto });
   }
 
   async update(id: string, dto: Partial<UpsertCategoryDto>) {

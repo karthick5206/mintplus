@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
-import type { AdminOrder, CreditNote, OrderStatus, PaymentStatus } from '../api/types';
+import type { AdminOrder, CreditNote, OrderStatus, PaymentStatus, Return, VendorOrder } from '../api/types';
 import Badge from './Badge';
 import Modal from './Modal';
 
@@ -8,6 +8,7 @@ const EMPTY_CREDIT_NOTE_FORM = { reason: '', taxableAdjustment: '', cgstAdjustme
 
 const ORDER_STATUS_OPTIONS: OrderStatus[] = ['PLACED', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 const PAYMENT_STATUS_OPTIONS: PaymentStatus[] = ['PENDING', 'SUCCESS', 'FAILED'];
+const LOCKED_VENDOR_STATUSES: OrderStatus[] = ['DELIVERED', 'CANCELLED'];
 
 export default function OrderDetailModal({
   order,
@@ -31,6 +32,12 @@ export default function OrderDetailModal({
   const [showCreditNoteForm, setShowCreditNoteForm] = useState(false);
   const [creditNoteForm, setCreditNoteForm] = useState(EMPTY_CREDIT_NOTE_FORM);
   const [isLoadingCreditNoteLink, setIsLoadingCreditNoteLink] = useState<string | null>(null);
+  const [cancellingVendorOrderId, setCancellingVendorOrderId] = useState<string | null>(null);
+  const [vendorCancelReason, setVendorCancelReason] = useState('');
+  const [returningVendorOrderId, setReturningVendorOrderId] = useState<string | null>(null);
+  const [returnReason, setReturnReason] = useState('');
+  const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({});
+  const [returnRestock, setReturnRestock] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     api
@@ -58,12 +65,59 @@ export default function OrderDetailModal({
     }
   }
 
-  async function saveStatus(orderStatus: OrderStatus) {
-    await run(() => api.patch<AdminOrder>(`admin/orders/${order.id}/status`, { orderStatus })).catch(() => {});
+  async function saveVendorStatus(vendorOrderId: string, orderStatus: OrderStatus) {
+    await run(() =>
+      api.patch<AdminOrder>(`admin/orders/${order.id}/vendor-orders/${vendorOrderId}/status`, { orderStatus }),
+    ).catch(() => {});
   }
 
   async function savePaymentStatus(paymentStatus: PaymentStatus) {
-    await run(() => api.patch<AdminOrder>(`admin/orders/${order.id}/status`, { paymentStatus })).catch(() => {});
+    await run(() => api.patch<AdminOrder>(`admin/orders/${order.id}/payment-status`, { paymentStatus })).catch(() => {});
+  }
+
+  async function submitVendorCancel(vendorOrderId: string) {
+    if (vendorCancelReason.trim().length < 3) {
+      setError('Cancellation reason must be at least 3 characters');
+      return;
+    }
+    await run(() =>
+      api.post<AdminOrder>(`admin/orders/${order.id}/vendor-orders/${vendorOrderId}/cancel`, {
+        reason: vendorCancelReason,
+      }),
+    ).catch(() => {});
+    setCancellingVendorOrderId(null);
+    setVendorCancelReason('');
+  }
+
+  function openReturn(vendorOrder: VendorOrder) {
+    setReturningVendorOrderId(vendorOrder.id);
+    setReturnReason('');
+    setReturnQuantities(Object.fromEntries(vendorOrder.items.map((item) => [item.id, 0])));
+    setReturnRestock(Object.fromEntries(vendorOrder.items.map((item) => [item.id, true])));
+  }
+
+  async function submitReturn(vendorOrder: VendorOrder) {
+    if (returnReason.trim().length < 3) {
+      setError('Return reason must be at least 3 characters');
+      return;
+    }
+    const items = vendorOrder.items
+      .map((item) => ({ orderItemId: item.id, quantity: returnQuantities[item.id] ?? 0, restock: returnRestock[item.id] ?? true }))
+      .filter((line) => line.quantity > 0);
+    if (items.length === 0) {
+      setError('Enter a quantity for at least one item to return');
+      return;
+    }
+    setIsBusy(true);
+    setError(null);
+    try {
+      await api.post<Return>('admin/returns', { vendorOrderId: vendorOrder.id, reason: returnReason, items });
+      setReturningVendorOrderId(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to create return');
+    } finally {
+      setIsBusy(false);
+    }
   }
 
   async function saveItems() {
@@ -138,7 +192,7 @@ export default function OrderDetailModal({
   }
 
   return (
-    <Modal title={`Order ${order.id.slice(0, 8)}`} onClose={onClose}>
+    <Modal title={`Order ${order.orderNumber ?? order.id.slice(0, 8)}`} onClose={onClose}>
       <div className="space-y-5">
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
 
@@ -171,25 +225,12 @@ export default function OrderDetailModal({
 
         <section>
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-xs font-medium uppercase text-slate-400">Status</p>
+            <p className="text-xs font-medium uppercase text-slate-400">
+              Status {order.vendorOrders.length > 1 && <span className="normal-case text-slate-400">(overall: {order.orderStatus})</span>}
+            </p>
             {isLocked && <span className="text-xs text-slate-400">Locked — no further edits</span>}
           </div>
-          <div className="flex flex-wrap gap-3">
-            <label className="flex items-center gap-2 text-sm">
-              Order:
-              <select
-                value={order.orderStatus}
-                disabled={isBusy}
-                onChange={(e) => saveStatus(e.target.value as OrderStatus)}
-                className="rounded-lg border border-slate-300 px-2 py-1 text-sm disabled:opacity-50"
-              >
-                {ORDER_STATUS_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-sm">
               Payment:
               <select
@@ -209,35 +250,160 @@ export default function OrderDetailModal({
           </div>
         </section>
 
-        <section>
-          <p className="mb-2 text-xs font-medium uppercase text-slate-400">Items</p>
-          <div className="space-y-2">
-            {order.items.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm">
-                <div className="flex-1">
-                  <p className="font-medium text-slate-800">{item.productName}</p>
-                  <p className="text-xs text-slate-500">
-                    ₹{item.price.toFixed(2)} {item.units ? `· ${item.units}` : ''}
-                  </p>
+        <section className="space-y-4">
+          <p className="text-xs font-medium uppercase text-slate-400">Items by vendor</p>
+          {order.vendorOrders.map((vendorOrder) => {
+            const vendorLocked = LOCKED_VENDOR_STATUSES.includes(vendorOrder.status);
+            return (
+              <div key={vendorOrder.id} className="rounded-lg border border-slate-200 p-3">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-slate-800">{vendorOrder.vendorName ?? 'Vendor'}</p>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={vendorOrder.status}
+                      disabled={isBusy || vendorLocked}
+                      onChange={(e) => saveVendorStatus(vendorOrder.id, e.target.value as OrderStatus)}
+                      className="rounded-lg border border-slate-300 px-2 py-1 text-xs disabled:opacity-50"
+                    >
+                      {ORDER_STATUS_OPTIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                    {!vendorLocked && (
+                      <button
+                        onClick={() => setCancellingVendorOrderId(vendorOrder.id)}
+                        className="text-xs font-medium text-red-600 hover:underline"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                    {vendorOrder.status === 'DELIVERED' && (
+                      <button
+                        onClick={() => openReturn(vendorOrder)}
+                        className="text-xs font-medium text-amber-700 hover:underline"
+                      >
+                        Initiate return
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <input
-                  type="number"
-                  min={0}
-                  value={quantities[item.id]}
-                  disabled={isLocked || isBusy}
-                  onChange={(e) =>
-                    setQuantities((q) => ({ ...q, [item.id]: Math.max(0, Number(e.target.value)) }))
-                  }
-                  className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center text-sm disabled:opacity-50"
-                />
+
+                {vendorOrder.status === 'CANCELLED' && vendorOrder.cancelReason && (
+                  <p className="mb-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700">{vendorOrder.cancelReason}</p>
+                )}
+
+                {cancellingVendorOrderId === vendorOrder.id && (
+                  <div className="mb-2 space-y-2 rounded-lg bg-red-50 p-2">
+                    <textarea
+                      value={vendorCancelReason}
+                      onChange={(e) => setVendorCancelReason(e.target.value)}
+                      rows={2}
+                      placeholder="Cancellation reason"
+                      className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => submitVendorCancel(vendorOrder.id)}
+                        disabled={isBusy}
+                        className="rounded-lg bg-red-600 px-3 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        onClick={() => setCancellingVendorOrderId(null)}
+                        className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                      >
+                        Back
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {returningVendorOrderId === vendorOrder.id && (
+                  <div className="mb-2 space-y-2 rounded-lg bg-amber-50 p-2">
+                    <textarea
+                      value={returnReason}
+                      onChange={(e) => setReturnReason(e.target.value)}
+                      rows={2}
+                      placeholder="Return reason"
+                      className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                    />
+                    {vendorOrder.items.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between gap-2 text-xs">
+                        <span className="flex-1">{item.productName}</span>
+                        <label className="flex items-center gap-1">
+                          <input
+                            type="checkbox"
+                            checked={returnRestock[item.id] ?? true}
+                            onChange={(e) => setReturnRestock((r) => ({ ...r, [item.id]: e.target.checked }))}
+                          />
+                          restock
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={item.quantity}
+                          value={returnQuantities[item.id] ?? 0}
+                          onChange={(e) =>
+                            setReturnQuantities((q) => ({
+                              ...q,
+                              [item.id]: Math.max(0, Math.min(item.quantity, Number(e.target.value))),
+                            }))
+                          }
+                          className="w-14 rounded border border-slate-300 px-1 py-0.5 text-center"
+                        />
+                      </div>
+                    ))}
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => submitReturn(vendorOrder)}
+                        disabled={isBusy}
+                        className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+                      >
+                        Create return
+                      </button>
+                      <button
+                        onClick={() => setReturningVendorOrderId(null)}
+                        className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                      >
+                        Back
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  {vendorOrder.items.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 px-3 py-2 text-sm">
+                      <div className="flex-1">
+                        <p className="font-medium text-slate-800">{item.productName}</p>
+                        <p className="text-xs text-slate-500">
+                          ₹{item.price.toFixed(2)} {item.units ? `· ${item.units}` : ''}
+                        </p>
+                      </div>
+                      <input
+                        type="number"
+                        min={0}
+                        value={quantities[item.id]}
+                        disabled={isLocked || vendorLocked || isBusy}
+                        onChange={(e) =>
+                          setQuantities((q) => ({ ...q, [item.id]: Math.max(0, Number(e.target.value)) }))
+                        }
+                        className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center text-sm disabled:opacity-50"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
+            );
+          })}
           {!isLocked && itemsDirty && (
             <button
               onClick={saveItems}
               disabled={isBusy}
-              className="mt-2 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-900 disabled:opacity-50"
+              className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-900 disabled:opacity-50"
             >
               Save item changes
             </button>
@@ -245,8 +411,11 @@ export default function OrderDetailModal({
         </section>
 
         <section className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
-          <span className="text-slate-500">Subtotal + GST</span>
-          <span className="text-right">₹{order.gstTotal.toFixed(2)} GST</span>
+          <span className="text-slate-500">{order.showGst ? 'Subtotal + GST' : 'Subtotal'}</span>
+          <span className="text-right">
+            ₹{(order.orderAmount - (order.showDelivery ? order.deliveryTotal : 0)).toFixed(2)}
+            {order.showGst && ` (incl. ₹${order.gstTotal.toFixed(2)} GST)`}
+          </span>
           <span className="text-slate-500">Delivery</span>
           <span className="text-right">₹{order.deliveryTotal.toFixed(2)}</span>
           {order.couponAmount > 0 && (

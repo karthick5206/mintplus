@@ -26,6 +26,12 @@ export default function CartPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="space-y-3 lg:col-span-2">
+        <div className="flex items-center justify-between">
+          <h1 className="text-lg font-bold text-slate-900">Your cart</h1>
+          <Link to="/search" className="text-sm font-medium text-brand-500 hover:underline">
+            + Add more items
+          </Link>
+        </div>
         {items.map(({ product, quantity }) => {
           const image = resolveImageUrl(product.logoUrl);
           return (
@@ -38,6 +44,7 @@ export default function CartPage() {
                 <p className="text-xs text-slate-500">
                   ₹{product.price.toFixed(2)} {product.units ? `· ${product.units}` : ''}
                 </p>
+                {product.lowStock && <p className="text-xs font-medium text-amber-600">Limited stock</p>}
               </div>
               <div className="flex items-center rounded-lg border border-slate-300">
                 <button

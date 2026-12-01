@@ -16,12 +16,16 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -38,13 +42,37 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun OrdersListScreen(
     onOrderClick: (String) -> Unit,
+    onNeedHelp: (String) -> Unit,
+    onGoToCart: () -> Unit,
     viewModel: OrdersListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    // Runs on first showing this screen AND every time the app is foregrounded while it's still
+    // showing -- otherwise a status changed in the CRM while the customer had this screen open in
+    // the background (or just left it sitting idle) would never appear without manually
+    // navigating away and back to force a fresh composition.
+    LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("My orders") }) }) { padding ->
+    LaunchedEffect(uiState.reorderedToCart) {
+        if (uiState.reorderedToCart) {
+            viewModel.consumeReorderedToCartEvent()
+            onGoToCart()
+        }
+    }
+
+    LaunchedEffect(uiState.reorderMessage) {
+        uiState.reorderMessage?.let { snackbarHostState.showSnackbar(it) }
+    }
+
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("My orders") }) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
         when {
             uiState.isLoading && uiState.orders.isEmpty() -> FullScreenLoading(Modifier.padding(padding))
             uiState.errorMessage != null && uiState.orders.isEmpty() ->
@@ -58,7 +86,13 @@ fun OrdersListScreen(
                 verticalArrangement = Arrangement.spacedBy(MintSpacing.sm),
             ) {
                 items(uiState.orders, key = { it.id }) { order ->
-                    OrderRow(order = order, onClick = { onOrderClick(order.id) })
+                    OrderRow(
+                        order = order,
+                        onClick = { onOrderClick(order.id) },
+                        onNeedHelp = { onNeedHelp(order.id) },
+                        onBuyAgain = { viewModel.buyAgain(order.id) },
+                        isReordering = uiState.reorderingId == order.id,
+                    )
                 }
             }
         }
@@ -66,7 +100,13 @@ fun OrdersListScreen(
 }
 
 @Composable
-private fun OrderRow(order: OrderDto, onClick: () -> Unit) {
+private fun OrderRow(
+    order: OrderDto,
+    onClick: () -> Unit,
+    onNeedHelp: () -> Unit,
+    onBuyAgain: () -> Unit,
+    isReordering: Boolean,
+) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = MaterialTheme.shapes.medium,
@@ -88,6 +128,23 @@ private fun OrderRow(order: OrderDto, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 2.dp),
             )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = MintSpacing.sm),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    if (isReordering) "Adding…" else "Buy again",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable(enabled = !isReordering, onClick = onBuyAgain),
+                )
+                Text(
+                    "Need Help?",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable(onClick = onNeedHelp),
+                )
+            }
         }
     }
 }

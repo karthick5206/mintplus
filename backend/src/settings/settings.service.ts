@@ -15,7 +15,7 @@ export class SettingsService {
   }
 
   async getShopConfig() {
-    const vendor = await this.prisma.vendor.findFirst();
+    const vendor = await this.prisma.vendor.findFirst({ orderBy: { createdAt: 'asc' } });
     return { showGst: vendor?.showGst ?? true, showDelivery: vendor?.showDelivery ?? true };
   }
 }

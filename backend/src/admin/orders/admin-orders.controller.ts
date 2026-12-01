@@ -5,7 +5,8 @@ import { AdminJwtAuthGuard } from '../auth/guards/admin-jwt-auth.guard.js';
 import { InvoiceService } from '../../invoices/invoice.service.js';
 import { CreditNoteService } from '../../invoices/credit-note.service.js';
 import { AdminOrdersService } from './admin-orders.service.js';
-import { AdminUpdateOrderStatusDto } from './dto/update-order-status.dto.js';
+import { UpdatePaymentStatusDto } from './dto/update-payment-status.dto.js';
+import { UpdateVendorOrderStatusDto } from './dto/update-vendor-order-status.dto.js';
 import { CancelOrderDto } from './dto/cancel-order.dto.js';
 import { UpdateOrderItemsDto } from './dto/update-order-items.dto.js';
 import { UpdateOrderAddressDto } from './dto/update-order-address.dto.js';
@@ -43,9 +44,29 @@ export class AdminOrdersController {
     return { url: this.invoiceService.mintLink(id) };
   }
 
-  @Patch(':id/status')
-  updateStatus(@Param('id') id: string, @Body() dto: AdminUpdateOrderStatusDto) {
-    return this.adminOrdersService.updateStatus(id, dto.paymentStatus, dto.orderStatus);
+  @Patch(':id/payment-status')
+  updatePaymentStatus(@Param('id') id: string, @Body() dto: UpdatePaymentStatusDto) {
+    return this.adminOrdersService.updatePaymentStatus(id, dto.paymentStatus);
+  }
+
+  /** Fulfillment status is set per vendor -- one vendor shipping doesn't have to wait on another.
+   * The parent order's overall status is a derived rollup, recomputed after this. */
+  @Patch(':id/vendor-orders/:vendorOrderId/status')
+  updateVendorOrderStatus(
+    @Param('id') id: string,
+    @Param('vendorOrderId') vendorOrderId: string,
+    @Body() dto: UpdateVendorOrderStatusDto,
+  ) {
+    return this.adminOrdersService.updateVendorOrderStatus(id, vendorOrderId, dto.orderStatus);
+  }
+
+  @Post(':id/vendor-orders/:vendorOrderId/cancel')
+  cancelVendorOrder(
+    @Param('id') id: string,
+    @Param('vendorOrderId') vendorOrderId: string,
+    @Body() dto: CancelOrderDto,
+  ) {
+    return this.adminOrdersService.cancelVendorOrder(id, vendorOrderId, dto.reason);
   }
 
   @Post(':id/cancel')

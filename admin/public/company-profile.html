@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>MintPlus Company Profile</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg: #fbf9f6;
+    --surface: #ffffff;
+    --surface-2: #f4f0ea;
+    --ink: #201c1a;
+    --ink-muted: #6b6864;
+    --ink-faint: #a29c93;
+    --red: #db261f;
+    --red-deep: #a3140f;
+    --mint: #2f7a5c;
+    --mint-soft: #e4f0ea;
+    --mint-ink: #1e4d3a;
+    --line: #e7e2dc;
+    --shadow: 0 1px 2px rgba(32,28,26,0.04), 0 8px 24px -12px rgba(32,28,26,0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161311;
+      --surface: #201c19;
+      --surface-2: #262119;
+      --ink: #f5f1eb;
+      --ink-muted: #a79e93;
+      --ink-faint: #6b6459;
+      --red: #f0453d;
+      --red-deep: #ff6a63;
+      --mint: #58b48c;
+      --mint-soft: #1c2b24;
+      --mint-ink: #8fd4b3;
+      --line: #332d28;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161311;
+    --surface: #201c19;
+    --surface-2: #262119;
+    --ink: #f5f1eb;
+    --ink-muted: #a79e93;
+    --ink-faint: #6b6459;
+    --red: #f0453d;
+    --red-deep: #ff6a63;
+    --mint: #58b48c;
+    --mint-soft: #1c2b24;
+    --mint-ink: #8fd4b3;
+    --line: #332d28;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px -12px rgba(0,0,0,0.5);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Public Sans', -apple-system, Segoe UI, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--mint-soft); color: var(--mint-ink); }
+
+  h1, h2, h3 {
+    font-family: 'Bricolage Grotesque', 'Public Sans', sans-serif;
+    text-wrap: balance;
+    margin: 0;
+  }
+  p { margin: 0; }
+  .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+
+  .wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ---------- Masthead ---------- */
+  .masthead {
+    border-bottom: 1px solid var(--line);
+    padding: 40px 0 36px;
+  }
+  .masthead-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--red), var(--red-deep));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: var(--shadow);
+  }
+  .brand-mark svg { width: 22px; height: 22px; }
+  .brand-name {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand-tag {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .doc-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    border: 1px solid var(--line);
+    border-radius: 100px;
+    padding: 6px 12px;
+  }
+
+  .hero {
+    padding: 44px 0 8px;
+  }
+  .hero h1 {
+    font-size: clamp(32px, 5vw, 46px);
+    font-weight: 650;
+    line-height: 1.08;
+    max-width: 14ch;
+  }
+  .hero .accent { color: var(--red); }
+  .hero-sub {
+    margin-top: 18px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+    max-width: 56ch;
+  }
+
+  .fact-strip {
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .fact {
+    padding: 18px 20px;
+    border-right: 1px solid var(--line);
+  }
+  .fact:last-child { border-right: none; }
+  .fact-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .fact-value {
+    margin-top: 6px;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 16.5px;
+    font-weight: 600;
+  }
+
+  /* ---------- Section rhythm ---------- */
+  section { padding: 64px 0; }
+  section + section { border-top: 1px solid var(--line); }
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mint-ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--mint);
+  }
+  .section-title {
+    margin-top: 10px;
+    font-size: clamp(24px, 3.4vw, 30px);
+    font-weight: 650;
+    max-width: 22ch;
+  }
+  .section-lede {
+    margin-top: 14px;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink-muted);
+    max-width: 62ch;
+  }
+
+  /* ---------- Story ---------- */
+  .story-grid {
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 40px;
+    align-items: start;
+  }
+  .story-grid p {
+    font-size: 16px;
+    line-height: 1.75;
+    color: var(--ink);
+  }
+  .story-grid p + p { margin-top: 16px; }
+  .pull-card {
+    background: var(--mint-soft);
+    border-radius: 16px;
+    padding: 26px 24px;
+    border: 1px solid color-mix(in srgb, var(--mint) 25%, transparent);
+  }
+  .pull-card q {
+    display: block;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 19px;
+    font-weight: 600;
+    font-style: normal;
+    line-height: 1.4;
+    color: var(--mint-ink);
+    quotes: none;
+  }
+  .pull-card .who {
+    margin-top: 14px;
+    font-size: 12.5px;
+    color: var(--mint-ink);
+    opacity: 0.75;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ---------- Services grid ---------- */
+  .services-grid {
+    margin-top: 36px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .service {
+    background: var(--surface);
+    padding: 26px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .service-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--red);
+  }
+  .service-icon svg { width: 18px; height: 18px; }
+  .service h3 {
+    font-size: 15.5px;
+    font-weight: 650;
+  }
+  .service p {
+    font-size: 13.6px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
+  /* ---------- How it works ---------- */
+  .steps {
+    margin-top: 36px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+  .step {
+    position: relative;
+    padding-top: 14px;
+  }
+  .step::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: var(--line);
+  }
+  .step.is-active::before { background: var(--red); }
+  .step-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--red);
+    font-weight: 500;
+  }
+  .step h3 {
+    margin-top: 8px;
+    font-size: 15.5px;
+    font-weight: 650;
+  }
+  .step p {
+    margin-top: 6px;
+    font-size: 13.4px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
+  /* ---------- Values ---------- */
+  .values-grid {
+    margin-top: 36px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .value-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 22px 20px;
+  }
+  .value-card .tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .value-card h3 {
+    margin-top: 8px;
+    font-size: 17px;
+    font-weight: 650;
+  }
+  .value-card p {
+    margin-top: 8px;
+    font-size: 13.8px;
+    line-height: 1.65;
+    color: var(--ink-muted);
+  }
+
+  /* ---------- Trust strip ---------- */
+  .trust {
+    background: var(--surface-2);
+  }
+  .trust-grid {
+    margin-top: 30px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+  }
+  .trust-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .trust-item .n {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 14.5px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .trust-item .d {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  /* ---------- Contact ---------- */
+  .contact-card {
+    margin-top: 32px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 32px;
+    box-shadow: var(--shadow);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+  .contact-block h3 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 500;
+  }
+  .contact-line {
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .placeholder {
+    color: var(--ink-faint);
+    font-style: italic;
+  }
+  .fill-note {
+    display: inline-block;
+    margin-left: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: var(--red);
+    background: color-mix(in srgb, var(--red) 10%, transparent);
+    border-radius: 4px;
+    padding: 1px 6px;
+    vertical-align: middle;
+  }
+  .channels {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .channel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14.5px;
+  }
+  .channel .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--mint); flex-shrink: 0;
+  }
+
+  footer {
+    padding: 28px 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+  }
+
+  /* ---------- Reveal-on-scroll ---------- */
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .reveal.in { opacity: 1; transform: none; }
+  }
+
+  @media (max-width: 760px) {
+    .fact-strip { grid-template-columns: repeat(2, 1fr); }
+    .fact:nth-child(2) { border-right: none; }
+    .story-grid { grid-template-columns: 1fr; }
+    .services-grid { grid-template-columns: repeat(2, 1fr); }
+    .steps { grid-template-columns: repeat(2, 1fr); gap: 24px 20px; }
+    .values-grid { grid-template-columns: 1fr; }
+    .trust-grid { grid-template-columns: repeat(2, 1fr); }
+    .contact-card { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 480px) {
+    .services-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media print {
+    section { padding: 28px 0; }
+    .reveal { opacity: 1 !important; transform: none !important; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="masthead">
+    <div class="wrap masthead-row">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 8V6a5 5 0 0 1 10 0v2" stroke="white" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M5.5 8h13l-1 12.5a1.5 1.5 0 0 1-1.5 1.4H8a1.5 1.5 0 0 1-1.5-1.4L5.5 8Z" fill="white"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">MintPlus</div>
+          <div class="brand-tag">Everything you need, delivered</div>
+        </div>
+      </div>
+      <div class="doc-label">Company Profile</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <div class="hero">
+      <h1>Everyday shopping, <span class="accent">handled properly.</span></h1>
+      <p class="hero-sub">
+        MintPlus is a multi-category, multi-vendor marketplace — a web storefront and mobile app
+        that connects shoppers with trusted sellers across groceries, household goods, and more,
+        backed by real-time order tracking, transparent GST billing, and a support team that
+        actually picks up the phone.
+      </p>
+
+      <div class="fact-strip">
+        <div class="fact">
+          <div class="fact-label">Model</div>
+          <div class="fact-value">Multi-vendor marketplace</div>
+        </div>
+        <div class="fact">
+          <div class="fact-label">Platforms</div>
+          <div class="fact-value">Web &amp; Android app</div>
+        </div>
+        <div class="fact">
+          <div class="fact-label">Payments</div>
+          <div class="fact-value">COD · Online · UPI</div>
+        </div>
+        <div class="fact">
+          <div class="fact-label">Billing</div>
+          <div class="fact-value">GST-compliant</div>
+        </div>
+      </div>
+    </div>
+
+    <section class="reveal">
+      <div class="eyebrow">Our story</div>
+      <h2 class="section-title">Built around one everyday frustration</h2>
+      <div class="story-grid">
+        <div>
+          <p>
+            Shopping online usually means picking between speed and trust — a fast checkout with
+            no visibility into what happens next, or a reliable local seller with no digital front
+            door at all. MintPlus exists to close that gap.
+          </p>
+          <p>
+            What started as a single storefront has grown into a marketplace of independent
+            vendors selling across categories — groceries, household essentials, and beyond — each
+            managed and vetted through our own team, all under one consistent standard: clear
+            pricing, real stock, and an order you can actually track from placed to delivered.
+          </p>
+          <p>
+            We handle the plumbing — payments, invoicing, delivery status, returns — so every
+            vendor on MintPlus can focus on what they're good at, and every customer gets the
+            same dependable experience no matter what they're buying or who they're buying it
+            from.
+          </p>
+        </div>
+        <div class="pull-card">
+          <q>Everyday shopping shouldn't mean compromise — not on quality, not on price, not on
+          knowing where your order actually is.</q>
+          <div class="who">— MintPlus, on why we started</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="eyebrow">What we do</div>
+      <h2 class="section-title">A full multi-category marketplace, end to end</h2>
+      <p class="section-lede">
+        Every service below is live in the product today — not a roadmap item.
+      </p>
+
+      <div class="services-grid">
+        <div class="service">
+          <div class="service-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+          </div>
+          <h3>Full multi-category marketplace</h3>
+          <p>A multi-vendor catalog spanning groceries, household goods, and everyday essentials across categories, organized with search and curated top-sellers.</p>
+        </div>
+        <div class="service">
+          <div class="service-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>
+          </div>
+          <h3>Flexible payments</h3>
+          <p>Cash on delivery, secure online payment, or instant UPI — checkout works the way each customer prefers to pay.</p>
+        </div>
+        <div class="service">
+          <div class="service-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          </div>
+          <h3>Live order tracking</h3>
+          <p>Placed → Confirmed → Shipped → Delivered, visible in real time — and split cleanly by seller when an order spans more than one vendor.</p>
+        </div>
+        <div class="service">
+          <div class="service-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </div>
+          <h3>Hassle-free returns</h3>
+          <p>Report a damaged or wrong item with photos, get it approved, and receive a refund backed by a formal GST credit note.</p>
+        </div>
+        <div class="service">
+          <div class="service-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+          </div>
+          <h3>Rewards &amp; referrals</h3>
+          <p>Reward points on every order, plus bonus rewards for inviting friends — loyalty that pays back in real terms.</p>
+        </div>
+        <div class="service">
+          <div class="service-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>
+          </div>
+          <h3>Transparent billing</h3>
+          <p>Every order generates a GST-ready itemized invoice with HSN-level tax breakdowns — no ambiguity for customers or accountants.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="eyebrow">How it works</div>
+      <h2 class="section-title">From browsing to your doorstep</h2>
+      <div class="steps">
+        <div class="step is-active">
+          <div class="step-num">01</div>
+          <h3>Browse</h3>
+          <p>Explore categories, top sellers, and daily essentials across our vendor network.</p>
+        </div>
+        <div class="step is-active">
+          <div class="step-num">02</div>
+          <h3>Order</h3>
+          <p>Add to cart, apply a coupon if you've got one, and choose how you'd like to pay.</p>
+        </div>
+        <div class="step is-active">
+          <div class="step-num">03</div>
+          <h3>Track</h3>
+          <p>Watch your order move from placed to delivered — live, right in the app.</p>
+        </div>
+        <div class="step is-active">
+          <div class="step-num">04</div>
+          <h3>Enjoy</h3>
+          <p>Your order at your door — and if anything's off, we make it right.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="eyebrow">What we stand for</div>
+      <h2 class="section-title">Our values</h2>
+      <div class="values-grid">
+        <div class="value-card">
+          <div class="tag">Quality first</div>
+          <h3>Treated like our own order</h3>
+          <p>Every item that ships through MintPlus — whatever the category — is handled the way we'd want it handled if it were headed to our own door.</p>
+        </div>
+        <div class="value-card">
+          <div class="tag">Real transparency</div>
+          <h3>No surprises, ever</h3>
+          <p>Clear pricing, clear tax, clear order status — what you see at checkout is exactly what shows up on the invoice.</p>
+        </div>
+        <div class="value-card">
+          <div class="tag">Reliability</div>
+          <h3>Dependable by design</h3>
+          <p>Multiple payment options, tracked delivery end to end, and a support channel that responds — not a black box.</p>
+        </div>
+        <div class="value-card">
+          <div class="tag">Community of sellers</div>
+          <h3>One standard, many vendors</h3>
+          <p>A growing network of independent sellers, each onboarded and held to the same standard of quality and service.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="trust reveal">
+      <div class="eyebrow">Built to be trusted</div>
+      <h2 class="section-title">Compliance &amp; platform reliability</h2>
+      <div class="trust-grid">
+        <div class="trust-item">
+          <div class="n">GST-compliant invoicing</div>
+          <div class="d">Itemized, tax-correct invoices generated automatically for every order.</div>
+        </div>
+        <div class="trust-item">
+          <div class="n">Formal credit notes</div>
+          <div class="d">Returns and corrections are documented with proper GST credit notes, not informal refunds.</div>
+        </div>
+        <div class="trust-item">
+          <div class="n">Secure account access</div>
+          <div class="d">OTP-based sign-in keeps every customer account protected without a password to lose.</div>
+        </div>
+        <div class="trust-item">
+          <div class="n">Managed vendor network</div>
+          <div class="d">Every seller on the platform is onboarded and reviewed directly by the MintPlus team.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="reveal">
+      <div class="eyebrow">Get in touch</div>
+      <h2 class="section-title">Let's talk</h2>
+      <p class="section-lede">For partnerships, vendor onboarding, or press inquiries.</p>
+
+      <div class="contact-card">
+        <div class="contact-block">
+          <h3>Registered details</h3>
+          <p class="contact-line placeholder">[Registered business address]<span class="fill-note">ADD BEFORE PUBLISHING</span></p>
+          <p class="contact-line placeholder">GSTIN: [Add GSTIN]</p>
+        </div>
+        <div class="contact-block">
+          <h3>Reach us</h3>
+          <div class="channels">
+            <div class="channel"><span class="dot"></span><span class="placeholder">[support phone number]</span></div>
+            <div class="channel"><span class="dot"></span><span class="placeholder">[support email address]</span></div>
+            <div class="channel"><span class="dot"></span><span class="mono">mintplus.co.in</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="wrap">
+    <span>© <span id="year"></span> MintPlus. All rights reserved.</span>
+    <span class="mono">mintplus.co.in</span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('in');
+            io.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    } else {
+      document.querySelectorAll('.reveal').forEach((el) => el.classList.add('in'));
+    }
+  </script>
+
+</body>
+</html>

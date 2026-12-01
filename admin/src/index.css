@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Snaps Tailwind's stock red palette onto the exact brand red used in the mobile app, the web
+   storefront, and the logo mark -- otherwise every "red-600" button/heading in the CRM is a
+   close-but-not-identical shade to the brand's actual #DB261F. */
+@theme {
+  --color-red-500: #db261f;
+  --color-red-600: #c31f19;
+  --color-red-700: #a11812;
+}
+
 :root {
   color-scheme: light;
 }

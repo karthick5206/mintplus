@@ -31,6 +31,14 @@ export class OrdersController {
     return this.ordersService.preview(customer, dto);
   }
 
+  /** Shows the UPI QR/link before the order is created. The customer only becomes a real order
+   * (POST /orders) once they come back and confirm they've paid -- abandoning this step (closing
+   * the tab, picking a different payment method) leaves nothing behind. */
+  @Post('upi-preview')
+  previewUpi(@CurrentCustomer() customer: Customer, @Body() dto: PreviewOrderDto) {
+    return this.ordersService.previewUpi(customer, dto);
+  }
+
   @Get()
   list(@CurrentCustomer() customer: Customer) {
     return this.ordersService.list(customer.id);
@@ -54,6 +62,14 @@ export class OrdersController {
   async getUpiPayment(@CurrentCustomer() customer: Customer, @Param('id') id: string) {
     const order = await this.ordersService.getOne(customer.id, id);
     return this.ordersService.getUpiPaymentDetails(order.id, order.orderAmount);
+  }
+
+  /** Resolves this order's items against the current catalog (today's price/availability) so the
+   * client can add them straight to cart -- items no longer active come back in `unavailable`
+   * instead of the `items` list. */
+  @Get(':id/reorder')
+  reorder(@CurrentCustomer() customer: Customer, @Param('id') id: string) {
+    return this.ordersService.reorderItems(customer.id, id);
   }
 
   @Patch(':id/status')

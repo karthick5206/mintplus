@@ -55,10 +55,13 @@ async function tryRefresh(): Promise<boolean> {
 
 async function request<T>(path: string, options: RequestInit = {}, retry = true): Promise<T> {
   const token = getAccessToken();
+  // A FormData body (file uploads) must NOT get a manual Content-Type -- the browser sets
+  // "multipart/form-data; boundary=..." itself, and overriding it here would break parsing.
+  const isFormData = options.body instanceof FormData;
   const response = await fetch(`${API_BASE_URL}/${path}`, {
     ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
@@ -84,6 +87,9 @@ export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
+  postForm: <T>(path: string, formData: FormData) => request<T>(path, { method: 'POST', body: formData }),
+  put: <T>(path: string, body?: unknown) =>
+    request<T>(path, { method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
   patch: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: 'PATCH', body: body ? JSON.stringify(body) : undefined }),
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),

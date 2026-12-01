@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    color: #1c1b1f;
+    font-size: 12.5px;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+  }
+  .cover {
+    padding: 120px 60px 60px;
+    page-break-after: always;
+  }
+  .cover .mark {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    background: #0382c7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+  .cover h1 {
+    font-size: 34px;
+    margin: 0 0 8px;
+    color: #111827;
+  }
+  .cover .subtitle {
+    font-size: 16px;
+    color: #6b7280;
+    margin: 0 0 40px;
+  }
+  .cover .meta {
+    font-size: 12px;
+    color: #9ca3af;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 16px;
+    margin-top: 60px;
+  }
+  .module {
+    padding: 40px 50px;
+    page-break-after: always;
+  }
+  .module:last-child { page-break-after: auto; }
+  .module h2 {
+    font-size: 20px;
+    color: #db261f;
+    border-bottom: 2px solid #db261f;
+    padding-bottom: 8px;
+    margin: 0 0 4px;
+  }
+  .module .module-sub {
+    font-size: 11.5px;
+    color: #6b7280;
+    margin: 0 0 20px;
+  }
+  h3 {
+    font-size: 14px;
+    color: #111827;
+    margin: 22px 0 6px;
+  }
+  h3:first-of-type { margin-top: 0; }
+  ul {
+    margin: 0 0 4px;
+    padding-left: 20px;
+  }
+  li { margin-bottom: 4px; }
+  .tag {
+    display: inline-block;
+    font-size: 9.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 1px 7px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .tag.web { background: #e0f2fe; color: #0369a1; }
+  .tag.admin { background: #fef2f2; color: #b91c1c; }
+  .tag.mobile { background: #f0fdf4; color: #15803d; }
+  .tag.backend { background: #f3f4f6; color: #374151; }
+  .footer-note {
+    font-size: 10.5px;
+    color: #9ca3af;
+    margin-top: 30px;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="mark"></div>
+  <h1>MintPlus</h1>
+  <p class="subtitle">Platform Feature Summary</p>
+  <p style="max-width: 480px; color: #374151; font-size: 13px; line-height: 1.7;">
+    A multi-vendor grocery &amp; general-store marketplace: NestJS + PostgreSQL backend,
+    React storefront, React admin CRM, and a Kotlin Multiplatform Android app.
+  </p>
+  <div class="meta">Generated 15 September 2026</div>
+</div>
+
+<!-- ============================== BACKEND / PLATFORM ============================== -->
+<div class="module">
+  <h2>1. Backend &amp; Platform</h2>
+  <p class="module-sub">NestJS + Prisma + PostgreSQL &middot; the shared engine behind the web storefront, admin CRM, and mobile app</p>
+
+  <h3>Authentication</h3>
+  <ul>
+    <li>Customer signup/signin with email + password, OTP-verified via email (ZeptoMail)</li>
+    <li>Customer forgot/reset password via OTP</li>
+    <li>Admin login (email + password, JWT session)</li>
+    <li>Admin forgot/reset password via a signed, time-limited email link (no customer-facing OTP flow needed for admins)</li>
+    <li>Biometric re-authentication on the mobile app</li>
+  </ul>
+
+  <h3>Vendors &amp; Marketplace</h3>
+  <ul>
+    <li>Multiple vendors, each with their own catalog, stock, and fulfillment &mdash; onboarded and managed by the MintPlus team through the CRM (no vendor self-service login yet)</li>
+    <li>Vendor record: contact name, email, phone, GSTIN, business address, status (Pending / Approved / Suspended)</li>
+    <li>Per-vendor &quot;Show GST on orders&quot; and &quot;Show delivery charge&quot; switches, controlling invoice presentation without ever changing what a customer pays</li>
+    <li>Products and categories are each scoped to one vendor</li>
+  </ul>
+
+  <h3>Catalog</h3>
+  <ul>
+    <li>Products: price, MRP, offer amount, CGST/SGST/IGST, HSN code, stock, images, top-selling flag</li>
+    <li>Inclusive-of-tax or exclusive-of-tax price entry in the CRM, converted once to a stored base price</li>
+    <li>Categories, with per-vendor scoping</li>
+    <li>Promotional banners (image + title + ordering + active flag), shown as a homepage carousel</li>
+    <li>Product reviews &amp; star ratings, with admin moderation (hide/unhide/delete)</li>
+  </ul>
+
+  <h3>Cart, Checkout &amp; Orders</h3>
+  <ul>
+    <li>Multi-vendor cart: one checkout, split automatically into a parent Order plus one VendorOrder per seller, each with its own independent fulfillment status</li>
+    <li>Coupon discounts prorated across line items by value, before tax is recalculated on the discounted base</li>
+    <li>Payment modes: Cash on Delivery, and UPI via a static QR/deep-link (no payment gateway)</li>
+    <li>Per-order human-readable order number: <code>Ord_&lt;FY&gt;_&lt;date&gt;_&lt;seq&gt;</code>, sequence resets automatically each financial year (1 April)</li>
+    <li>Order status lifecycle (placed &rarr; confirmed &rarr; shipped &rarr; delivered / cancelled) is set per vendor, and the parent order's overall status is rolled up from every vendor's sub-status</li>
+    <li>Stock is checked and reserved per vendor at order time; cancellations restore it automatically</li>
+  </ul>
+
+  <h3>GST / Tax System</h3>
+  <ul>
+    <li>Per-product CGST/SGST/IGST rates; the checkout total is always tax-inclusive of whatever was entered, regardless of the switch below</li>
+    <li>A per-vendor &quot;Show GST on orders&quot; switch controls invoice presentation only &mdash; ON prints a full Tax Invoice with a CGST/SGST/IGST breakdown and the business GSTIN; OFF prints a plain Invoice with a single total, no tax lines, no GSTIN</li>
+    <li>Flipping the switch never changes what a customer pays, and never rewrites past invoices &mdash; each order freezes its own invoice mode at the moment it was placed</li>
+    <li>A confirmation prompt in the CRM explains the consequence before the switch is flipped</li>
+  </ul>
+
+  <h3>Invoicing &amp; Credit Notes</h3>
+  <ul>
+    <li>Auto-generated tax invoice per order, rendered as HTML and as a signed, token-gated public PDF link (no login needed to view/download)</li>
+    <li>Bulk invoice export: ZIP of individual PDFs, or one combined PDF summary table, for a date range</li>
+    <li>GST-compliant credit notes issued against returns, referencing the original invoice, with their own sequential numbering</li>
+  </ul>
+
+  <h3>Inventory</h3>
+  <ul>
+    <li>Running stock quantity per product, with a low-stock threshold and CRM alerting</li>
+    <li>Full stock movement ledger (order placed/cancelled, purchase received, return restocked, manual adjustment) &mdash; every change is auditable</li>
+    <li>Customer &quot;notify me&quot; subscriptions for out-of-stock products, emailed automatically when stock returns</li>
+    <li>Suppliers and Purchase Orders, scoped per vendor, with partial/multi-stage receiving against ordered quantities</li>
+  </ul>
+
+  <h3>Returns</h3>
+  <ul>
+    <li>Admin-initiated: request &rarr; approve/reject &rarr; complete</li>
+    <li>Completing a return restocks the marked items, computes the refund from the original tax breakdown, and issues a linked GST credit note &mdash; all in one step</li>
+  </ul>
+
+  <h3>Coupons &amp; Rewards</h3>
+  <ul>
+    <li>Admin-created discount codes (flat amount, min/max order value, validity window)</li>
+    <li>One-time, per-customer referral welcome coupons</li>
+    <li>Reward points balance and referral tracking per customer</li>
+  </ul>
+
+  <h3>Notifications &amp; Support</h3>
+  <ul>
+    <li>Transactional email (ZeptoMail): OTPs, order placed/cancelled/status-changed, welcome email, contact-us, admin password reset, low-stock and back-in-stock alerts</li>
+    <li>Admin notification emails are sent to every registered admin account automatically &mdash; no separate config needed per notification type</li>
+    <li>Push notifications (Firebase Cloud Messaging) to the Android app for order status changes</li>
+    <li>Contact-us submissions accept up to 5 optional photo attachments (e.g. a damaged item), resized and emailed directly &mdash; no storage kept on the server</li>
+  </ul>
+
+  <h3>Reporting &amp; Analytics</h3>
+  <ul>
+    <li>GST report (GSTR-1 style HSN/rate summary), and a separate Non-GST sales report for revenue that was never itemized as tax</li>
+    <li>Vendor settlement, inventory valuation, and stock movement reports</li>
+    <li>Dashboard: order status funnel, payment-mode split, UPI payments awaiting confirmation, cancellation rate &amp; top reasons, average order value, a 14-day GST-collected trend, top-selling &amp; slow-moving products, category revenue, new-vs-returning customers, top customers by spend, referral performance, wishlist items with no purchase, coupon usage, and credit-note/refund volume</li>
+  </ul>
+</div>
+
+<!-- ============================== WEB STOREFRONT ============================== -->
+<div class="module">
+  <h2>2. Web Storefront <span class="tag web">Customer-facing</span></h2>
+  <p class="module-sub">React + Vite &middot; mintplus.co.in</p>
+
+  <h3>Shopping</h3>
+  <ul>
+    <li>Homepage: promotional banner carousel, trust badges, category shortcuts, top-selling products, a marketplace feature section, and a contact form</li>
+    <li>Category browse and product search</li>
+    <li>Product detail: image gallery with zoom, price/discount, stock status, &quot;notify me&quot; when out of stock, reviews &amp; ratings</li>
+    <li>Cart, address management, coupon entry, COD or UPI checkout &mdash; a cart spanning multiple vendors still checks out as one order</li>
+    <li>Order history and detail, with invoice download</li>
+  </ul>
+
+  <h3>Account</h3>
+  <ul>
+    <li>Signup/signin with OTP verification, forgot/reset password</li>
+    <li>Profile, saved addresses, referral code &amp; rewards, push-notification preference</li>
+    <li>Self-service account deletion (with an admin notification and a confirmation email)</li>
+  </ul>
+
+  <h3>Content &amp; Support</h3>
+  <ul>
+    <li>About, Privacy Policy, Terms &amp; Conditions, Refund Policy pages</li>
+    <li>Contact-us form with up to 5 optional photo attachments (e.g. a damaged item), emailed directly &mdash; no storage</li>
+  </ul>
+</div>
+
+<!-- ============================== ADMIN CRM ============================== -->
+<div class="module">
+  <h2>3. Admin CRM <span class="tag admin">Internal</span></h2>
+  <p class="module-sub">React + Vite &middot; admin.mintplus.co.in</p>
+
+  <h3>Operations</h3>
+  <ul>
+    <li>Dashboard with the full analytics suite described above, plus a live GST status banner</li>
+    <li>Orders: search, per-vendor status updates on multi-vendor orders, cancellation, line-item quantity edits</li>
+    <li>Invoices: date-range search, filter by Active/Cancelled, cancel-reason &amp; refund columns, CSV/Excel export, one-page PDF summary export, per-order PDF download</li>
+    <li>Returns: initiate, approve/reject, complete (restock + credit note in one action)</li>
+  </ul>
+
+  <h3>Catalog &amp; Marketplace Management</h3>
+  <ul>
+    <li>Products (with the inclusive/exclusive tax-entry dropdown, live price preview, and a vendor picker), Categories, Banners</li>
+    <li>Vendors: onboard, edit, approve/suspend, GSTIN, and the per-vendor GST/delivery display switches (with a confirmation prompt)</li>
+    <li>Suppliers and Purchase Orders, scoped per vendor, with partial receiving</li>
+    <li>Review moderation</li>
+  </ul>
+
+  <h3>People &amp; Reporting</h3>
+  <ul>
+    <li>Customers directory with order history</li>
+    <li>Coupons management</li>
+    <li>Reports: GST, Non-GST sales, vendor settlement, inventory valuation, stock movements &mdash; each with CSV export</li>
+    <li>Company profile page (static, hand-editable, linked from the sidebar)</li>
+    <li>This feature summary, kept current and downloadable as a PDF (linked from the sidebar)</li>
+  </ul>
+
+  <h3>Account</h3>
+  <ul>
+    <li>Login, forgot/reset password via emailed link</li>
+  </ul>
+</div>
+
+<!-- ============================== MOBILE APP ============================== -->
+<div class="module">
+  <h2>4. Mobile App <span class="tag mobile">Android</span></h2>
+  <p class="module-sub">Kotlin Multiplatform + Compose &middot; signed release build, package <code>com.mintplus</code></p>
+
+  <ul>
+    <li>Full customer-facing feature parity with the web storefront: browse, search, cart, checkout, order history, account, addresses, referrals, reviews</li>
+    <li>Push notifications for order status changes (Firebase Cloud Messaging)</li>
+    <li>Biometric login re-authentication</li>
+    <li>In-app image picker for contact-us attachments (up to 5 photos) and review photos</li>
+    <li>Branded splash screen, app icon, and adaptive icon (Android 13+ themed icon support)</li>
+  </ul>
+
+  <h3>Release</h3>
+  <ul>
+    <li>Signed with a dedicated release keystore, separate from debug builds</li>
+    <li>Financial-year-aware version numbering aligned with the backend's own order-numbering scheme</li>
+  </ul>
+</div>
+
+</body>
+</html>

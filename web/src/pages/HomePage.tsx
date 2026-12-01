@@ -4,6 +4,7 @@ import { api, resolveImageUrl } from '../api/client';
 import type { Category, Paginated, Product } from '../api/types';
 import BannerCarousel from '../components/BannerCarousel';
 import ProductCard from '../components/ProductCard';
+import ContactForm from '../components/ContactForm';
 
 export default function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -81,16 +82,16 @@ export default function HomePage() {
 
       <section className="grid items-center gap-6 rounded-2xl border border-slate-200 bg-white p-6 sm:grid-cols-2 sm:p-8">
         <img
-          src="https://placehold.co/600x400/2E7D32/FFFFFF.png?text=Native+Kitchens"
-          alt="Native ingredients for your kitchen"
+          src="/marketplace-hero.png"
+          alt="A basket of edible oil, cookies, and GPS devices from the MintPlus marketplace"
           className="h-48 w-full rounded-xl object-cover sm:h-full"
         />
         <div>
-          <h2 className="text-xl font-bold text-slate-900">From native kitchens to your doorstep</h2>
+          <h2 className="text-xl font-bold text-slate-900">A marketplace built on trusted sellers</h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            MintPlus helps you identify the native ingredients your household kitchen cabinet needs, so the tastes
-            you grew up with never fade. Every item is marketed by Vibhav Enterprise Solutions and hand-picked for
-            quality before it reaches your door.
+            MintPlus brings together a growing network of trusted local sellers -- groceries, household
+            essentials, and everyday items -- all hand-picked for quality and held to one consistent
+            standard before anything reaches your door.
           </p>
           <Link
             to="/about"
@@ -98,6 +99,14 @@ export default function HomePage() {
           >
             Learn more about us
           </Link>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+        <h2 className="text-xl font-bold text-slate-900">Get in touch</h2>
+        <p className="mt-2 text-sm text-slate-600">Have a question before you order? Send us a message and we'll get back to you.</p>
+        <div className="mt-4 max-w-md">
+          <ContactForm />
         </div>
       </section>
     </div>
@@ -108,5 +117,5 @@ const TRUST_BADGES = [
   { icon: '🌿', title: 'Native & fresh', text: 'Authentic ingredients, sourced with care' },
   { icon: '🚚', title: 'Fast delivery', text: 'Ordered today, delivered to your door' },
   { icon: '💵', title: 'Pay on delivery', text: 'Cash on delivery, no upfront payment' },
-  { icon: '🧾', title: 'GST invoicing', text: 'Every order comes with a tax invoice' },
+  { icon: '🔄', title: 'Easy returns', text: 'Hassle-free returns, no questions asked' },
 ];

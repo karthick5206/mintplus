@@ -19,14 +19,12 @@ import com.mintplus.ui.theme.MintSpacing
 
 private fun contentFor(topic: String): String = when (topic) {
     "About us" -> """
-        MintPlus is built to enable retail sales for the items marketed by Vibhav Enterprise Solutions.
+        MintPlus is a multi-category marketplace connecting shoppers with trusted sellers -- groceries, household goods, and everyday essentials, all in one app.
 
-        Our app helps you identify the native ingredients your household kitchen cabinet needs, so the native tastes you grew up with never fade.
+        We handle the payments, tracking, invoicing, and support, so every order is dependable no matter which seller it comes from.
 
-        Choose the items you need from our inventory, and we'll take care of getting them to your door.
+        Browse by category or search for what you need, and we'll take care of getting it to your door.
     """.trimIndent()
-
-    "Contact us" -> "Need help? Reach us through this Help & Support section, or by email, and we'll get back to you as soon as we can."
 
     "Terms & conditions" -> """
         By creating an account or placing an order on MintPlus, you agree to these terms.

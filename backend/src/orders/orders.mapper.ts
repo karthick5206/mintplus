@@ -1,4 +1,4 @@
-import type { Order, OrderItem } from '@prisma/client';
+import type { Order, OrderItem, VendorOrder } from '@prisma/client';
 import { toNumber } from '../common/decimal.mapper.js';
 
 export function toOrderItemResponse(item: OrderItem) {
@@ -19,9 +19,32 @@ export function toOrderItemResponse(item: OrderItem) {
   };
 }
 
-export function toOrderResponse(order: Order & { items?: OrderItem[] }) {
+type VendorOrderWithRelations = VendorOrder & {
+  items?: OrderItem[];
+  vendor?: { id: string; name: string } | null;
+};
+
+export function toVendorOrderResponse(vendorOrder: VendorOrderWithRelations) {
+  return {
+    id: vendorOrder.id,
+    vendorId: vendorOrder.vendorId,
+    vendorName: vendorOrder.vendor?.name ?? null,
+    status: vendorOrder.status,
+    subtotal: toNumber(vendorOrder.subtotal),
+    gstTotal: toNumber(vendorOrder.gstTotal),
+    deliveryTotal: toNumber(vendorOrder.deliveryTotal),
+    cancelReason: vendorOrder.cancelReason,
+    cancelledAt: vendorOrder.cancelledAt,
+    createdAt: vendorOrder.createdAt,
+    updatedAt: vendorOrder.updatedAt,
+    items: vendorOrder.items?.map(toOrderItemResponse) ?? [],
+  };
+}
+
+export function toOrderResponse(order: Order & { items?: OrderItem[]; vendorOrders?: VendorOrderWithRelations[] }) {
   return {
     id: order.id,
+    orderNumber: order.orderNumber,
     addressId: order.addressId,
     paymentMode: order.paymentMode,
     orderAmount: toNumber(order.orderAmount),
@@ -39,5 +62,6 @@ export function toOrderResponse(order: Order & { items?: OrderItem[] }) {
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
     items: order.items?.map(toOrderItemResponse) ?? [],
+    vendorOrders: order.vendorOrders?.map(toVendorOrderResponse),
   };
 }

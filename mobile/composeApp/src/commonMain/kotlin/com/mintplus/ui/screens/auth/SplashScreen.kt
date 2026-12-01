@@ -75,7 +75,7 @@ fun SplashScreen(onNavigateHome: () -> Unit, onNavigateSignin: () -> Unit, onFor
                 modifier = Modifier.padding(top = MintSpacing.md),
             )
             Text(
-                "Fresh groceries, delivered fast",
+                "Groceries, essentials & more, delivered fast",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.padding(top = MintSpacing.xs),

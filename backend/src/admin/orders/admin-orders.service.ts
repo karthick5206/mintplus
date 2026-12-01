@@ -1,18 +1,31 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { OrderStatus, PaymentStatus } from '@prisma/client';
+import { OrderStatus, StockMovementReason, type PaymentStatus, type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { toOrderResponse } from '../../orders/orders.mapper.js';
+import { rollupOrderStatus } from '../../orders/vendor-order.util.js';
 import { toNumber } from '../../common/decimal.mapper.js';
+import { recordStockMovement, type StockMovementResult } from '../../common/stock.util.js';
 import { EmailService } from '../../email/email.service.js';
+import { PushService } from '../../push/push.service.js';
 import type { OrderItemQuantityDto } from './dto/update-order-items.dto.js';
 
-const LOCKED_STATUSES: OrderStatus[] = ['DELIVERED', 'CANCELLED'];
+const LOCKED_STATUSES: OrderStatus[] = [OrderStatus.DELIVERED, OrderStatus.CANCELLED];
+
+const FULL_INCLUDE = {
+  items: true,
+  customer: true,
+  address: true,
+  vendorOrders: { include: { items: true, vendor: { select: { id: true, name: true } } } },
+} satisfies Prisma.OrderInclude;
+
+type FullOrder = Prisma.OrderGetPayload<{ include: typeof FULL_INCLUDE }>;
 
 @Injectable()
 export class AdminOrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
+    private readonly pushService: PushService,
   ) {}
 
   async list(status: OrderStatus | undefined, page = 1, limit = 20) {
@@ -20,7 +33,7 @@ export class AdminOrdersService {
     const [orders, total] = await Promise.all([
       this.prisma.order.findMany({
         where,
-        include: { items: true, customer: true, address: true },
+        include: FULL_INCLUDE,
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
@@ -37,63 +50,139 @@ export class AdminOrdersService {
   }
 
   async getOne(id: string) {
-    const order = await this.prisma.order.findUnique({
-      where: { id },
-      include: { items: true, customer: true, address: true },
-    });
+    const order = await this.prisma.order.findUnique({ where: { id }, include: FULL_INCLUDE });
     if (!order) {
       throw new NotFoundException('Order not found');
     }
     return this.toDetailResponse(order);
   }
 
-  async updateStatus(id: string, paymentStatus?: PaymentStatus, orderStatus?: OrderStatus) {
-    const existing = await this.prisma.order.findUnique({ where: { id } });
-    if (!existing) {
-      throw new NotFoundException('Order not found');
-    }
-    const updated = await this.prisma.order.update({
-      where: { id },
-      data: { paymentStatus, orderStatus },
-      include: { items: true, customer: true, address: true },
-    });
-
-    if (orderStatus) {
-      await this.emailService.notifyOrderStatusChanged(updated.customer.email, updated.id, orderStatus);
-    }
-
+  /** Payment is one thing per order (a single checkout), so unlike fulfillment status this stays
+   * at the Order level even once an order spans vendors. */
+  async updatePaymentStatus(id: string, paymentStatus: PaymentStatus) {
+    await this.assertExists(id);
+    const updated = await this.prisma.order.update({ where: { id }, data: { paymentStatus }, include: FULL_INCLUDE });
     return this.toDetailResponse(updated);
   }
 
+  /** Advances one vendor's slice of the order. The parent Order.orderStatus is a derived rollup,
+   * recomputed here rather than set directly. */
+  async updateVendorOrderStatus(orderId: string, vendorOrderId: string, orderStatus: OrderStatus) {
+    const vendorOrder = await this.assertVendorOrderBelongsToOrder(orderId, vendorOrderId);
+    if (LOCKED_STATUSES.includes(vendorOrder.status)) {
+      throw new BadRequestException(`This vendor's part of the order is already ${vendorOrder.status.toLowerCase()} and can no longer be changed`);
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.vendorOrder.update({ where: { id: vendorOrderId }, data: { status: orderStatus } });
+      await this.rollupOrderStatusInto(tx, orderId);
+    });
+
+    const updated = await this.prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: { ...FULL_INCLUDE, customer: true },
+    });
+    await this.emailService.notifyOrderStatusChanged(updated.customer.email, orderId, orderStatus);
+    await this.pushService.sendToCustomer(updated.customer.id, {
+      title: 'Order update',
+      body: `Your order #${orderId.slice(0, 8)} is now ${orderStatus}`,
+      data: { orderId, type: 'ORDER_STATUS' },
+    });
+    return this.toDetailResponse(updated);
+  }
+
+  /** Cancels one vendor's slice only -- the rest of the order (other vendors) is unaffected.
+   * Restores that vendor's stock and rolls the parent Order status up from what remains active. */
+  async cancelVendorOrder(orderId: string, vendorOrderId: string, reason: string) {
+    const vendorOrder = await this.assertVendorOrderBelongsToOrder(orderId, vendorOrderId, { items: true });
+    if (vendorOrder.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException('This vendor order is already cancelled');
+    }
+    if (vendorOrder.status === OrderStatus.DELIVERED) {
+      throw new BadRequestException('A delivered vendor order cannot be cancelled');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.vendorOrder.update({
+        where: { id: vendorOrderId },
+        data: { status: OrderStatus.CANCELLED, cancelReason: reason, cancelledAt: new Date() },
+      });
+      for (const item of (vendorOrder as typeof vendorOrder & { items: { productId: string; id: string; quantity: number }[] }).items) {
+        await recordStockMovement(tx, {
+          productId: item.productId,
+          quantity: item.quantity,
+          reason: StockMovementReason.ORDER_CANCELLED,
+          referenceType: 'OrderItem',
+          referenceId: item.id,
+        });
+      }
+      await this.rollupOrderStatusInto(tx, orderId);
+    });
+
+    const updated = await this.prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: { ...FULL_INCLUDE, customer: true },
+    });
+    await this.emailService.notifyOrderCancelled(updated.customer.email, orderId, reason, updated.orderNumber);
+    await this.pushService.sendToCustomer(updated.customer.id, {
+      title: 'Order cancelled',
+      body: `Your order #${updated.orderNumber ?? orderId.slice(0, 8)} has been cancelled`,
+      data: { orderId, type: 'ORDER_CANCELLED' },
+    });
+    return this.toDetailResponse(updated);
+  }
+
+  /** Cancels the whole order -- every vendor slice that isn't already delivered/cancelled. For
+   * today's overwhelmingly common single-vendor order this is the entire order, same as before. */
   async cancel(id: string, reason: string) {
-    const existing = await this.prisma.order.findUnique({ where: { id } });
+    const existing = await this.prisma.order.findUnique({
+      where: { id },
+      include: { vendorOrders: { include: { items: true } }, customer: true },
+    });
     if (!existing) {
       throw new NotFoundException('Order not found');
     }
-    if (existing.orderStatus === 'CANCELLED') {
+    if (existing.orderStatus === OrderStatus.CANCELLED) {
       throw new BadRequestException('Order is already cancelled');
     }
-    if (existing.orderStatus === 'DELIVERED') {
+    if (existing.orderStatus === OrderStatus.DELIVERED) {
       throw new BadRequestException('A delivered order cannot be cancelled');
     }
-    const updated = await this.prisma.order.update({
-      where: { id },
-      data: { orderStatus: 'CANCELLED', cancelReason: reason, cancelledAt: new Date() },
-      include: { items: true, customer: true, address: true },
+
+    await this.prisma.$transaction(async (tx) => {
+      for (const vendorOrder of existing.vendorOrders) {
+        if (vendorOrder.status === OrderStatus.CANCELLED || vendorOrder.status === OrderStatus.DELIVERED) continue;
+        await tx.vendorOrder.update({
+          where: { id: vendorOrder.id },
+          data: { status: OrderStatus.CANCELLED, cancelReason: reason, cancelledAt: new Date() },
+        });
+        for (const item of vendorOrder.items) {
+          await recordStockMovement(tx, {
+            productId: item.productId,
+            quantity: item.quantity,
+            reason: StockMovementReason.ORDER_CANCELLED,
+            referenceType: 'OrderItem',
+            referenceId: item.id,
+          });
+        }
+      }
+      await tx.order.update({ where: { id }, data: { cancelReason: reason } });
+      await this.rollupOrderStatusInto(tx, id);
     });
 
-    await this.emailService.notifyOrderCancelled(updated.customer.email, updated.id, reason);
-
+    const updated = await this.prisma.order.findUniqueOrThrow({ where: { id }, include: FULL_INCLUDE });
+    await this.emailService.notifyOrderCancelled(existing.customer.email, id, reason, updated.orderNumber);
+    await this.pushService.sendToCustomer(existing.customer.id, {
+      title: 'Order cancelled',
+      body: `Your order #${updated.orderNumber ?? id.slice(0, 8)} has been cancelled`,
+      data: { orderId: id, type: 'ORDER_CANCELLED' },
+    });
     return this.toDetailResponse(updated);
   }
 
   async setNote(id: string, note: string) {
     await this.assertExists(id);
-    const updated = await this.prisma.order.update({
-      where: { id },
-      data: { adminNote: note },
-      include: { items: true, customer: true, address: true },
-    });
+    const updated = await this.prisma.order.update({ where: { id }, data: { adminNote: note }, include: FULL_INCLUDE });
     return this.toDetailResponse(updated);
   }
 
@@ -106,19 +195,17 @@ export class AdminOrdersService {
     if (!address) {
       throw new BadRequestException('Address does not belong to this order\'s customer');
     }
-    const updated = await this.prisma.order.update({
-      where: { id },
-      data: { addressId },
-      include: { items: true, customer: true, address: true },
-    });
+    const updated = await this.prisma.order.update({ where: { id }, data: { addressId }, include: FULL_INCLUDE });
     return this.toDetailResponse(updated);
   }
 
-  /** Edits item quantities (0 removes a line) and recomputes order totals from the item snapshots. */
+  /** Edits item quantities (0 removes a line) and recomputes both the whole-order totals and
+   * each affected VendorOrder's own subtotal/gst/delivery from its remaining items. Quantity
+   * reductions restore that much stock; a vendor order left with no items is cancelled. */
   async updateItems(id: string, itemUpdates: OrderItemQuantityDto[]) {
     const existing = await this.prisma.order.findUnique({
       where: { id },
-      include: { items: true },
+      include: { items: true, vendorOrders: true },
     });
     if (!existing) {
       throw new NotFoundException('Order not found');
@@ -126,9 +213,15 @@ export class AdminOrdersService {
     this.assertEditable(existing.orderStatus);
 
     const itemsById = new Map(existing.items.map((item) => [item.id, item]));
+    const vendorOrderById = new Map(existing.vendorOrders.map((vo) => [vo.id, vo]));
     for (const update of itemUpdates) {
-      if (!itemsById.has(update.itemId)) {
+      const item = itemsById.get(update.itemId);
+      if (!item) {
         throw new BadRequestException(`Item ${update.itemId} does not belong to this order`);
+      }
+      const vendorOrder = vendorOrderById.get(item.vendorOrderId);
+      if (vendorOrder && LOCKED_STATUSES.includes(vendorOrder.status)) {
+        throw new BadRequestException(`That item's vendor order is already ${vendorOrder.status.toLowerCase()} and can no longer be edited`);
       }
     }
 
@@ -152,26 +245,107 @@ export class AdminOrdersService {
     }
 
     const couponAmount = toNumber(existing.couponAmount);
+    // GST is always part of the charged total -- see order-totals.util.ts for why showGst must
+    // never zero it out here; it only controls the invoice's presentation.
     const orderAmount = Math.max(
       0,
-      subtotal + (existing.showGst ? gstTotal : 0) + (existing.showDelivery ? deliveryTotal : 0) - couponAmount,
+      subtotal + gstTotal + (existing.showDelivery ? deliveryTotal : 0) - couponAmount,
     );
 
-    await this.prisma.$transaction([
-      ...toDelete.map((item) => this.prisma.orderItem.delete({ where: { id: item.id } })),
-      ...remaining
-        .filter((item) => updatesById.has(item.id) && updatesById.get(item.id) !== item.quantity)
-        .map((item) =>
-          this.prisma.orderItem.update({ where: { id: item.id }, data: { quantity: updatesById.get(item.id)! } }),
-        ),
-      this.prisma.order.update({ where: { id }, data: { orderAmount, gstTotal, deliveryTotal } }),
-    ]);
+    const affectedVendorOrderIds = new Set([...toDelete, ...remaining].map((item) => item.vendorOrderId));
+    const lowStockCrossings: StockMovementResult[] = [];
 
-    const updated = await this.prisma.order.findUniqueOrThrow({
-      where: { id },
-      include: { items: true, customer: true, address: true },
+    await this.prisma.$transaction(async (tx) => {
+      for (const item of toDelete) {
+        await recordStockMovement(tx, {
+          productId: item.productId,
+          quantity: item.quantity,
+          reason: StockMovementReason.ORDER_CANCELLED,
+          referenceType: 'OrderItem',
+          referenceId: item.id,
+          note: 'Line removed by admin',
+        });
+        await tx.orderItem.delete({ where: { id: item.id } });
+      }
+
+      for (const item of remaining) {
+        const newQuantity = updatesById.get(item.id);
+        if (newQuantity === undefined || newQuantity === item.quantity) continue;
+        const delta = item.quantity - newQuantity; // positive when reduced -> that much stock comes back
+        const movement = await recordStockMovement(tx, {
+          productId: item.productId,
+          quantity: delta,
+          reason: delta > 0 ? StockMovementReason.ORDER_CANCELLED : StockMovementReason.ORDER_PLACED,
+          referenceType: 'OrderItem',
+          referenceId: item.id,
+          note: 'Quantity adjusted by admin',
+        });
+        if (movement.crossedIntoLowStock) lowStockCrossings.push(movement);
+        await tx.orderItem.update({ where: { id: item.id }, data: { quantity: newQuantity } });
+      }
+
+      for (const vendorOrderId of affectedVendorOrderIds) {
+        const items = await tx.orderItem.findMany({ where: { vendorOrderId } });
+        if (items.length === 0) {
+          await tx.vendorOrder.update({
+            where: { id: vendorOrderId },
+            data: {
+              status: OrderStatus.CANCELLED,
+              cancelReason: 'All items removed by admin',
+              cancelledAt: new Date(),
+              subtotal: 0,
+              gstTotal: 0,
+              deliveryTotal: 0,
+            },
+          });
+          continue;
+        }
+        let voSubtotal = 0;
+        let voGst = 0;
+        let voDelivery = 0;
+        for (const item of items) {
+          const lineAmount = toNumber(item.price) * item.quantity;
+          const rate = toNumber(item.cgst) + toNumber(item.sgst) + toNumber(item.igst);
+          voSubtotal += lineAmount;
+          voGst += (lineAmount * rate) / 100;
+          voDelivery += toNumber(item.deliveryCost) * item.quantity;
+        }
+        await tx.vendorOrder.update({
+          where: { id: vendorOrderId },
+          data: { subtotal: voSubtotal, gstTotal: voGst, deliveryTotal: voDelivery },
+        });
+      }
+
+      await tx.order.update({ where: { id }, data: { orderAmount, gstTotal, deliveryTotal } });
+      await this.rollupOrderStatusInto(tx, id);
     });
+
+    if (lowStockCrossings.length > 0) {
+      await this.emailService.notifyLowStock(lowStockCrossings);
+    }
+
+    const updated = await this.prisma.order.findUniqueOrThrow({ where: { id }, include: FULL_INCLUDE });
     return this.toDetailResponse(updated);
+  }
+
+  private async rollupOrderStatusInto(tx: Prisma.TransactionClient, orderId: string): Promise<void> {
+    const vendorOrders = await tx.vendorOrder.findMany({ where: { orderId } });
+    const status = rollupOrderStatus(vendorOrders.map((vo) => vo.status));
+    await tx.order.update({
+      where: { id: orderId },
+      data: { orderStatus: status, ...(status === OrderStatus.CANCELLED ? { cancelledAt: new Date() } : {}) },
+    });
+  }
+
+  private async assertVendorOrderBelongsToOrder(orderId: string, vendorOrderId: string, include?: Prisma.VendorOrderInclude) {
+    const vendorOrder = await this.prisma.vendorOrder.findUnique({
+      where: { id: vendorOrderId },
+      include,
+    });
+    if (!vendorOrder || vendorOrder.orderId !== orderId) {
+      throw new NotFoundException('Vendor order not found on this order');
+    }
+    return vendorOrder;
   }
 
   private assertEditable(status: OrderStatus) {
@@ -188,13 +362,7 @@ export class AdminOrdersService {
     return order;
   }
 
-  private toDetailResponse(
-    order: Parameters<typeof toOrderResponse>[0] & {
-      customer: { id: string; name: string | null; email: string };
-      address: unknown;
-      adminNote: string | null;
-    },
-  ) {
+  private toDetailResponse(order: FullOrder) {
     return {
       ...toOrderResponse(order),
       adminNote: order.adminNote,

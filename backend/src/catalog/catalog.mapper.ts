@@ -11,10 +11,11 @@ export function toCategoryResponse(category: Category & { _count?: { products: n
   };
 }
 
-export function toProductResponse(product: Product) {
+export function toProductResponse(product: Product & { vendor?: { name: string } }) {
   return {
     id: product.id,
     vendorId: product.vendorId,
+    vendorName: product.vendor?.name ?? null,
     categoryId: product.categoryId,
     name: product.name,
     description: product.description,
@@ -29,5 +30,12 @@ export function toProductResponse(product: Product) {
     logoUrl: product.logoUrl,
     imageUrls: product.imageUrls,
     isTopSelling: product.isTopSelling,
+    // Exposed as a soft signal only -- never the raw count, since checkout isn't blocked on it
+    // and an exact figure (especially a negative one, since stock isn't enforced yet) would be
+    // confusing rather than useful to a customer.
+    lowStock: product.lowStockThreshold != null && product.stockQuantity <= product.lowStockThreshold,
+    outOfStock: product.stockQuantity <= 0,
+    averageRating: product.averageRating != null ? toNumber(product.averageRating) : null,
+    reviewCount: product.reviewCount,
   };
 }

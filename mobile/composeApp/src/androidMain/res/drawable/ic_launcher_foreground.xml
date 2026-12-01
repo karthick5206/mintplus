@@ -1,9 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Concept 13, "The Tote, Unified": a tote bag (legible as "shopping" at any size) holding
+     three dots in the brand's three key colors (red/blue/ink), the center one large enough to
+     carry the brand's initial; standing for MintPlus's actual multi-vendor-single-checkout
+     mechanic rather than a generic grocery bag. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.9"
+        android:strokeLineCap="round"
+        android:pathData="M41.4,42.8 Q41.4,29.5 54,29.5 Q66.6,29.5 66.6,42.8" />
+    <path
         android:fillColor="#FFFFFF"
-        android:pathData="M34,74 L34,34 L44,34 L54,54 L64,34 L74,34 L74,74 L64,74 L64,50 L56,66 L52,66 L44,50 L44,74 Z" />
+        android:pathData="M35.8,42.8 L72.2,42.8 L68,80.6 L40,80.6 Z" />
+    <path
+        android:fillColor="#DB261F"
+        android:pathData="M42.1,61 A3.5,3.5 0 1,0 49.1,61 A3.5,3.5 0 1,0 42.1,61 Z" />
+    <path
+        android:fillColor="#1C1B1F"
+        android:pathData="M62.4,61 A3.5,3.5 0 1,0 69.4,61 A3.5,3.5 0 1,0 62.4,61 Z" />
+    <path
+        android:fillColor="#0382C7"
+        android:pathData="M47.7,61 A6.3,6.3 0 1,0 60.3,61 A6.3,6.3 0 1,0 47.7,61 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M50.5,64.5 L52.25,57.5 L54,61" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,61 L55.75,57.5 L57.5,64.5" />
 </vector>

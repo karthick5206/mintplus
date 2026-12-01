@@ -29,6 +29,9 @@ data class ProductDto(
     val logoUrl: String? = null,
     val imageUrls: List<String> = emptyList(),
     val isTopSelling: Boolean = false,
+    val lowStock: Boolean = false,
+    val averageRating: Double? = null,
+    val reviewCount: Int = 0,
 )
 
 @Serializable

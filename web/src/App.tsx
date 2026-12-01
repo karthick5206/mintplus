@@ -13,10 +13,12 @@ import OrdersPage from './pages/OrdersPage';
 import OrderDetailPage from './pages/OrderDetailPage';
 import AccountPage from './pages/AccountPage';
 import AddressesPage from './pages/AddressesPage';
+import ReferPage from './pages/ReferPage';
 import AboutPage from './pages/AboutPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import TermsPage from './pages/TermsPage';
 import RefundPolicyPage from './pages/RefundPolicyPage';
+import ContactUsPage from './pages/ContactUsPage';
 import SigninPage from './pages/auth/SigninPage';
 import SignupPage from './pages/auth/SignupPage';
 import OtpPage from './pages/auth/OtpPage';
@@ -41,6 +43,7 @@ export default function App() {
               <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
               <Route path="/terms-and-conditions" element={<TermsPage />} />
               <Route path="/refund-policy" element={<RefundPolicyPage />} />
+              <Route path="/contact-us" element={<ContactUsPage />} />
               <Route path="/search" element={<ProductListPage />} />
               <Route path="/category/:categoryId" element={<ProductListPage />} />
               <Route path="/product/:id" element={<ProductDetailPage />} />
@@ -83,6 +86,14 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <AddressesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/refer"
+                element={
+                  <ProtectedRoute>
+                    <ReferPage />
                   </ProtectedRoute>
                 }
               />

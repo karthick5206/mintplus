@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -48,6 +49,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun CartScreen(
     onBack: () -> Unit,
     onCheckout: () -> Unit,
+    onBrowseProducts: () -> Unit,
     viewModel: CartViewModel = koinViewModel(),
 ) {
     val cart by viewModel.cartSummary.collectAsState()
@@ -58,6 +60,11 @@ fun CartScreen(
                 title = { Text("Cart") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                },
+                actions = {
+                    if (cart.items.isNotEmpty()) {
+                        TextButton(onClick = onBrowseProducts) { Text("+ Add more items") }
+                    }
                 },
             )
         },

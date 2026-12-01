@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.mintplus.shared.data.SessionStore
 import com.mintplus.ui.components.MintBottomNavBar
 import com.mintplus.ui.navigation.Screen
 import com.mintplus.ui.navigation.isTabRoot
@@ -19,12 +20,14 @@ import com.mintplus.ui.platform.rememberUrlOpener
 import com.mintplus.ui.screens.account.AccountScreen
 import com.mintplus.ui.screens.account.AddEditAddressScreen
 import com.mintplus.ui.screens.account.AddressListScreen
+import com.mintplus.ui.screens.account.ContactUsScreen
 import com.mintplus.ui.screens.account.HelpContentScreen
 import com.mintplus.ui.screens.account.HelpScreen
 import com.mintplus.ui.screens.account.ProfileScreen
 import com.mintplus.ui.screens.account.ReferScreen
 import com.mintplus.ui.screens.account.WishlistScreen
 import com.mintplus.ui.screens.auth.AppUpdateScreen
+import com.mintplus.ui.screens.auth.BiometricLockScreen
 import com.mintplus.ui.screens.auth.ForgotPasswordScreen
 import com.mintplus.ui.screens.auth.NewPasswordScreen
 import com.mintplus.ui.screens.auth.OtpScreen
@@ -42,6 +45,7 @@ import com.mintplus.ui.screens.product.ProductDetailScreen
 import com.mintplus.ui.screens.product.ProductListScreen
 import com.mintplus.ui.screens.product.SearchScreen
 import com.mintplus.ui.theme.MintTheme
+import org.koin.compose.koinInject
 
 private val ACCOUNT_MENU_ROUTES = mapOf(
     "MY_ORDERS" to Screen.Orders,
@@ -61,6 +65,7 @@ fun App() {
         val openUrl = rememberUrlOpener()
         val screen = navigator.current
         val viewModelStoreOwner = LocalViewModelStoreOwner.current
+        val sessionStore = koinInject<SessionStore>()
 
         // Every screen's ViewModel is a Koin singleton scoped to this shared store, so its cached
         // state (addresses, orders, wishlist, ...) otherwise survives a logout/login as a different
@@ -93,7 +98,10 @@ fun App() {
                 Column(modifier = if (screen.isTabRoot) Modifier.padding(padding) else Modifier) {
                     when (screen) {
                         is Screen.Splash -> SplashScreen(
-                            onNavigateHome = { navigator.replaceAll(Screen.Home) },
+                            onNavigateHome = {
+                                if (sessionStore.biometricUnlockEnabled) navigator.replaceAll(Screen.BiometricLock)
+                                else navigator.replaceAll(Screen.Home)
+                            },
                             onNavigateSignin = { navigator.replaceAll(Screen.Signin) },
                             onForceUpdate = { minVersion -> navigator.replaceAll(Screen.AppUpdate(minVersion)) },
                         )
@@ -101,6 +109,15 @@ fun App() {
                         is Screen.AppUpdate -> AppUpdateScreen(
                             minVersion = screen.minVersion,
                             onUpdateClick = { openUrl("https://play.google.com/store/apps/details?id=com.mintplus") },
+                        )
+
+                        is Screen.BiometricLock -> BiometricLockScreen(
+                            onUnlocked = { navigator.replaceAll(Screen.Home) },
+                            onSignOut = {
+                                resetSessionScopedState()
+                                sessionStore.clear()
+                                navigator.replaceAll(Screen.Signin)
+                            },
                         )
 
                         is Screen.Signin -> SigninScreen(
@@ -144,6 +161,8 @@ fun App() {
 
                         is Screen.Orders -> OrdersListScreen(
                             onOrderClick = { orderId -> navigator.push(Screen.OrderDetail(orderId)) },
+                            onNeedHelp = { orderId -> navigator.push(Screen.ContactUs(orderId)) },
+                            onGoToCart = { navigator.push(Screen.Cart) },
                         )
 
                         is Screen.Account -> AccountScreen(
@@ -179,6 +198,7 @@ fun App() {
                         is Screen.Cart -> CartScreen(
                             onBack = { navigator.pop() },
                             onCheckout = { navigator.push(Screen.Checkout) },
+                            onBrowseProducts = { navigator.switchTab(Screen.Search) },
                         )
 
                         is Screen.Checkout -> CheckoutScreen(
@@ -196,6 +216,8 @@ fun App() {
                         is Screen.OrderDetail -> OrderDetailScreen(
                             orderId = screen.orderId,
                             onBack = { navigator.pop() },
+                            onNeedHelp = { navigator.push(Screen.ContactUs(screen.orderId)) },
+                            onGoToCart = { navigator.push(Screen.Cart) },
                         )
 
                         is Screen.Profile -> ProfileScreen(onBack = { navigator.pop() })
@@ -224,10 +246,15 @@ fun App() {
 
                         is Screen.Help -> HelpScreen(
                             onBack = { navigator.pop() },
-                            onTopicClick = { topic -> navigator.push(Screen.HelpContent(topic)) },
+                            onTopicClick = { topic ->
+                                if (topic == "Contact us") navigator.push(Screen.ContactUs())
+                                else navigator.push(Screen.HelpContent(topic))
+                            },
                         )
 
                         is Screen.HelpContent -> HelpContentScreen(topic = screen.topic, onBack = { navigator.pop() })
+
+                        is Screen.ContactUs -> ContactUsScreen(onBack = { navigator.pop() }, orderId = screen.orderId)
                     }
                 }
             }

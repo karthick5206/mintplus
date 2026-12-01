@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Replay
@@ -32,6 +33,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -50,10 +52,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.mintplus.shared.data.SessionStore
 import com.mintplus.shared.network.dto.AccountMenuDto
 import com.mintplus.shared.viewmodel.AccountViewModel
 import com.mintplus.ui.components.ErrorMessage
+import com.mintplus.ui.platform.BiometricResult
+import com.mintplus.ui.platform.rememberBiometricAuthenticator
 import com.mintplus.ui.theme.MintSpacing
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 private data class LegalLink(val topic: String, val icon: ImageVector)
@@ -75,6 +81,10 @@ fun AccountScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    val sessionStore = koinInject<SessionStore>()
+    val authenticate = rememberBiometricAuthenticator()
+    var biometricUnlockEnabled by remember { mutableStateOf(sessionStore.biometricUnlockEnabled) }
+    var biometricError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(uiState.loggedOut) {
         if (uiState.loggedOut) onLoggedOut()
@@ -115,6 +125,51 @@ fun AccountScreen(
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(MintSpacing.md),
         ) {
             item { ProfileHeaderCard(name = uiState.customer?.name, email = uiState.customer?.email, referralCode = uiState.customer?.referralCode) }
+
+            item {
+                GroupedCard {
+                    ListItem(
+                        headlineContent = { Text("Unlock with biometrics") },
+                        supportingContent = { Text("Use your fingerprint, face, or screen lock to open the app") },
+                        leadingContent = { Icon(Icons.Filled.Fingerprint, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        trailingContent = {
+                            Switch(
+                                checked = biometricUnlockEnabled,
+                                onCheckedChange = { turnOn ->
+                                    if (!turnOn) {
+                                        biometricUnlockEnabled = false
+                                        sessionStore.biometricUnlockEnabled = false
+                                        biometricError = null
+                                        return@Switch
+                                    }
+                                    authenticate("Enable biometric unlock") { result ->
+                                        when (result) {
+                                            BiometricResult.Success -> {
+                                                biometricUnlockEnabled = true
+                                                sessionStore.biometricUnlockEnabled = true
+                                                biometricError = null
+                                            }
+                                            BiometricResult.NotAvailable ->
+                                                biometricError = "Set up a fingerprint, face, or screen lock on your device first"
+                                            BiometricResult.Cancelled -> Unit
+                                            is BiometricResult.Failed -> biometricError = result.message
+                                        }
+                                    }
+                                },
+                            )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                    biometricError?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(start = MintSpacing.md, end = MintSpacing.md, bottom = MintSpacing.sm),
+                        )
+                    }
+                }
+            }
 
             item {
                 GroupedCard {

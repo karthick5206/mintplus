@@ -7,7 +7,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-// Rounder than stock M3 -- reads friendlier for a grocery/quick-commerce app.
+// Rounder than stock M3 -- reads friendlier for a quick-commerce marketplace app.
 val MintShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
     small = RoundedCornerShape(10.dp),

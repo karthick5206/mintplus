@@ -14,9 +14,16 @@ const SUBJECT_BY_PURPOSE: Record<OtpPurpose, string> = {
 
 export interface OrderEmailSummary {
   id: string;
+  orderNumber: string | null;
   orderAmount: number;
   paymentMode: string;
   items: { productName: string; quantity: number; productLogo: string | null }[];
+}
+
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+  mimeType: string;
 }
 
 @Injectable()
@@ -36,6 +43,16 @@ export class EmailService {
       `<p>Your MintPlus verification code is:</p>
        <p style="font-size:28px;font-weight:bold;letter-spacing:4px">${code}</p>
        <p>This code expires in 5 minutes. If you didn't request this, you can ignore this email.</p>`,
+    );
+  }
+
+  async sendAdminPasswordReset(toEmail: string, resetLink: string): Promise<void> {
+    await this.send(
+      [toEmail],
+      'Reset your MintPlus Admin password',
+      `<p>A password reset was requested for this CRM account.</p>
+       <p style="margin:16px 0"><a href="${resetLink}" style="background:#db261f;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600">Reset password</a></p>
+       <p style="color:#6b7280;font-size:12px">This link expires in 30 minutes. If you didn't request this, you can ignore this email -- your password won't change.</p>`,
     );
   }
 
@@ -88,10 +105,11 @@ export class EmailService {
     const appBaseUrl = this.config.get<string>('APP_BASE_URL', 'http://localhost:3000');
     const itemsHtml = orderItemsHtml(order.items, appBaseUrl);
 
+    const orderLabel = order.orderNumber ?? order.id.slice(0, 8);
     await Promise.all([
       this.send(
         [customerEmail],
-        `Order confirmed - #${order.id.slice(0, 8)}`,
+        `Order confirmed - #${orderLabel}`,
         `<p>Thanks for your order! Here's what's on the way:</p>
          ${itemsHtml}
          ${invoiceHtml ?? `<p><b>Total: Rs ${order.orderAmount.toFixed(2)}</b> (${order.paymentMode})</p>`}
@@ -99,7 +117,7 @@ export class EmailService {
          <p>We'll email you again when your order status changes.</p>`,
       ),
       this.sendToAdmins(
-        `New order placed - #${order.id.slice(0, 8)}`,
+        `New order placed - #${orderLabel}`,
         `<p>New order from <b>${escapeHtml(customerEmail)}</b>:</p>
          ${itemsHtml}
          <p><b>Total: Rs ${order.orderAmount.toFixed(2)}</b> (${order.paymentMode})</p>
@@ -122,29 +140,91 @@ export class EmailService {
     ]);
   }
 
-  async notifyOrderCancelled(customerEmail: string, orderId: string, reason: string): Promise<void> {
+  async notifyOrderCancelled(
+    customerEmail: string,
+    orderId: string,
+    reason: string,
+    orderNumber?: string | null,
+  ): Promise<void> {
     const invoiceHtml = await this.invoiceService.renderEmailFragment(orderId).catch((error) => {
       this.logger.error(`Failed to render cancelled invoice for order ${orderId}: ${(error as Error).message}`);
       return null;
     });
     const invoiceLink = this.invoiceService.mintLink(orderId);
+    const orderLabel = orderNumber ?? orderId.slice(0, 8);
 
     await Promise.all([
       this.send(
         [customerEmail],
-        `Order cancelled - #${orderId.slice(0, 8)}`,
-        `<p>Your order <b>#${orderId.slice(0, 8)}</b> has been cancelled.</p>
+        `Order cancelled - #${orderLabel}`,
+        `<p>Your order <b>#${orderLabel}</b> has been cancelled.</p>
          <p>Reason: ${escapeHtml(reason)}</p>
          ${invoiceHtml ?? ''}
          <p style="margin-top:16px"><a href="${invoiceLink}" style="color:#db261f">View cancelled invoice</a></p>`,
       ),
       this.sendToAdmins(
-        `Order cancelled - #${orderId.slice(0, 8)}`,
-        `<p>Order <b>#${orderId.slice(0, 8)}</b> for ${escapeHtml(customerEmail)} was cancelled.</p>
+        `Order cancelled - #${orderLabel}`,
+        `<p>Order <b>#${orderLabel}</b> for ${escapeHtml(customerEmail)} was cancelled.</p>
          <p>Reason: ${escapeHtml(reason)}</p>
          <p><a href="${invoiceLink}" style="color:#db261f">View cancelled invoice</a></p>`,
       ),
     ]);
+  }
+
+  /** Storefront/landing-page "Contact us" form submissions -- always goes to a single fixed
+   * inbox (CONTACT_US_EMAIL), separate from the AdminUser notification list, since this is a
+   * customer inquiry to be answered by a person, not an operational order/account event.
+   * Photos (e.g. of a damaged product) are attached directly to this email rather than stored
+   * anywhere -- they have no use beyond the person reading this one message. */
+  async sendContactUsMessage(
+    name: string,
+    email: string,
+    message: string,
+    attachments?: EmailAttachment[],
+  ): Promise<void> {
+    const toEmail = this.config.get<string>('CONTACT_US_EMAIL', 'parthanbdl@gmail.com');
+    await this.send(
+      [toEmail],
+      `Contact us: ${name}`,
+      `<p>New message from the Contact us form:</p>
+       <p><b>Name:</b> ${escapeHtml(name)}<br/>
+       <b>Email:</b> ${escapeHtml(email)}</p>
+       <p style="white-space:pre-wrap">${escapeHtml(message)}</p>
+       ${attachments?.length ? `<p>${attachments.length} photo${attachments.length === 1 ? '' : 's'} attached.</p>` : ''}`,
+      attachments,
+    );
+  }
+
+  /** Fired the moment a product's stock first dips to/below its low-stock threshold (not on
+   * every subsequent order against an already-low product -- see StockMovementResult). */
+  async notifyLowStock(products: { productName: string; stockQuantity: number; lowStockThreshold: number | null }[]): Promise<void> {
+    if (products.length === 0) return;
+    const rows = products
+      .map(
+        (p) =>
+          `<tr><td style="padding:4px 12px 4px 0">${escapeHtml(p.productName)}</td><td style="padding:4px 0">${p.stockQuantity} left (threshold ${p.lowStockThreshold})</td></tr>`,
+      )
+      .join('');
+    await this.sendToAdmins(
+      `Low stock: ${products.map((p) => p.productName).join(', ')}`,
+      `<p>The following product${products.length === 1 ? ' is' : 's are'} running low on stock:</p>
+       <table role="presentation" style="border-collapse:collapse">${rows}</table>
+       <p style="margin-top:12px">Orders are still being accepted for these -- restock via the CRM when you can.</p>`,
+    );
+  }
+
+  /** One email per subscriber (never a single call with everyone in `to`) so customers waiting on
+   * the same product never see each other's addresses. Fired once, right after the StockAlert
+   * rows for this product are read -- the caller deletes them straight after. */
+  async notifyBackInStock(productName: string, subscribers: { email: string; name: string | null }[]): Promise<void> {
+    for (const subscriber of subscribers) {
+      await this.send(
+        [subscriber.email],
+        `${productName} is back in stock!`,
+        `<p>Hi ${escapeHtml(subscriber.name || 'there')},</p>
+         <p><b>${escapeHtml(productName)}</b> is back in stock. Grab it before it sells out again.</p>`,
+      );
+    }
   }
 
   private async sendToAdmins(subject: string, html: string): Promise<void> {
@@ -157,7 +237,7 @@ export class EmailService {
     );
   }
 
-  private async send(toEmails: string[], subject: string, bodyHtml: string): Promise<void> {
+  private async send(toEmails: string[], subject: string, bodyHtml: string, attachments?: EmailAttachment[]): Promise<void> {
     const token = this.config.get<string>('ZEPTOMAIL_TOKEN');
     const fromAddress = this.config.get<string>('ZEPTOMAIL_FROM_EMAIL');
     if (!token || !fromAddress) {
@@ -170,6 +250,9 @@ export class EmailService {
       businessName: this.config.get<string>('BUSINESS_NAME', 'MintPlus'),
       logoUrl: this.config.get<string>('BUSINESS_LOGO_URL') || `${appBaseUrl}/uploads/branding/logo.png`,
       businessAddress: this.config.get<string>('BUSINESS_ADDRESS', ''),
+      businessPhone1: this.config.get<string>('BUSINESS_PHONE_1', ''),
+      businessPhone2: this.config.get<string>('BUSINESS_PHONE_2', ''),
+      businessContactEmail: this.config.get<string>('BUSINESS_CONTACT_EMAIL', ''),
     };
 
     const body = {
@@ -177,6 +260,15 @@ export class EmailService {
       to: toEmails.map((email) => ({ email_address: { address: email } })),
       subject,
       htmlbody: wrapEmailTemplate(subject, bodyHtml, brand),
+      ...(attachments?.length
+        ? {
+            attachments: attachments.map((a) => ({
+              content: a.content.toString('base64'),
+              mime_type: a.mimeType,
+              name: a.filename,
+            })),
+          }
+        : {}),
     };
 
     try {
@@ -245,13 +337,18 @@ interface EmailBrand {
   businessName: string;
   logoUrl: string;
   businessAddress: string;
+  businessPhone1: string;
+  businessPhone2: string;
+  businessContactEmail: string;
 }
 
 /** Wraps every outgoing email in a consistent branded header/footer, driven entirely by the
- * BUSINESS_NAME / BUSINESS_LOGO_URL / BUSINESS_ADDRESS env vars -- change the look of every
- * email account-wide without touching this template. */
+ * BUSINESS_NAME / BUSINESS_LOGO_URL / BUSINESS_ADDRESS / BUSINESS_PHONE_1 / BUSINESS_PHONE_2 /
+ * BUSINESS_CONTACT_EMAIL env vars -- change the look of every email account-wide without
+ * touching this template. */
 function wrapEmailTemplate(preheader: string, bodyHtml: string, brand: EmailBrand): string {
-  const { businessName, logoUrl, businessAddress } = brand;
+  const { businessName, logoUrl, businessAddress, businessPhone1, businessPhone2, businessContactEmail } = brand;
+  const hasPhone = businessPhone1 || businessPhone2;
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /></head>
@@ -281,7 +378,19 @@ function wrapEmailTemplate(preheader: string, bodyHtml: string, brand: EmailBran
           <tr>
             <td style="padding:24px 32px;background:#f7f5f3;border-top:1px solid #e7e4e1;font-size:12px;line-height:1.6;color:#6b6864">
               <p style="margin:0 0 6px;font-weight:600;color:#3a3835">${escapeHtml(businessName)}</p>
-              ${businessAddress ? `<p style="margin:0 0 6px">${escapeHtml(businessAddress)}</p>` : ''}
+              ${businessAddress ? `<p style="margin:0 0 10px">${escapeHtml(businessAddress)}</p>` : ''}
+              ${
+                hasPhone
+                  ? `<p style="margin:0 0 6px"><span style="font-weight:600;color:#3a3835">Call for help:</span><br/>
+                     ${[businessPhone1, businessPhone2].filter(Boolean).map((phone) => escapeHtml(phone)).join('<br/>')}</p>`
+                  : ''
+              }
+              ${
+                businessContactEmail
+                  ? `<p style="margin:0 0 10px"><span style="font-weight:600;color:#3a3835">Mail us for information:</span><br/>
+                     <a href="mailto:${escapeHtml(businessContactEmail)}" style="color:#db261f">${escapeHtml(businessContactEmail)}</a></p>`
+                  : ''
+              }
               <p style="margin:0">&copy; ${CURRENT_YEAR} ${escapeHtml(businessName)}. This is an automated message, please do not reply directly to this email.</p>
             </td>
           </tr>

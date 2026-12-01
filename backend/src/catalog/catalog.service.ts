@@ -27,6 +27,7 @@ export class CatalogService {
     const [items, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
+        include: { vendor: { select: { name: true } } },
         orderBy: { createdAt: 'desc' },
         skip: (query.page - 1) * query.limit,
         take: query.limit,
@@ -43,7 +44,10 @@ export class CatalogService {
   }
 
   async getProduct(id: string) {
-    const product = await this.prisma.product.findFirst({ where: { id, isActive: true } });
+    const product = await this.prisma.product.findFirst({
+      where: { id, isActive: true },
+      include: { vendor: { select: { name: true } } },
+    });
     if (!product) {
       throw new NotFoundException('Product not found');
     }

@@ -12,3 +12,13 @@ data class CouponResultDto(
     val name: String,
     val offerAmount: Double,
 )
+
+@Serializable
+data class CouponSuggestionDto(
+    val code: String,
+    val name: String,
+    val description: String? = null,
+    val offerAmount: Double,
+    val minAmount: Double,
+    val discount: Double,
+)

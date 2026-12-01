@@ -14,6 +14,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AdminJwtAuthGuard } from '../auth/guards/admin-jwt-auth.guard.js';
 import { AdminProductsService } from './admin-products.service.js';
 import { UpsertProductDto } from './dto/upsert-product.dto.js';
+import { AdjustStockDto } from './dto/adjust-stock.dto.js';
 
 @ApiTags('admin-products')
 @ApiBearerAuth()
@@ -43,5 +44,15 @@ export class AdminProductsController {
   @Delete(':id')
   deactivate(@Param('id') id: string) {
     return this.adminProductsService.deactivate(id);
+  }
+
+  @Post(':id/adjust-stock')
+  adjustStock(@Param('id') id: string, @Body() dto: AdjustStockDto) {
+    return this.adminProductsService.adjustStock(id, dto);
+  }
+
+  @Get(':id/stock-movements')
+  listStockMovements(@Param('id') id: string) {
+    return this.adminProductsService.listStockMovements(id);
   }
 }
