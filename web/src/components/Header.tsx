@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import Logo from './Logo';
+import { InstallAppButton } from './InstallApp';
 
 export default function Header() {
   const { customer, logout } = useAuth();
@@ -38,6 +39,7 @@ export default function Header() {
         </form>
 
         <nav className="flex flex-shrink-0 items-center gap-3 text-sm font-medium text-slate-700 sm:gap-4">
+          <InstallAppButton />
           <Link to="/orders" className="hidden items-center gap-1 hover:text-brand-500 md:flex" title="Your orders">
             <span aria-hidden>📦</span>
             <span>Orders</span>
