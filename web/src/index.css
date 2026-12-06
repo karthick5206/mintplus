@@ -12,6 +12,37 @@
 
   --color-accent-500: #0382c7;
   --color-accent-600: #026da5;
+
+  /* Yummtumm Delights seller page (/yummtumm). Fonts are SIL OFL, files in public/yummtumm. */
+  --font-yt-display: "Fredoka", "Inter", system-ui, sans-serif;
+  --font-yt-body: "Quicksand", "Inter", system-ui, sans-serif;
+  --color-yt-cocoa: #3e2723;
+  --color-yt-muted: #6b4b44;
+  --color-yt-tangerine: #d9631e;
+  --color-yt-tangerine-dark: #b8521a;
+  --color-yt-cookie: #e9a55b;
+  --color-yt-pink: #f28fa6;
+  --color-yt-cream: #fff6ea;
+  --color-yt-sand: #f6ebdd;
+}
+
+@font-face {
+  font-family: "Fredoka";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/yummtumm/Fredoka-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Quicksand";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/yummtumm/Quicksand-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Quicksand";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/yummtumm/Quicksand-Bold.woff2") format("woff2");
 }
 
 :root {

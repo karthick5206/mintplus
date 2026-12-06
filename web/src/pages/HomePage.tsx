@@ -45,6 +45,29 @@ export default function HomePage() {
         ))}
       </section>
 
+      <Link
+        to="/yummtumm"
+        className="group flex flex-col overflow-hidden rounded-2xl bg-yt-cocoa font-yt-body sm:flex-row sm:items-stretch"
+      >
+        <img
+          src="/yummtumm/fruit-cake-loaf.jpg"
+          alt="Fruit cake loaf from Yummtumm Delights"
+          className="h-44 w-full object-cover sm:h-auto sm:w-2/5"
+        />
+        <div className="flex flex-1 flex-col justify-center gap-3 p-6 sm:p-8">
+          <span className="w-fit rounded-full bg-yt-pink/25 px-3 py-1 text-xs font-bold uppercase tracking-wider text-yt-pink">
+            Featured seller
+          </span>
+          <img src="/yummtumm/logo-on-dark.svg" alt="Yummtumm Delights" className="h-11 w-fit" />
+          <p className="font-yt-display text-2xl font-semibold text-yt-cream">
+            Cookies, cup cakes &amp; Christmas fruit cakes, baked fresh to order
+          </p>
+          <span className="w-fit rounded-full bg-yt-tangerine-dark px-5 py-2.5 font-bold text-white transition group-hover:bg-[#9a4415]">
+            Visit the bakery →
+          </span>
+        </div>
+      </Link>
+
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">Categories</h2>
