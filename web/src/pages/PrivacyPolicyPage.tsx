@@ -1,85 +1,163 @@
+import { Link } from 'react-router-dom';
 import LegalLayout from '../components/LegalLayout';
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalLayout title="Privacy Policy" updatedAt="6 September 2026">
+    <LegalLayout title="Privacy Policy" updatedAt="7 December 2026">
       <section>
-        <h2>1. Introduction</h2>
+        <h2>1. Who we are</h2>
         <p>
-          MintPlus ("we", "us", "our") enables retail sales of items marketed by Vibhav Enterprise Solutions. This
-          Privacy Policy explains what information we collect through the MintPlus app and website, how we use it,
-          and the choices you have.
+          MintPlus is an online marketplace operated by Vibhav Enterprise Solutions, 7, Raghavendra Nagar Extension,
+          Rajeshwari Salai, Perungalathur, Chennai – 600063, India ("MintPlus", "we", "us"). Through the MintPlus
+          Android app and the website mintplus.co.in, customers buy groceries, everyday essentials and bakery items
+          sold by MintPlus and by independent sellers listed on the platform (for example, Yummtumm Delights).
+        </p>
+        <p>
+          This policy explains what personal data we collect, why, who we share it with and the choices you have. It
+          is written to meet the Digital Personal Data Protection Act, 2023, the Information Technology Act, 2000 and
+          the rules made under them.
         </p>
       </section>
 
       <section>
         <h2>2. Information we collect</h2>
-        <p>We collect information you provide directly, and information generated when you use MintPlus:</p>
         <ul>
-          <li>Account details: name, email address, mobile number, and password (stored securely, never in plain text).</li>
-          <li>Order details: delivery addresses, items purchased, order value, and payment method (COD or online).</li>
-          <li>Usage information: pages viewed, searches, and basic device/browser information for security and troubleshooting.</li>
+          <li>
+            <b>Account details:</b> your name, email address, mobile number and password. Passwords are stored only in
+            hashed form, never in plain text.
+          </li>
+          <li>
+            <b>Delivery addresses</b> you save or enter at checkout.
+          </li>
+          <li>
+            <b>Order details:</b> items ordered, prices, taxes, coupons, reward points used, payment method (Cash on
+            Delivery or UPI), payment status, delivery status and invoices.
+          </li>
+          <li>
+            <b>Content you give us:</b> product reviews and ratings, messages sent through the contact form, and
+            photos or descriptions you share when reporting a problem with an order.
+          </li>
+          <li>
+            <b>Wishlist, stock alerts, referral and reward activity</b> linked to your account.
+          </li>
+          <li>
+            <b>Device and app information:</b> a push-notification token for your device (if you allow
+            notifications), device type, operating system and app version, and basic logs used for security and
+            troubleshooting.
+          </li>
         </ul>
+        <p>
+          We do <b>not</b> collect your precise location, contacts, call logs, SMS or files on your phone. We do not
+          see or store your UPI PIN or bank details: UPI payments are completed in your own UPI app (such as Google
+          Pay, PhonePe or Paytm).
+        </p>
       </section>
 
       <section>
         <h2>3. How we use your information</h2>
         <ul>
-          <li>To create and manage your account, and to verify your identity via email OTP.</li>
-          <li>To process, deliver, and communicate about your orders (confirmations, status updates, invoices, cancellations).</li>
-          <li>To respond to support requests and improve our products and services.</li>
-          <li>To send account-related and transactional emails. We do not send marketing email without your consent.</li>
+          <li>To create and secure your account, including verifying your email with a one-time password (OTP).</li>
+          <li>To take, process, deliver and support your orders, and to issue invoices and credit notes.</li>
+          <li>To send order updates by email and, if you allow it, by push notification.</li>
+          <li>To run coupons, referrals and reward points, and to show your reviews to other customers.</li>
+          <li>To answer your questions and handle cancellations, returns and refunds.</li>
+          <li>To prevent fraud and misuse, keep the service working, and meet legal and tax obligations.</li>
+          <li>
+            To send offers and announcements, only if you have opted in to notifications. You can switch these off at
+            any time.
+          </li>
         </ul>
       </section>
 
       <section>
-        <h2>4. Sharing of information</h2>
-        <p>
-          We do not sell your personal information. We share information only with service providers who help us
-          operate MintPlus (for example, email delivery for order notifications), and only to the extent needed to
-          provide the service. We may disclose information if required by law.
-        </p>
-      </section>
-
-      <section>
-        <h2>5. Data retention</h2>
-        <p>
-          We retain account and order information for as long as your account is active and as needed to comply with
-          legal, accounting, and reporting obligations. If you delete your account, your profile, saved addresses,
-          and wishlist are permanently removed; order records are retained (with your personal details anonymized)
-          for accounting purposes.
-        </p>
-      </section>
-
-      <section>
-        <h2>6. Your choices</h2>
+        <h2>4. Who we share it with</h2>
+        <p>We never sell your personal data. We share it only as needed to run MintPlus:</p>
         <ul>
-          <li>You can review and update your profile information from the Account page at any time.</li>
-          <li>You can delete your account at any time from the Account page.</li>
-          <li>You can contact us to ask questions about the personal information we hold about you.</li>
+          <li>
+            <b>Sellers</b> on MintPlus receive the details needed to fulfil your order from them (your name, delivery
+            address, phone number and the items ordered).
+          </li>
+          <li>
+            <b>Delivery partners</b> receive your name, address and phone number to deliver your order.
+          </li>
+          <li>
+            <b>Service providers</b> that process data on our behalf: Google Firebase Cloud Messaging (push
+            notifications), Zoho ZeptoMail (transactional email) and our hosting provider. They may use the data only
+            to provide their service to us.
+          </li>
+          <li>
+            <b>Authorities</b>, when required by law or to protect the rights and safety of our customers and
+            business.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>5. How long we keep it</h2>
+        <p>
+          We keep your account data while your account is active. If you delete your account, your name, mobile number,
+          password, saved addresses, wishlist, stock alerts, reward points and device notification tokens are
+          deleted, and your email is removed from the account. Past orders and invoices, including the delivery
+          address on each, are kept for as long as tax and accounting laws require (generally 8 years), but are no
+          longer linked to any identifiable account.
+        </p>
+      </section>
+
+      <section>
+        <h2>6. Your rights and choices</h2>
+        <ul>
+          <li>See and correct your details from the Account section of the app or website.</li>
+          <li>Turn push notifications on or off in the app, the website's Account page, or your phone's settings.</li>
+          <li>
+            Delete your account at any time from Account → Delete account, or by following the steps on our{' '}
+            <Link to="/delete-account">account deletion page</Link>.
+          </li>
+          <li>
+            Ask us for a copy of your data, withdraw consent, or raise a complaint by writing to the Grievance Officer
+            below.
+          </li>
         </ul>
       </section>
 
       <section>
         <h2>7. Security</h2>
         <p>
-          We use reasonable technical and organizational measures to protect your information, including password
-          hashing and encrypted transmission. No method of transmission or storage is 100% secure, and we cannot
-          guarantee absolute security.
+          All data is sent over encrypted HTTPS connections, passwords are hashed, and access to customer data is
+          limited to staff who need it. No system is completely secure, but we work to protect your information and
+          will notify you and the authorities of a data breach where the law requires it.
         </p>
       </section>
 
       <section>
-        <h2>8. Changes to this policy</h2>
+        <h2>8. Children</h2>
         <p>
-          We may update this Privacy Policy from time to time. We will post the updated version on this page with a
-          revised "Last updated" date.
+          MintPlus is meant for adults. You must be 18 or older to create an account and place orders. We do not
+          knowingly collect data from children.
         </p>
       </section>
 
       <section>
-        <h2>9. Contact us</h2>
-        <p>If you have questions about this Privacy Policy, please contact us through the Help &amp; Support section of the app.</p>
+        <h2>9. Changes to this policy</h2>
+        <p>
+          We may update this policy from time to time. The latest version is always on this page, with its "Last
+          updated" date. If a change is significant, we will also tell you in the app or by email.
+        </p>
+      </section>
+
+      <section>
+        <h2>10. Contact and Grievance Officer</h2>
+        <p>
+          For any question, request or complaint about your personal data, contact our Grievance Officer:
+          <br />
+          Grievance Officer, Vibhav Enterprise Solutions
+          <br />
+          7, Raghavendra Nagar Extension, Rajeshwari Salai, Perungalathur, Chennai – 600063
+          <br />
+          Email: <a href="mailto:support@vibhaventerprise.com">support@vibhaventerprise.com</a> · Phone:{' '}
+          <a href="tel:+919444907658">+91-9444907658</a> (Monday to Saturday, 10 am – 6 pm)
+          <br />
+          We acknowledge complaints within 48 hours and aim to resolve them within 30 days.
+        </p>
       </section>
     </LegalLayout>
   );

@@ -1,64 +1,85 @@
+import { Link } from 'react-router-dom';
 import LegalLayout from '../components/LegalLayout';
 
 export default function RefundPolicyPage() {
   return (
-    <LegalLayout title="Refund Policy" updatedAt="6 September 2026">
+    <LegalLayout title="Cancellation & Refund Policy" updatedAt="7 December 2026">
       <section>
-        <h2>1. Order cancellations</h2>
-        <p>
-          You can cancel an order from the Orders section of the app as long as it has not yet been shipped. Once
-          cancelled, you'll receive an email confirming the cancellation, along with a cancelled invoice showing the
-          refund amount, if any.
-        </p>
-      </section>
-
-      <section>
-        <h2>2. Cash on Delivery (COD) orders</h2>
-        <p>
-          For COD orders, no payment is collected until delivery. If a COD order is cancelled before delivery, no
-          amount is charged and no refund is applicable, since no payment was collected.
-        </p>
-      </section>
-
-      <section>
-        <h2>3. Paid orders</h2>
-        <p>
-          If an order was paid for online and is subsequently cancelled or cannot be fulfilled, the full order amount
-          is eligible for a refund to the original payment method. Refunds are typically processed within 5-7
-          business days, depending on your bank or payment provider.
-        </p>
-      </section>
-
-      <section>
-        <h2>4. Damaged, incorrect, or missing items</h2>
-        <p>
-          If you receive a damaged, incorrect, or incomplete order, please contact us through the Help &amp; Support
-          section within 48 hours of delivery, along with a description (and photo, if possible) of the issue. We
-          will review the request and arrange a replacement or refund as appropriate.
-        </p>
-      </section>
-
-      <section>
-        <h2>5. Non-returnable items</h2>
-        <p>
-          Because MintPlus deals in fresh and perishable groceries, items already delivered in good condition
-          generally cannot be returned. Refunds for delivered items are considered on a case-by-case basis for
-          quality issues reported promptly.
-        </p>
-      </section>
-
-      <section>
-        <h2>6. How to request a refund</h2>
+        <h2>1. Cancelling an order</h2>
         <ul>
-          <li>Open the relevant order from the Orders section of the app.</li>
-          <li>Use the cancel option (if the order hasn't shipped yet), or contact Help &amp; Support for delivered-order issues.</li>
-          <li>You'll receive an email confirming the outcome, including the refund amount where applicable.</li>
+          <li>
+            <b>Groceries and packaged items:</b> cancel any time before the order is shipped, from Orders in the app or
+            website.
+          </li>
+          <li>
+            <b>Bakery items</b> (cookies, cup cakes, tea cakes and other baked goods): cancel within <b>2 hours</b> of
+            placing the order, or before it is marked as being prepared, whichever is earlier. After that, the item is
+            being baked for you and cannot be cancelled.
+          </li>
+          <li>
+            <b>Custom and celebration orders</b> (for example a cake made for a specific date or message): can be
+            changed or cancelled up to <b>24 hours</b> before the agreed delivery date.
+          </li>
+        </ul>
+        <p>You will get an email confirming the cancellation, with a cancelled invoice showing any refund due.</p>
+      </section>
+
+      <section>
+        <h2>2. Damaged, wrong or missing items</h2>
+        <p>
+          Check your order when it arrives. If something is damaged, spoiled, wrong or missing, tell us within{' '}
+          <b>24 hours of delivery for fresh and bakery items</b>, or <b>48 hours for other items</b>, with a photo of
+          the item and packaging. Contact us from the order in the app, through the{' '}
+          <Link to="/contact-us">Contact us</Link> page, or at{' '}
+          <a href="mailto:support@vibhaventerprise.com">support@vibhaventerprise.com</a>.
+        </p>
+        <p>After checking, we will send a replacement or give a refund for the affected items.</p>
+      </section>
+
+      <section>
+        <h2>3. Items that cannot be returned</h2>
+        <p>
+          Fresh, perishable and food items, including all bakery items, cannot be returned once delivered in good
+          condition, for hygiene and food-safety reasons. A change of mind is not a reason for a refund on these
+          items. Quality issues reported within the time above are always reviewed.
+        </p>
+      </section>
+
+      <section>
+        <h2>4. How refunds are paid</h2>
+        <ul>
+          <li>
+            <b>Cash on Delivery:</b> nothing is charged until delivery, so cancelling before delivery costs nothing. For
+            a refund after delivery, we pay the amount to your UPI ID or bank account.
+          </li>
+          <li>
+            <b>UPI:</b> refunds go back to the UPI account you paid from.
+          </li>
+          <li>
+            Approved refunds are processed within <b>2 business days</b>. Your bank or UPI app may take another 5–7
+            business days to show the money.
+          </li>
+          <li>Each refund is recorded with a GST credit note sent to your registered email.</li>
+          <li>Reward points or coupons used on the order are restored to your account where possible.</li>
         </ul>
       </section>
 
       <section>
-        <h2>7. Contact us</h2>
-        <p>For any questions about this Refund Policy, please reach us through the Help &amp; Support section of the app.</p>
+        <h2>5. Orders we cannot deliver</h2>
+        <p>
+          If we or a seller cancel your order (for example because an item is out of stock), you get a full refund of
+          any amount paid, including delivery charges.
+        </p>
+      </section>
+
+      <section>
+        <h2>6. Questions and complaints</h2>
+        <p>
+          Contact our Grievance Officer at{' '}
+          <a href="mailto:support@vibhaventerprise.com">support@vibhaventerprise.com</a> or{' '}
+          <a href="tel:+919444907658">+91-9444907658</a> (Monday to Saturday, 10 am – 6 pm). We acknowledge
+          complaints within 48 hours.
+        </p>
       </section>
     </LegalLayout>
   );
