@@ -48,8 +48,7 @@ fun HomeBannerCarousel(banners: List<BannerDto>, modifier: Modifier = Modifier) 
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(2.25f)
-                    .padding(horizontal = MintSpacing.md)
-                    .clip(MaterialTheme.shapes.large),
+                    .clip(MaterialTheme.shapes.medium),
             ) {
                 NetworkImage(
                     url = banner.imageUrl,

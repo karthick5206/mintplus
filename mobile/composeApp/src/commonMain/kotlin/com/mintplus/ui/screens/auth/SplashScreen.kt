@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ShoppingBasket
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,13 +21,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.mintplus.ui.components.MintLogoMark
+import com.mintplus.ui.theme.LocalMintExtendedColors
 import com.mintplus.shared.data.SessionStore
 import com.mintplus.shared.network.SettingsApi
 import com.mintplus.ui.theme.MintSpacing
 import org.koin.compose.koinInject
 
 /** Keep in sync with composeApp's android { defaultConfig { versionName } }. */
-private const val APP_VERSION = "9.0"
+private const val APP_VERSION = "9.2"
 
 @Composable
 fun SplashScreen(onNavigateHome: () -> Unit, onNavigateSignin: () -> Unit, onForceUpdate: (String) -> Unit) {
@@ -51,31 +52,19 @@ fun SplashScreen(onNavigateHome: () -> Unit, onNavigateSignin: () -> Unit, onFor
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary),
-                ),
-            ),
+            .background(LocalMintExtendedColors.current.logoTile),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier
-                    .size(88.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.ShoppingBasket, contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
-            }
+            MintLogoMark(size = 120.dp)
             Text(
-                "MintPlus",
+                "Mint+",
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
                 color = Color.White,
                 modifier = Modifier.padding(top = MintSpacing.md),
             )
             Text(
-                "Groceries, essentials & more, delivered fast",
+                "Groceries & essentials, delivered to your door",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.padding(top = MintSpacing.xs),

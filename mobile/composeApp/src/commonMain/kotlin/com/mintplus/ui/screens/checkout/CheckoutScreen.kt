@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.mintplus.shared.network.dto.AddressDto
 import com.mintplus.shared.viewmodel.CheckoutViewModel
 import com.mintplus.shared.viewmodel.PaymentMode
+import com.mintplus.ui.components.formatRupees
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.PrimaryButton
 import com.mintplus.ui.components.SecondaryButton
@@ -175,7 +176,7 @@ fun CheckoutScreen(
                 }
             }
             uiState.preview?.coupon?.let {
-                Text("${it.name} applied: -₹${it.offerAmount}", color = MaterialTheme.colorScheme.primary)
+                Text("${it.name} applied: -${formatRupees(it.offerAmount)}", color = MaterialTheme.colorScheme.primary)
             }
 
             OrderSummaryCard(uiState)
@@ -248,7 +249,7 @@ private fun CouponSuggestionRow(name: String, code: String, discount: Double, de
             Column(modifier = Modifier.weight(1f)) {
                 Text("$name ($code)", style = MaterialTheme.typography.labelLarge)
                 Text(
-                    "Save ₹$discount" + (description?.let { " · $it" } ?: ""),
+                    "Save ${formatRupees(discount)}" + (description?.let { " · $it" } ?: ""),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -281,6 +282,6 @@ private fun SummaryRow(label: String, amount: Double, emphasize: Boolean = false
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         val style = if (emphasize) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium
         Text(label, style = style)
-        Text("₹$amount", style = style)
+        Text(formatRupees(amount), style = style)
     }
 }

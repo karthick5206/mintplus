@@ -77,8 +77,8 @@ android {
         applicationId = "com.mintplus"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
-        versionName = "9.1"
+        versionCode = 15
+        versionName = "9.2"
     }
 
     compileOptions {

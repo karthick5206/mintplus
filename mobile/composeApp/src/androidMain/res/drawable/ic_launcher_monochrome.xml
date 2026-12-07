@@ -1,19 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13+ themed-icon silhouette: just the bag. Material You forces this whole layer to one
-     flat tone, so the dots (and an M drawn in that same tone) wouldn't be visible against it
-     anyway; both only carry meaning in the full-color version. -->
+<!-- Themed-icon (Android 13+) silhouette of the Mint+ mark: rings, C and plus only. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="4.9"
-        android:strokeLineCap="round"
-        android:pathData="M41.4,42.8 Q41.4,29.5 54,29.5 Q66.6,29.5 66.6,42.8" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M35.8,42.8 L72.2,42.8 L68,80.6 L40,80.6 Z" />
+    <group
+        android:scaleX="1.15"
+        android:scaleY="1.15"
+        android:translateX="17.2"
+        android:translateY="17.2">
+        <path
+            android:pathData="M52.07,46.05 A24.5,24.5 0 0 1 7.58,29.99 M11.96,17.91 A24.5,24.5 0 0 1 56.41,34.05"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M15.09,25.84 A18,18 0 1 1 17.15,42.17"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M37.4,27.6 A7,7 0 1,0 37.4,36.4"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.6"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M38.6,29h2.4v6h-2.4z M36.8,30.8h6v2.4h-6z"
+            android:fillColor="#FFFFFF" />
+    </group>
 </vector>

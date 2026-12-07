@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -52,6 +53,9 @@ import com.mintplus.shared.domain.priceWithTax
 import com.mintplus.shared.domain.taxRate
 import com.mintplus.shared.network.dto.ReviewDto
 import com.mintplus.shared.viewmodel.ProductDetailViewModel
+import com.mintplus.ui.components.ShopperPrice
+import com.mintplus.ui.components.formatRupees
+import com.mintplus.ui.components.shopperPrice
 import com.mintplus.ui.components.DiscountBadge
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.FullScreenLoading
@@ -90,7 +94,14 @@ fun ProductDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(uiState.product?.name.orEmpty()) },
+                title = {
+                    Text(
+                        uiState.product?.name.orEmpty(),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
@@ -100,7 +111,7 @@ fun ProductDetailScreen(
             if (uiState.product != null) {
                 Surface(shadowElevation = 10.dp, color = MaterialTheme.colorScheme.surface) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(MintSpacing.md),
+                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(MintSpacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(MintSpacing.md),
                     ) {
@@ -110,7 +121,7 @@ fun ProductDetailScreen(
                             onDecrement = { if (quantity > 1) quantity-- },
                         )
                         PrimaryButton(
-                            text = "Add to cart",
+                            text = "Add to cart · ${formatRupees((uiState.product?.priceWithTax ?: 0.0) * quantity)}",
                             modifier = Modifier.weight(1f),
                             onClick = { viewModel.addToCart(quantity) },
                         )
@@ -125,9 +136,8 @@ fun ProductDetailScreen(
                 ErrorMessage(uiState.errorMessage!!, Modifier.padding(padding))
             uiState.product != null -> {
                 val product = uiState.product!!
-                val discountPercent = if (product.mrp > product.price && product.mrp > 0) {
-                    (((product.mrp - product.price) / product.mrp) * 100).roundToInt()
-                } else 0
+                val shopperPrice = product.shopperPrice()
+                val discountPercent = shopperPrice.savePercent
 
                 val images = remember(product.id) {
                     product.imageUrls.ifEmpty { listOfNotNull(product.logoUrl) }
@@ -243,31 +253,7 @@ fun ProductDetailScreen(
                             }
                         }
 
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
-                            modifier = Modifier.padding(top = MintSpacing.sm),
-                        ) {
-                            Text(
-                                "₹${product.price}",
-                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            )
-                            if (product.mrp > product.price) {
-                                Text(
-                                    "₹${product.mrp}",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    textDecoration = TextDecoration.LineThrough,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = MintSpacing.sm),
-                                )
-                            }
-                        }
-                        if (product.taxRate > 0) {
-                            Text(
-                                "₹${product.priceWithTax} incl. GST (${product.taxRate}%)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        PriceBlock(shopperPrice, product.taxRate)
 
                         if (product.deliveryCost <= 0.0) {
                             Row(
@@ -521,5 +507,44 @@ private fun StepperButton(symbol: String, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(symbol, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** Pay price (GST included) large, MRP struck through, and a green "You save" chip. */
+@Composable
+private fun PriceBlock(price: ShopperPrice, taxRate: Double) {
+    val extended = LocalMintExtendedColors.current
+    Column(modifier = Modifier.padding(top = MintSpacing.sm)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(formatRupees(price.pay), style = MaterialTheme.typography.headlineMedium)
+            price.mrp?.let {
+                Text(
+                    "MRP ${formatRupees(it)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textDecoration = TextDecoration.LineThrough,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = MintSpacing.sm, bottom = 4.dp),
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+            if (price.savePercent > 0) {
+                Text(
+                    "You save ${formatRupees(price.saveAmount)} (${price.savePercent}%)",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = extended.success,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(extended.successContainer)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            Text(
+                if (taxRate > 0) "Inclusive of all taxes" else "No GST on this item",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = if (price.savePercent > 0) MintSpacing.sm else 0.dp),
+            )
+        }
     }
 }

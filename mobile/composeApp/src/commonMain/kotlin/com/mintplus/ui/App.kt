@@ -90,7 +90,11 @@ fun App() {
         Scaffold(
             bottomBar = {
                 if (screen.isTabRoot) {
-                    MintBottomNavBar(current = screen, onSelect = { navigator.switchTab(it) })
+                    MintBottomNavBar(
+                        current = screen,
+                        onSelect = { navigator.switchTab(it) },
+                        onCartClick = { navigator.push(Screen.Cart) },
+                    )
                 }
             },
         ) { padding ->
@@ -149,7 +153,6 @@ fun App() {
 
                         is Screen.Home -> HomeScreen(
                             onSearchClick = { navigator.switchTab(Screen.Search) },
-                            onCartClick = { navigator.push(Screen.Cart) },
                             onCategoryClick = { category -> navigator.push(Screen.ProductList(category.id, category.name)) },
                             onProductClick = { productId -> navigator.push(Screen.ProductDetail(productId)) },
                             onSeeAllCategories = { navigator.push(Screen.CategoryList) },
@@ -163,6 +166,7 @@ fun App() {
                             onOrderClick = { orderId -> navigator.push(Screen.OrderDetail(orderId)) },
                             onNeedHelp = { orderId -> navigator.push(Screen.ContactUs(orderId)) },
                             onGoToCart = { navigator.push(Screen.Cart) },
+                            onStartShopping = { navigator.switchTab(Screen.Home) },
                         )
 
                         is Screen.Account -> AccountScreen(
@@ -198,7 +202,7 @@ fun App() {
                         is Screen.Cart -> CartScreen(
                             onBack = { navigator.pop() },
                             onCheckout = { navigator.push(Screen.Checkout) },
-                            onBrowseProducts = { navigator.switchTab(Screen.Search) },
+                            onBrowseProducts = { navigator.switchTab(Screen.Home) },
                         )
 
                         is Screen.Checkout -> CheckoutScreen(

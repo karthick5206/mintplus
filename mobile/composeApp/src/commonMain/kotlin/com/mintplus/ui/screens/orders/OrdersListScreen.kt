@@ -11,8 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -32,7 +36,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mintplus.shared.network.dto.OrderDto
 import com.mintplus.shared.viewmodel.OrdersListViewModel
+import com.mintplus.ui.components.EmptyState
 import com.mintplus.ui.components.ErrorMessage
+import com.mintplus.ui.components.formatRupees
 import com.mintplus.ui.components.FullScreenLoading
 import com.mintplus.ui.components.StatusBadge
 import com.mintplus.ui.theme.MintSpacing
@@ -44,6 +50,7 @@ fun OrdersListScreen(
     onOrderClick: (String) -> Unit,
     onNeedHelp: (String) -> Unit,
     onGoToCart: () -> Unit,
+    onStartShopping: () -> Unit,
     viewModel: OrdersListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -70,20 +77,36 @@ fun OrdersListScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("My orders") }) },
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            Column {
+                TopAppBar(
+                    title = { Text("My orders", style = MaterialTheme.typography.titleLarge) },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                    // Tab root: App.kt's Scaffold already pads for the status bar.
+                    windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         when {
             uiState.isLoading && uiState.orders.isEmpty() -> FullScreenLoading(Modifier.padding(padding))
             uiState.errorMessage != null && uiState.orders.isEmpty() ->
                 ErrorMessage(uiState.errorMessage!!, Modifier.padding(padding))
-            uiState.orders.isEmpty() -> Box(modifier = Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No orders yet", style = MaterialTheme.typography.bodyLarge)
-            }
+            uiState.orders.isEmpty() -> EmptyState(
+                icon = Icons.Outlined.ReceiptLong,
+                title = "No orders yet",
+                message = "When you place an order, you can track it and buy again from here.",
+                actionLabel = "Start shopping",
+                onAction = onStartShopping,
+                modifier = Modifier.padding(padding),
+            )
             else -> LazyColumn(
                 modifier = Modifier.padding(padding).fillMaxSize(),
-                contentPadding = PaddingValues(MintSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(MintSpacing.sm),
+                contentPadding = PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(uiState.orders, key = { it.id }) { order ->
                     OrderRow(
@@ -107,18 +130,19 @@ private fun OrderRow(
     onBuyAgain: () -> Unit,
     isReordering: Boolean,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 5.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(modifier = Modifier.padding(MintSpacing.md)) {
+        Column(modifier = Modifier.clickable(onClick = onClick).padding(MintSpacing.md)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Order #${order.id.take(8)}", style = MaterialTheme.typography.titleSmall)
                 StatusBadge(order.orderStatus)
             }
             Text(
-                "${order.items.size} item(s) · ₹${order.orderAmount}",
+                "${order.items.size} item${if (order.items.size == 1) "" else "s"} · ${formatRupees(order.orderAmount)}",
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.padding(top = MintSpacing.xs),
             )

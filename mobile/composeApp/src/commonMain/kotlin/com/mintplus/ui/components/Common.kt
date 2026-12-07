@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mintplus.ui.theme.LocalMintExtendedColors
 import com.mintplus.ui.theme.MintSpacing
 
@@ -64,8 +65,8 @@ fun PrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled && !isLoading,
-        shape = MaterialTheme.shapes.large,
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp, pressedElevation = 0.dp, disabledElevation = 0.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp, disabledElevation = 0.dp),
         modifier = modifier.fillMaxWidth().height(52.dp),
     ) {
         if (isLoading) {
@@ -84,7 +85,7 @@ fun PrimaryButton(
 fun SecondaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        shape = MaterialTheme.shapes.large,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
         modifier = modifier.fillMaxWidth().height(52.dp),
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium)
@@ -134,7 +135,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, actionLabel: Str
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold, fontSize = 18.sp))
         if (actionLabel != null && onAction != null) {
             Text(
                 actionLabel,
@@ -173,13 +174,13 @@ fun DiscountBadge(percentOff: Int, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(LocalMintExtendedColors.current.success)
+            .background(MaterialTheme.colorScheme.secondary)
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
         Text(
             "$percentOff% OFF",
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = LocalMintExtendedColors.current.onSuccess,
+            color = MaterialTheme.colorScheme.onSecondary,
         )
     }
 }
@@ -237,16 +238,47 @@ fun SelectableOptionCard(
 
 /** Centered icon + message shown in place of an empty list (empty cart, wishlist, addresses, etc.). */
 @Composable
-fun EmptyState(icon: ImageVector, message: String, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+fun EmptyState(
+    icon: ImageVector,
+    message: String,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Box(modifier = modifier.fillMaxSize().padding(horizontal = MintSpacing.xl), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.outline)
+            Box(
+                modifier = Modifier
+                    .size(96.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(44.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+            title?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.padding(top = MintSpacing.md),
+                )
+            }
             Text(
                 message,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = MintSpacing.md),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(top = if (title == null) MintSpacing.md else MintSpacing.xs),
             )
+            if (actionLabel != null && onAction != null) {
+                PrimaryButton(
+                    text = actionLabel,
+                    onClick = onAction,
+                    modifier = Modifier.padding(top = MintSpacing.lg).fillMaxWidth(0.7f),
+                )
+            }
         }
     }
 }

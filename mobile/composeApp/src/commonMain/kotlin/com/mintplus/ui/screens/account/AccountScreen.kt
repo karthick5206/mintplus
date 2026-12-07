@@ -114,15 +114,17 @@ fun AccountScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Account", color = Color.White) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primary),
+                title = { Text("Account", style = MaterialTheme.typography.titleLarge) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+                // Tab root: App.kt's Scaffold already pads for the status bar.
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
             )
         },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding).fillMaxSize().background(MaterialTheme.colorScheme.background),
-            contentPadding = PaddingValues(MintSpacing.md),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(MintSpacing.md),
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
         ) {
             item { ProfileHeaderCard(name = uiState.customer?.name, email = uiState.customer?.email, referralCode = uiState.customer?.referralCode) }
 
@@ -229,13 +231,13 @@ fun AccountScreen(
 @Composable
 private fun ProfileHeaderCard(name: String?, email: String?, referralCode: String?) {
     Card(
-        shape = MaterialTheme.shapes.large,
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        shape = MaterialTheme.shapes.medium,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().background(
                 androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.inversePrimary),
+                    listOf(com.mintplus.ui.theme.LocalMintExtendedColors.current.logoTile, MaterialTheme.colorScheme.primary),
                 ),
             ),
         ) {
@@ -276,9 +278,10 @@ private fun ProfileHeaderCard(name: String?, email: String?, referralCode: Strin
 
 @Composable
 private fun GroupedCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Card(
-        shape = MaterialTheme.shapes.large,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    androidx.compose.material3.Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(content = content)
     }

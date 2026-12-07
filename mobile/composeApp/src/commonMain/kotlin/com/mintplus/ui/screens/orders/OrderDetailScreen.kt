@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.mintplus.shared.network.dto.OrderDto
 import com.mintplus.shared.network.dto.OrderItemDto
 import com.mintplus.shared.viewmodel.OrderDetailViewModel
+import com.mintplus.ui.components.formatRupees
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.FullScreenLoading
 import com.mintplus.ui.components.NetworkImage
@@ -188,7 +189,7 @@ private fun CancelledBanner(order: OrderDto) {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
             }
             Text(
-                "Refund amount: ₹$refundAmount" + if (refundAmount == 0.0) " (COD -- no refund applicable)" else "",
+                "Refund amount: ${formatRupees(refundAmount)}" + if (refundAmount == 0.0) " (COD -- no refund applicable)" else "",
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
@@ -210,7 +211,7 @@ private fun OrderItemRow(item: OrderItemDto) {
                 Text("Qty ${item.quantity}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                "₹${item.price * item.quantity}",
+                formatRupees(item.price * item.quantity),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -223,6 +224,6 @@ private fun SummaryLine(label: String, amount: Double, emphasize: Boolean = fals
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         val style = if (emphasize) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold) else MaterialTheme.typography.bodyMedium
         Text(label, style = style)
-        Text("₹$amount", style = style)
+        Text(formatRupees(amount), style = style)
     }
 }
