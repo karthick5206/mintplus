@@ -13,6 +13,11 @@ export default function PrivacyPolicyPage() {
           sold by MintPlus and by independent sellers listed on the platform (for example, Yummtumm Delights).
         </p>
         <p>
+          The MintPlus Android app is published on Google Play by Sasvata Mobility on behalf of Vibhav Enterprise
+          Solutions. Vibhav Enterprise Solutions decides how your personal data is used and is responsible for it
+          under this policy.
+        </p>
+        <p>
           This policy explains what personal data we collect, why, who we share it with and the choices you have. It
           is written to meet the Digital Personal Data Protection Act, 2023, the Information Technology Act, 2000 and
           the rules made under them.

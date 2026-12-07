@@ -12,6 +12,10 @@ export default function TermsPage() {
           600063 ("MintPlus", "we", "us"). By creating an account or placing an order, you agree to these terms, our{' '}
           <Link to="/privacy-policy">Privacy Policy</Link> and our <Link to="/refund-policy">Refund Policy</Link>.
         </p>
+        <p>
+          The MintPlus Android app is published on Google Play by Sasvata Mobility on behalf of Vibhav Enterprise
+          Solutions. Your purchase agreement is with Vibhav Enterprise Solutions (or with the seller of the product).
+        </p>
       </section>
 
       <section>
