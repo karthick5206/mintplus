@@ -59,6 +59,9 @@ export class AccountService {
       this.prisma.wishlistItem.deleteMany({ where: { customerId } }),
       this.prisma.otpCode.deleteMany({ where: { customerId } }),
       this.prisma.refreshToken.deleteMany({ where: { customerId } }),
+      // Push tokens and stock alerts would otherwise keep notifying a deleted account's device.
+      this.prisma.deviceToken.deleteMany({ where: { customerId } }),
+      this.prisma.stockAlert.deleteMany({ where: { customerId } }),
       this.prisma.customer.update({
         where: { id: customerId },
         data: {
@@ -68,6 +71,7 @@ export class AccountService {
           gstin: null,
           profileImageUrl: null,
           passwordHash: null,
+          rewardPoints: 0,
           isOtpVerified: false,
           deletedAt: new Date(),
         },
