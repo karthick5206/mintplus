@@ -302,6 +302,85 @@ export class EmailService {
       : { title: 'Some items cancelled', body: `Items from ${sellers} in your order ${orderLabel} have been cancelled. The rest of your order continues.` };
   }
 
+  /** The Mint+ team changed an order: item quantities ('items') or the delivery address
+   * ('address'). The customer gets the updated order and total; each affected seller gets their
+   * updated items and the (possibly new) delivery address, so nobody packs or ships the old one. */
+  async notifyOrderChanged(orderId: string, vendorOrderIds: string[], kind: 'items' | 'address'): Promise<void> {
+    const order = await this.loadOrderForEmail(orderId);
+    if (!order) return;
+    const orderLabel = order.orderNumber ?? order.id.slice(0, 8);
+    const active = order.vendorOrders.filter((vo) => vo.status !== 'CANCELLED');
+    const affected = active.filter((vo) => vendorOrderIds.includes(vo.id));
+    const address = addressText(order.address);
+    const greeting = order.customer.name ? `Hi ${escapeHtml(order.customer.name)},` : 'Hi,';
+    const what = kind === 'items' ? 'the items in your order' : 'the delivery address for your order';
+
+    await Promise.all([
+      this.send(
+        [order.customer.email],
+        `Your order ${orderLabel} was updated`,
+        `<p>${greeting}</p>
+         <p>The Mint+ team has updated ${what} <b>${escapeHtml(orderLabel)}</b>. Here's your order now:</p>
+         ${this.itemsBySellerHtml(active)}
+         <p><b>Total: ${money(Number(order.orderAmount))}</b>${Number(order.deliveryTotal) > 0 ? ` (including ${money(Number(order.deliveryTotal))} delivery)` : ''} · ${paymentLabel(order.paymentMode)}</p>
+         <p><b>Delivering to</b><br/>${escapeHtml(address)}</p>
+         <p style="color:#6b6864;font-size:13px">If you didn't ask for this change, please contact our team using the details below.</p>
+         <p style="margin-top:16px">${button(this.orderPageUrl(order.id), 'View your order')}</p>`,
+      ),
+      ...affected.map((vo) => {
+        const to = vo.vendor.email?.trim().toLowerCase();
+        if (!to) return Promise.resolve();
+        const items = Number(vo.subtotal) + Number(vo.gstTotal);
+        const delivery = Number(vo.deliveryTotal);
+        return this.send(
+          [to],
+          `Updated: order ${orderLabel} · ${kind === 'items' ? 'items changed' : 'new delivery address'}`,
+          `<p>Hello ${escapeHtml(vo.vendor.name)},</p>
+           <p>The Mint+ team has changed ${kind === 'items' ? 'the items' : 'the delivery address'} for your part of order <b>${escapeHtml(orderLabel)}</b>.
+           <b>Please pack and deliver as below</b>, not as in the earlier email.</p>
+           ${this.itemsHtml(vo.items)}
+           <p>Order value: <b>${money(items + delivery)}</b> (items ${money(items)} + delivery ${delivery > 0 ? money(delivery) : 'free'}) · ${paymentLabel(order.paymentMode)}</p>
+           <p><b>Deliver to</b><br/>
+           ${escapeHtml(order.customer.name ?? 'Customer')}${order.customer.mobile ? ` · ${escapeHtml(order.customer.mobile)}` : ''}<br/>
+           ${escapeHtml(address)}</p>
+           <p>${button(this.sellerOrdersUrl(), 'Open the seller portal')}</p>`,
+          undefined,
+          this.vendorCc().filter((e) => e !== to),
+        );
+      }),
+    ]);
+  }
+
+  /** The Mint+ team recorded a refund for a cancelled part of an online-paid order. */
+  async notifyRefund(vendorOrderId: string): Promise<void> {
+    const vo = await this.prisma.vendorOrder.findUnique({
+      where: { id: vendorOrderId },
+      include: { vendor: { select: { name: true } }, items: true, order: { select: { id: true } } },
+    });
+    if (!vo || vo.refundedAmount == null) return;
+    const order = await this.loadOrderForEmail(vo.order.id);
+    if (!order) return;
+    const orderLabel = order.orderNumber ?? order.id.slice(0, 8);
+    const amount = money(Number(vo.refundedAmount));
+    const greeting = order.customer.name ? `Hi ${escapeHtml(order.customer.name)},` : 'Hi,';
+    await Promise.all([
+      this.send(
+        [order.customer.email],
+        `Refund of ${amount} sent · Order ${orderLabel}`,
+        `<p>${greeting}</p>
+         <p>We've sent you a refund of <b>${amount}</b> for the cancelled items from ${escapeHtml(vo.vendor.name)} in your order <b>${escapeHtml(orderLabel)}</b>.</p>
+         ${vo.refundNote ? `<p>${escapeHtml(vo.refundNote)}</p>` : ''}
+         ${this.itemsHtml(vo.items)}
+         <p style="color:#6b6864;font-size:13px">Depending on your bank or UPI app, it can take a few days to show in your account. If you don't see it, please contact us using the details below.</p>`,
+      ),
+      this.sendToAdmins(
+        `Refund recorded: ${amount} · ${orderLabel}`,
+        `<p>A refund of <b>${amount}</b> was recorded for ${escapeHtml(vo.vendor.name)}'s cancelled items in order <b>${escapeHtml(orderLabel)}</b> (${escapeHtml(order.customer.name ?? order.customer.email)}).</p>
+         ${vo.refundNote ? `<p>Note: ${escapeHtml(vo.refundNote)}</p>` : ''}`,
+      ),
+    ]);
+  }
+
   private async loadOrderForEmail(orderId: string) {
     return this.prisma.order.findUnique({
       where: { id: orderId },
@@ -608,7 +687,8 @@ function wrapEmailTemplate(preheader: string, bodyHtml: string, brand: EmailBran
 </html>`;
 }
 
-const money = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+const money = (n: number) =>
+  `₹${n.toLocaleString('en-IN', Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function paymentLabel(mode: string) {
   return mode === 'COD' ? 'Cash on delivery' : mode === 'UPI' ? 'Paid by UPI' : mode;

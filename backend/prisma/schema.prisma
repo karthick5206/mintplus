@@ -446,6 +446,10 @@ model VendorOrder {
   deliveryTotal Decimal     @default(0) @map("delivery_total") @db.Decimal(10, 2)
   cancelReason  String?     @map("cancel_reason")
   cancelledAt   DateTime?   @map("cancelled_at")
+  // Refund for a cancelled part of an online-paid order, recorded by the Mint+ team once sent.
+  refundedAmount Decimal?   @map("refunded_amount") @db.Decimal(10, 2)
+  refundedAt     DateTime?  @map("refunded_at")
+  refundNote     String?    @map("refund_note")
   createdAt     DateTime    @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
 

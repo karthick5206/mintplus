@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { OrderStatus, StockMovementReason, type PaymentStatus, type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { toOrderResponse } from '../../orders/orders.mapper.js';
@@ -23,6 +23,8 @@ type FullOrder = Prisma.OrderGetPayload<{ include: typeof FULL_INCLUDE }>;
 
 @Injectable()
 export class AdminOrdersService {
+  private readonly logger = new Logger(AdminOrdersService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
@@ -199,7 +201,75 @@ export class AdminOrdersService {
     if (!address) {
       throw new BadRequestException('Address does not belong to this order\'s customer');
     }
-    const updated = await this.prisma.order.update({ where: { id }, data: { addressId }, include: FULL_INCLUDE });
+    // A seller delivery rule depends on the address (inside/outside Tamil Nadu), so each active
+    // rule seller's delivery charge is worked out again for the new address.
+    const vendorOrders = await this.prisma.vendorOrder.findMany({
+      where: { orderId: id, status: { notIn: [OrderStatus.CANCELLED, OrderStatus.DELIVERED] } },
+      include: { items: true, vendor: { select: DELIVERY_RULE_SELECT } },
+    });
+    const insideTn = isInsideTamilNadu(address);
+    let deliveryDelta = 0;
+    const deliveryUpdates: { id: string; deliveryTotal: number }[] = [];
+    for (const vo of vendorOrders) {
+      if (!vo.vendor.deliveryRuleEnabled) continue;
+      const itemsValue = vo.items.reduce((sum, item) => {
+        const rate = toNumber(item.cgst) + toNumber(item.sgst) + toNumber(item.igst);
+        return sum + toNumber(item.price) * item.quantity * (1 + rate / 100);
+      }, 0);
+      const charge = ruleDeliveryCharge(vo.vendor, Math.round(itemsValue * 100) / 100, insideTn);
+      const old = toNumber(vo.deliveryTotal);
+      if (charge !== old) {
+        deliveryDelta += charge - old;
+        deliveryUpdates.push({ id: vo.id, deliveryTotal: charge });
+      }
+    }
+    const order = await this.prisma.order.findUniqueOrThrow({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      for (const u of deliveryUpdates) {
+        await tx.vendorOrder.update({ where: { id: u.id }, data: { deliveryTotal: u.deliveryTotal } });
+      }
+      await tx.order.update({
+        where: { id },
+        data: {
+          addressId,
+          ...(deliveryDelta !== 0
+            ? {
+                deliveryTotal: Math.max(0, toNumber(order.deliveryTotal) + deliveryDelta),
+                orderAmount: Math.max(0, toNumber(order.orderAmount) + (order.showDelivery ? deliveryDelta : 0)),
+              }
+            : {}),
+        },
+      });
+    });
+    await this.emailService
+      .notifyOrderChanged(id, vendorOrders.map((vo) => vo.id), 'address')
+      .catch((e) => this.logger.error(`Address change emails failed for order ${id}: ${(e as Error).message}`));
+    const updated = await this.prisma.order.findUniqueOrThrow({ where: { id }, include: FULL_INCLUDE });
+    return this.toDetailResponse(updated);
+  }
+
+  /** Records that the cancelled part of an online-paid order has been refunded, and tells the
+   * customer. The refund itself is sent outside Mint+ (UPI / bank); this is the record of it. */
+  async recordRefund(orderId: string, vendorOrderId: string, amount: number, note?: string) {
+    const vendorOrder = await this.assertVendorOrderBelongsToOrder(orderId, vendorOrderId);
+    const order = await this.prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+    if (vendorOrder.status !== OrderStatus.CANCELLED) {
+      throw new BadRequestException('Only a cancelled part of an order can be refunded');
+    }
+    if (order.paymentStatus !== 'SUCCESS') {
+      throw new BadRequestException('This order was not paid online, so there is nothing to refund');
+    }
+    if (vendorOrder.refundedAt) {
+      throw new BadRequestException('A refund has already been recorded for this part of the order');
+    }
+    await this.prisma.vendorOrder.update({
+      where: { id: vendorOrderId },
+      data: { refundedAmount: amount, refundedAt: new Date(), refundNote: note?.trim() || null },
+    });
+    await this.emailService
+      .notifyRefund(vendorOrderId)
+      .catch((e) => this.logger.error(`Refund email failed for order ${orderId}: ${(e as Error).message}`));
+    const updated = await this.prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: FULL_INCLUDE });
     return this.toDetailResponse(updated);
   }
 
@@ -349,6 +419,10 @@ export class AdminOrdersService {
       await tx.order.update({ where: { id }, data: { orderAmount, gstTotal, deliveryTotal } });
       await this.rollupOrderStatusInto(tx, id);
     });
+
+    await this.emailService
+      .notifyOrderChanged(id, [...affectedVendorOrderIds], 'items')
+      .catch((e) => this.logger.error(`Order change emails failed for order ${id}: ${(e as Error).message}`));
 
     if (lowStockCrossings.length > 0) {
       await this.emailService.notifyLowStock(lowStockCrossings);

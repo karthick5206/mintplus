@@ -12,6 +12,7 @@ import { UpdateOrderItemsDto } from './dto/update-order-items.dto.js';
 import { UpdateOrderAddressDto } from './dto/update-order-address.dto.js';
 import { SetOrderNoteDto } from './dto/set-order-note.dto.js';
 import { CreateCreditNoteDto } from './dto/create-credit-note.dto.js';
+import { RecordRefundDto } from './dto/record-refund.dto.js';
 
 @ApiTags('admin-orders')
 @ApiBearerAuth()
@@ -67,6 +68,16 @@ export class AdminOrdersController {
     @Body() dto: CancelOrderDto,
   ) {
     return this.adminOrdersService.cancelVendorOrder(id, vendorOrderId, dto.reason);
+  }
+
+  /** Records the refund for a cancelled part of an online-paid order and emails the customer. */
+  @Post(':id/vendor-orders/:vendorOrderId/refund')
+  recordRefund(
+    @Param('id') id: string,
+    @Param('vendorOrderId') vendorOrderId: string,
+    @Body() dto: RecordRefundDto,
+  ) {
+    return this.adminOrdersService.recordRefund(id, vendorOrderId, dto.amount, dto.note);
   }
 
   @Post(':id/cancel')

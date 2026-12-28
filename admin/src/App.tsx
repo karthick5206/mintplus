@@ -31,6 +31,7 @@ import SellerDashboardPage from './pages/seller/SellerDashboardPage';
 import SellerProductsPage from './pages/seller/SellerProductsPage';
 import SellerOrdersPage from './pages/seller/SellerOrdersPage';
 import SellerDeliveryPage from './pages/seller/SellerDeliveryPage';
+import SellerShopPage from './pages/seller/SellerShopPage';
 
 export default function App() {
   return (
@@ -82,6 +83,7 @@ export default function App() {
                     <Route path="products" element={<SellerProductsPage />} />
                     <Route path="orders" element={<SellerOrdersPage />} />
                     <Route path="delivery" element={<SellerDeliveryPage />} />
+                    <Route path="shop" element={<SellerShopPage />} />
                   </Route>
                   <Route path="*" element={<Navigate to="/seller" replace />} />
                 </Routes>

@@ -78,6 +78,15 @@ export interface SellerInfo {
     /** false = not GST registered: fixed prices, no GST box in the product form. */
     showGst: boolean;
     deliveryRule: DeliveryRule;
+    /** The public shop page fields the seller may edit (slug is set by Mint+). */
+    shop: {
+      slug: string | null;
+      logoUrl: string | null;
+      tagline: string | null;
+      about: string | null;
+      instagram: string | null;
+      whatsapp: string | null;
+    };
   };
 }
 

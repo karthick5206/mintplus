@@ -45,6 +45,10 @@ export interface VendorOrder {
   deliveryTotal: number;
   cancelReason: string | null;
   cancelledAt: string | null;
+  /** Refund recorded for a cancelled part of an online-paid order. */
+  refundedAmount?: number | null;
+  refundedAt?: string | null;
+  refundNote?: string | null;
   createdAt: string;
   updatedAt: string;
   items: OrderItem[];

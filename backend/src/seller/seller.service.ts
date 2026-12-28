@@ -14,6 +14,7 @@ import { AdminAuthService } from '../admin/auth/admin-auth.service.js';
 import type { AdjustStockDto } from '../admin/products/dto/adjust-stock.dto.js';
 import type { SellerUser } from './seller-jwt.strategy.js';
 import type { DeliveryRuleDto } from '../common/delivery-rule.dto.js';
+import type { SellerShopDto } from './dto/seller-account.dto.js';
 import type { SellerProductDto, SellerUpdateProductDto } from './dto/seller-product.dto.js';
 
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -117,6 +118,14 @@ export class SellerService {
         gstin: vendor.gstin,
         businessAddress: vendor.businessAddress,
         showGst: vendor.showGst,
+        shop: {
+          slug: vendor.slug,
+          logoUrl: vendor.logoUrl,
+          tagline: vendor.tagline,
+          about: vendor.about,
+          instagram: vendor.instagram,
+          whatsapp: vendor.whatsapp,
+        },
         deliveryRule: {
           deliveryRuleEnabled: vendor.deliveryRuleEnabled,
           deliveryCharge: toNumber(vendor.deliveryCharge),
@@ -126,6 +135,35 @@ export class SellerService {
         },
       },
     };
+  }
+
+  async updateShop(seller: SellerUser, dto: SellerShopDto) {
+    const clean = (v: string | null | undefined) => (v === undefined ? undefined : v?.trim() || null);
+    await this.prisma.vendor.update({
+      where: { id: seller.vendorId },
+      data: {
+        logoUrl: clean(dto.logoUrl),
+        tagline: clean(dto.tagline),
+        about: clean(dto.about),
+        instagram: dto.instagram === undefined ? undefined : dto.instagram?.replace(/^@/, '') || null,
+        whatsapp: clean(dto.whatsapp),
+      },
+    });
+    return this.me(seller);
+  }
+
+  async changePassword(seller: SellerUser, currentPassword: string, newPassword: string) {
+    const user = await this.prisma.adminUser.findUnique({ where: { id: seller.id } });
+    if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+      throw new BadRequestException('Your current password is not correct');
+    }
+    if (currentPassword === newPassword) {
+      throw new BadRequestException('Please choose a new password that is different from the current one');
+    }
+    await this.prisma.adminUser.update({
+      where: { id: seller.id },
+      data: { passwordHash: await bcrypt.hash(newPassword, 10) },
+    });
   }
 
   async updateDeliveryRule(seller: SellerUser, dto: DeliveryRuleDto) {

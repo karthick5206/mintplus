@@ -34,6 +34,9 @@ export default function OrderDetailModal({
   const [isLoadingCreditNoteLink, setIsLoadingCreditNoteLink] = useState<string | null>(null);
   const [cancellingVendorOrderId, setCancellingVendorOrderId] = useState<string | null>(null);
   const [vendorCancelReason, setVendorCancelReason] = useState('');
+  const [refundingVendorOrderId, setRefundingVendorOrderId] = useState<string | null>(null);
+  const [refundAmount, setRefundAmount] = useState('');
+  const [refundNote, setRefundNote] = useState('');
   const [returningVendorOrderId, setReturningVendorOrderId] = useState<string | null>(null);
   const [returnReason, setReturnReason] = useState('');
   const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({});
@@ -73,6 +76,16 @@ export default function OrderDetailModal({
 
   async function savePaymentStatus(paymentStatus: PaymentStatus) {
     await run(() => api.patch<AdminOrder>(`admin/orders/${order.id}/payment-status`, { paymentStatus })).catch(() => {});
+  }
+
+  async function submitRefund(vendorOrderId: string) {
+    await run(() =>
+      api.post<AdminOrder>(`admin/orders/${order.id}/vendor-orders/${vendorOrderId}/refund`, {
+        amount: Number(refundAmount),
+        note: refundNote.trim() || undefined,
+      }),
+    ).catch(() => {});
+    setRefundingVendorOrderId(null);
   }
 
   async function submitVendorCancel(vendorOrderId: string) {
@@ -292,6 +305,63 @@ export default function OrderDetailModal({
 
                 {vendorOrder.status === 'CANCELLED' && vendorOrder.cancelReason && (
                   <p className="mb-2 rounded bg-red-50 px-2 py-1 text-xs text-red-700">{vendorOrder.cancelReason}</p>
+                )}
+
+                {/* Paid online and cancelled: the money has to go back. Record it once sent. */}
+                {vendorOrder.status === 'CANCELLED' && order.paymentStatus === 'SUCCESS' && (
+                  vendorOrder.refundedAt ? (
+                    <p className="mb-2 rounded bg-green-50 px-2 py-1 text-xs text-green-800">
+                      Refunded ₹{Number(vendorOrder.refundedAmount ?? 0).toLocaleString('en-IN')} on{' '}
+                      {new Date(vendorOrder.refundedAt).toLocaleDateString()}
+                      {vendorOrder.refundNote ? ` · ${vendorOrder.refundNote}` : ''}
+                    </p>
+                  ) : refundingVendorOrderId === vendorOrder.id ? (
+                    <div className="mb-2 space-y-2 rounded-lg bg-amber-50 p-2">
+                      <label className="block text-xs font-medium text-slate-700">Refund amount (₹)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={refundAmount}
+                        onChange={(e) => setRefundAmount(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                      />
+                      <input
+                        value={refundNote}
+                        onChange={(e) => setRefundNote(e.target.value)}
+                        placeholder="Note for the customer, e.g. Sent by UPI, ref 1234 (optional)"
+                        className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => submitRefund(vendorOrder.id)}
+                          disabled={isBusy || !(Number(refundAmount) > 0)}
+                          className="rounded-lg bg-green-700 px-3 py-1 text-xs font-medium text-white hover:bg-green-800 disabled:opacity-50"
+                        >
+                          Record refund and email customer
+                        </button>
+                        <button
+                          onClick={() => setRefundingVendorOrderId(null)}
+                          className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                        >
+                          Back
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mb-2 flex items-center justify-between rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">
+                      <span>Paid online · refund pending</span>
+                      <button
+                        onClick={() => {
+                          setRefundingVendorOrderId(vendorOrder.id);
+                          setRefundAmount(String(vendorOrder.subtotal + vendorOrder.gstTotal + vendorOrder.deliveryTotal));
+                          setRefundNote('');
+                        }}
+                        className="font-semibold underline"
+                      >
+                        Mark refunded
+                      </button>
+                    </div>
+                  )
                 )}
 
                 {cancellingVendorOrderId === vendorOrder.id && (

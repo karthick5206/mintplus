@@ -29,6 +29,7 @@ import type { SellerUser } from './seller-jwt.strategy.js';
 import { SellerForgotPasswordDto, SellerLoginDto, SellerResetPasswordDto } from './dto/seller-auth.dto.js';
 import { SellerOrderStatusDto, SellerProductDto, SellerUpdateProductDto } from './dto/seller-product.dto.js';
 import { DeliveryRuleDto } from '../common/delivery-rule.dto.js';
+import { SellerChangePasswordDto, SellerShopDto } from './dto/seller-account.dto.js';
 
 const UPLOAD_DIR = './uploads/products';
 
@@ -74,6 +75,18 @@ export class SellerController {
 
   /** The seller's own delivery charges (one charge per order, free above a limit inside Tamil
    * Nadu, a courier charge outside it). */
+  /** The seller's own public shop page: logo, tagline, about, Instagram, WhatsApp. */
+  @Patch('shop')
+  updateShop(@CurrentSeller() user: SellerUser, @Body() dto: SellerShopDto) {
+    return this.seller.updateShop(user, dto);
+  }
+
+  @Post('change-password')
+  @HttpCode(204)
+  changePassword(@CurrentSeller() user: SellerUser, @Body() dto: SellerChangePasswordDto) {
+    return this.seller.changePassword(user, dto.currentPassword, dto.newPassword);
+  }
+
   @Patch('delivery-rule')
   updateDeliveryRule(@CurrentSeller() user: SellerUser, @Body() dto: DeliveryRuleDto) {
     return this.seller.updateDeliveryRule(user, dto);
