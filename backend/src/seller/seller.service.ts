@@ -115,8 +115,16 @@ export class SellerService {
         phone: vendor.phone,
         gstin: vendor.gstin,
         businessAddress: vendor.businessAddress,
+        showGst: vendor.showGst,
       },
     };
+  }
+
+  /** Sellers set to "GST hidden" (not GST registered) sell at fixed prices: whatever GST rate
+   * arrives is forced to 0, so the price the seller types is exactly what the customer pays. */
+  private async gstFields(seller: SellerUser) {
+    const vendor = await this.prisma.vendor.findUniqueOrThrow({ where: { id: seller.vendorId }, select: { showGst: true } });
+    return vendor.showGst ? {} : { cgst: 0, sgst: 0, igst: 0 };
   }
 
   // ---------- dashboard
@@ -182,6 +190,7 @@ export class SellerService {
     const product = await this.prisma.product.create({
       data: {
         ...dto,
+        ...(await this.gstFields(seller)),
         vendorId: seller.vendorId,
         imageUrls: dto.imageUrls ?? [],
         lowStockThreshold: dto.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD,
@@ -200,7 +209,8 @@ export class SellerService {
     if (dto.isActive === true && existing.approvalStatus !== ProductApproval.APPROVED) {
       throw new BadRequestException('This product is waiting for Mint+ approval and cannot be shown on the store yet');
     }
-    const { isActive, ...fields } = dto;
+    const { isActive, ...rest } = dto;
+    const fields = Object.keys(rest).length > 0 ? { ...rest, ...(await this.gstFields(seller)) } : rest;
     const changesDetails = Object.keys(fields).length > 0;
     // Editing a rejected product sends it back for review.
     const resubmit =

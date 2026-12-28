@@ -75,6 +75,8 @@ export interface SellerInfo {
     phone: string | null;
     gstin: string | null;
     businessAddress: string | null;
+    /** false = not GST registered: fixed prices, no GST box in the product form. */
+    showGst: boolean;
   };
 }
 

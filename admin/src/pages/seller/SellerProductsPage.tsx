@@ -5,6 +5,7 @@ import type { Product } from '../../api/types';
 import ImageGalleryField from '../../components/ImageGalleryField';
 import ImageUploadField from '../../components/ImageUploadField';
 import Modal from '../../components/Modal';
+import { useSeller } from './SellerAuth';
 
 type SellerProduct = Product & { categoryName: string };
 interface Category {
@@ -55,6 +56,8 @@ export default function SellerProductsPage() {
   const [editing, setEditing] = useState<SellerProduct | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY);
+  // Sellers who aren't GST registered sell at a fixed price: no GST box, rate always 0.
+  const noGst = useSeller().seller?.vendor.showGst === false;
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [stockFor, setStockFor] = useState<SellerProduct | null>(null);
@@ -121,7 +124,7 @@ export default function SellerProductsPage() {
     setFormError(null);
     const selling = Number(form.sellingPrice);
     const mrp = Number(form.mrp);
-    const rate = Number(form.gstRate) || 0;
+    const rate = noGst ? 0 : Number(form.gstRate) || 0;
     if (mrp < selling) {
       setFormError('MRP cannot be lower than the selling price.');
       return;
@@ -220,7 +223,7 @@ export default function SellerProductsPage() {
   ];
   const input = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
   const label = 'mb-1 block text-sm font-medium text-slate-700';
-  const rate = Number(form.gstRate) || 0;
+  const rate = noGst ? 0 : Number(form.gstRate) || 0;
   const selling = Number(form.sellingPrice) || 0;
 
   return (
@@ -371,7 +374,7 @@ export default function SellerProductsPage() {
                   onChange={(e) => setForm({ ...form, sellingPrice: e.target.value })}
                   className={input}
                 />
-                <p className="mt-1 text-xs text-slate-400">What the customer pays, GST included</p>
+                <p className="mt-1 text-xs text-slate-400">{noGst ? 'Fixed price: what the customer pays' : 'What the customer pays, GST included'}</p>
               </div>
               <div>
                 <label className={label}>MRP (₹)</label>
@@ -386,6 +389,12 @@ export default function SellerProductsPage() {
                   className={input}
                 />
               </div>
+              {noGst ? (
+                <div>
+                  <label className={label}>GST</label>
+                  <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">No GST (fixed price)</p>
+                </div>
+              ) : (
               <div>
                 <label className={label}>GST rate</label>
                 <select value={form.gstRate} onChange={(e) => setForm({ ...form, gstRate: e.target.value })} className={input}>
@@ -397,6 +406,7 @@ export default function SellerProductsPage() {
                   {!GST_RATES.includes(rate) && <option value={rate}>{rate}%</option>}
                 </select>
               </div>
+              )}
               <div>
                 <label className={label}>Pack size</label>
                 <input value={form.units} onChange={(e) => setForm({ ...form, units: e.target.value })} placeholder="e.g. 500 g, 1 kg" className={input} />
