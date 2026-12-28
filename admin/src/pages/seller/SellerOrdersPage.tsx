@@ -149,7 +149,14 @@ export default function SellerOrdersPage() {
                   </div>
                 </div>
 
-                {next && (
+                {o.paymentMode === 'UPI' && o.paymentStatus !== 'SUCCESS' && o.status !== 'CANCELLED' && (
+                  <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                    {o.paymentStatus === 'FAILED'
+                      ? "Mint+ couldn't confirm this UPI payment. Please don't ship."
+                      : "UPI payment not confirmed yet. You can accept and pack, but don't ship until you get the 'Payment received' email."}
+                  </p>
+                )}
+                {next && !(o.paymentMode === 'UPI' && o.paymentStatus !== 'SUCCESS' && next[0] !== 'CONFIRMED') && (
                   <button
                     onClick={() => advance(o)}
                     disabled={busyId === o.id}

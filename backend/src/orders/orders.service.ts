@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PaymentMode, PaymentStatus, OrderStatus, StockMovementReason, type OrderItem, type Prisma } from '@prisma/client';
@@ -15,7 +14,7 @@ import { DELIVERY_RULE_SELECT, isInsideTamilNadu, minOrderOf, ruleDeliveryCharge
 import { financialYearLabel, formatOrderNumber } from './order-number.util.js';
 import { toOrderResponse } from './orders.mapper.js';
 import { PAYMENT_GATEWAY, type PaymentGateway } from './payment/payment-gateway.interface.js';
-import { buildUpiPaymentDetails } from './payment/upi-payment.util.js';
+import { buildUpiPaymentDetails, upiPaymentRef } from './payment/upi-payment.util.js';
 import type { CreateOrderDto, OrderItemInput } from './dto/create-order.dto.js';
 import type { PreviewOrderDto } from './dto/preview-order.dto.js';
 import type { UpdateOrderStatusDto } from './dto/update-order-status.dto.js';
@@ -198,6 +197,8 @@ export class OrdersService {
           couponId,
           couponAmount: totals.couponAmount,
           paymentStatus: PaymentStatus.PENDING,
+          paymentRef:
+            dto.paymentMode === PaymentMode.UPI ? upiPaymentRef(customer.id, dto.items, totals.orderAmount) : null,
           orderStatus: OrderStatus.PLACED,
         },
       });
@@ -304,7 +305,7 @@ export class OrdersService {
     }
 
     if (dto.paymentMode === PaymentMode.UPI) {
-      const upiPayment = await this.getUpiPaymentDetails(order.id, toNumber(order.orderAmount));
+      const upiPayment = await this.getUpiPaymentDetails(order.paymentRef ?? order.id.slice(0, 8).toUpperCase(), toNumber(order.orderAmount));
       return { ...toOrderResponse(order), upiPayment };
     }
 
@@ -315,10 +316,10 @@ export class OrdersService {
    * regenerable at any time since it's fully derived from the order's id and amount. Payment
    * confirmation is manual (admin marks the order paid in the CRM after checking their UPI
    * account), the same trust model as COD. */
-  async getUpiPaymentDetails(orderId: string, orderAmount: number) {
+  async getUpiPaymentDetails(reference: string, orderAmount: number) {
     const vpa = this.config.getOrThrow<string>('UPI_VPA');
     const payeeName = this.config.get<string>('BUSINESS_NAME', 'MintPlus');
-    return buildUpiPaymentDetails({ vpa, payeeName, amount: orderAmount, orderId });
+    return buildUpiPaymentDetails({ vpa, payeeName, amount: orderAmount, reference });
   }
 
   /** Shows the customer the UPI QR/link *before* anything is committed to the database -- an
@@ -327,7 +328,8 @@ export class OrdersService {
    * order exists yet at this point. */
   async previewUpi(customer: Customer, dto: PreviewOrderDto) {
     const totals = await this.preview(customer, dto);
-    const upiPayment = await this.getUpiPaymentDetails(randomUUID(), totals.orderAmount);
+    // Same reference create() stores on the order, so the payment can be matched to it.
+    const upiPayment = await this.getUpiPaymentDetails(upiPaymentRef(customer.id, dto.items, totals.orderAmount), totals.orderAmount);
     return { ...totals, upiPayment };
   }
 

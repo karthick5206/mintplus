@@ -401,6 +401,9 @@ model Order {
   orderNumber     String?       @unique @map("order_number")
   customerId      String        @map("customer_id")
   addressId       String        @map("address_id")
+  // UPI orders: the reference shown in the customer's UPI payment note ("Mint+ MP1A2B3C4D"), so
+  // the payment can be found in the bank/Paytm statement and matched to this order.
+  paymentRef      String?       @map("payment_ref")
   paymentMode     PaymentMode   @map("payment_mode")
   orderAmount     Decimal       @map("order_amount") @db.Decimal(10, 2)
   gstTotal        Decimal       @default(0) @map("gst_total") @db.Decimal(10, 2)

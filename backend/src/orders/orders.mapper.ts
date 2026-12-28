@@ -58,6 +58,7 @@ export function toOrderResponse(order: Order & { items?: OrderItem[]; vendorOrde
     rewardsUsed: toNumber(order.rewardsUsed),
     couponAmount: toNumber(order.couponAmount),
     paymentStatus: order.paymentStatus,
+    paymentRef: order.paymentRef,
     orderStatus: order.orderStatus,
     invoiceUrl: order.invoiceUrl,
     cancelReason: order.cancelReason,

@@ -261,6 +261,19 @@ export default function OrderDetailModal({
             </label>
             <Badge value={order.paymentMode} />
           </div>
+          {order.paymentMode === 'UPI' && (
+            <p className={`mt-2 rounded-lg px-3 py-2 text-xs ${order.paymentStatus === 'SUCCESS' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>
+              {order.paymentStatus === 'SUCCESS' ? (
+                <>UPI payment confirmed{order.paymentRef ? <> · reference <b>{order.paymentRef}</b></> : null}. Sellers can ship.</>
+              ) : (
+                <>
+                  Find a UPI payment of <b>₹{order.orderAmount.toLocaleString('en-IN')}</b>
+                  {order.paymentRef ? <> with the note <b>MintPlus {order.paymentRef}</b></> : null} in your Paytm business app, then set Payment to <b>SUCCESS</b>.
+                  Sellers can't ship until then, and they're emailed when you do.
+                </>
+              )}
+            </p>
+          )}
         </section>
 
         <section className="space-y-4">

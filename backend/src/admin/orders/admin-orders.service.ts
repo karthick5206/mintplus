@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { OrderStatus, StockMovementReason, type PaymentStatus, type Prisma } from '@prisma/client';
+import { OrderStatus, PaymentMode, PaymentStatus, StockMovementReason, type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { toOrderResponse } from '../../orders/orders.mapper.js';
 import { rollupOrderStatus } from '../../orders/vendor-order.util.js';
@@ -63,8 +63,20 @@ export class AdminOrdersService {
   /** Payment is one thing per order (a single checkout), so unlike fulfillment status this stays
    * at the Order level even once an order spans vendors. */
   async updatePaymentStatus(id: string, paymentStatus: PaymentStatus) {
-    await this.assertExists(id);
+    const before = await this.prisma.order.findUnique({ where: { id }, select: { paymentStatus: true, paymentMode: true, customerId: true } });
+    if (!before) throw new NotFoundException('Order not found');
     const updated = await this.prisma.order.update({ where: { id }, data: { paymentStatus }, include: FULL_INCLUDE });
+    // UPI payments are confirmed by hand: tell the customer and the sellers (ship / don't ship).
+    if (
+      before.paymentMode === PaymentMode.UPI &&
+      before.paymentStatus !== paymentStatus &&
+      (paymentStatus === PaymentStatus.SUCCESS || paymentStatus === PaymentStatus.FAILED)
+    ) {
+      this.emailService
+        .notifyPaymentStatus(id, paymentStatus)
+        .then((push) => push && this.pushService.sendToCustomer(before.customerId, { ...push, data: { orderId: id, type: 'ORDER_STATUS' } }))
+        .catch((error) => this.logger.error(`Payment status emails failed for order ${id}: ${(error as Error).message}`));
+    }
     return this.toDetailResponse(updated);
   }
 

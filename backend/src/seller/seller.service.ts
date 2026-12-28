@@ -325,6 +325,15 @@ export class SellerService {
     if (STATUS_RANK[status] <= STATUS_RANK[vo.status]) {
       throw new BadRequestException(`This order is already ${vo.status.toLowerCase()}`);
     }
+    if (
+      (status === OrderStatus.SHIPPED || status === OrderStatus.DELIVERED) &&
+      vo.order.paymentMode === 'UPI' &&
+      vo.order.paymentStatus !== 'SUCCESS'
+    ) {
+      throw new BadRequestException(
+        "Mint+ hasn't confirmed this UPI payment yet. Please wait for the 'Payment received' email before shipping.",
+      );
+    }
     await this.adminOrders.updateVendorOrderStatus(vo.orderId, vo.id, status, 'seller');
     return this.getOrder(seller, vendorOrderId);
   }

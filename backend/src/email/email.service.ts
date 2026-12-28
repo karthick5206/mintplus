@@ -129,7 +129,8 @@ export class EmailService {
          <p>Thank you for shopping on Mint+. Your order <b>${escapeHtml(orderLabel)}</b> is confirmed.</p>
          ${multi ? `<p>Your order comes from <b>${order!.vendorOrders.length} sellers</b>. Each seller packs and delivers their items separately, and we'll email you as each one is on its way.</p>` : ''}
          ${itemsHtml}
-         ${invoiceHtml ?? `<p><b>Total: ${money(summary.orderAmount)}</b> · ${paymentLabel(summary.paymentMode)}</p>`}
+         ${invoiceHtml ?? `<p><b>Total: ${money(summary.orderAmount)}</b> · ${paymentLabel(summary.paymentMode, order?.paymentStatus)}</p>`}
+         ${order && upiUnconfirmed(order) ? `<p style="background:#fff7e6;border-radius:8px;padding:10px 12px">We're checking your UPI payment${order.paymentRef ? ` (reference <b>${escapeHtml(order.paymentRef)}</b>)` : ''}. We'll email you as soon as it's confirmed, and your items are shipped after that.</p>` : ''}
          ${address ? `<p style="margin-top:14px"><b>Delivering to</b><br/>${escapeHtml(address)}</p>` : ''}
          <p style="margin-top:16px">${button(this.orderPageUrl(summary.id), 'Track your order')}
          &nbsp; <a href="${invoiceLink}" style="color:#0a5c96">View / download invoice</a></p>`,
@@ -138,7 +139,9 @@ export class EmailService {
         `New order ${orderLabel} · ${money(summary.orderAmount)}`,
         `<p>New order from <b>${escapeHtml(order?.customer.name ?? customerEmail)}</b> (${escapeHtml(customerEmail)}${order?.customer.mobile ? `, ${escapeHtml(order.customer.mobile)}` : ''}).</p>
          ${itemsHtml}
-         <p><b>Total: ${money(summary.orderAmount)}</b> · ${paymentLabel(summary.paymentMode)}</p>
+         <p><b>Total: ${money(summary.orderAmount)}</b> · ${paymentLabel(summary.paymentMode, order?.paymentStatus)}</p>
+         ${order && upiUnconfirmed(order) ? `<p style="background:#fff7e6;border-radius:8px;padding:10px 12px"><b>Check the UPI payment.</b> Look for <b>${money(summary.orderAmount)}</b> with the note <b>MintPlus ${escapeHtml(order.paymentRef ?? '')}</b> in your Paytm business app, then set Payment to <b>SUCCESS</b> for this order in admin.
+            Sellers have been told not to ship until then, and they get a "Payment received" email when you do.</p>` : ''}
          ${address ? `<p><b>Deliver to:</b> ${escapeHtml(address)}</p>` : ''}
          <p><a href="${invoiceLink}" style="color:#0a5c96">View invoice</a></p>`,
       ),
@@ -172,7 +175,8 @@ export class EmailService {
              <tr><td style="padding:2px 16px 2px 0">Delivery</td><td style="text-align:right">${delivery > 0 ? money(delivery) : 'Free'}</td></tr>
              <tr><td style="padding:4px 16px 2px 0;font-weight:700">Order value</td><td style="text-align:right;font-weight:700">${money(items + delivery)}</td></tr>
            </table>
-           <p style="margin-top:6px">Payment: ${paymentLabel(order.paymentMode)}</p>
+           <p style="margin-top:6px">Payment: ${paymentLabel(order.paymentMode, order.paymentStatus)}</p>
+           ${upiUnconfirmed(order) ? `<p style="background:#fff7e6;border-radius:8px;padding:10px 12px"><b>Please don't ship yet.</b> The customer paid by UPI and Mint+ is confirming the payment. You can accept and pack the order now. We'll email you "Payment received, please ship" as soon as it's confirmed.</p>` : ''}
            <p style="margin-top:14px"><b>Deliver to</b><br/>
            ${escapeHtml(order.customer.name ?? 'Customer')}${order.customer.mobile ? ` · ${escapeHtml(order.customer.mobile)}` : ''}<br/>
            ${escapeHtml(address)}</p>
@@ -322,7 +326,7 @@ export class EmailService {
         `<p>${greeting}</p>
          <p>The Mint+ team has updated ${what} <b>${escapeHtml(orderLabel)}</b>. Here's your order now:</p>
          ${this.itemsBySellerHtml(active)}
-         <p><b>Total: ${money(Number(order.orderAmount))}</b>${Number(order.deliveryTotal) > 0 ? ` (including ${money(Number(order.deliveryTotal))} delivery)` : ''} · ${paymentLabel(order.paymentMode)}</p>
+         <p><b>Total: ${money(Number(order.orderAmount))}</b>${Number(order.deliveryTotal) > 0 ? ` (including ${money(Number(order.deliveryTotal))} delivery)` : ''} · ${paymentLabel(order.paymentMode, order.paymentStatus)}</p>
          <p><b>Delivering to</b><br/>${escapeHtml(address)}</p>
          <p style="color:#6b6864;font-size:13px">If you didn't ask for this change, please contact our team using the details below.</p>
          <p style="margin-top:16px">${button(this.orderPageUrl(order.id), 'View your order')}</p>`,
@@ -339,7 +343,7 @@ export class EmailService {
            <p>The Mint+ team has changed ${kind === 'items' ? 'the items' : 'the delivery address'} for your part of order <b>${escapeHtml(orderLabel)}</b>.
            <b>Please pack and deliver as below</b>, not as in the earlier email.</p>
            ${this.itemsHtml(vo.items)}
-           <p>Order value: <b>${money(items + delivery)}</b> (items ${money(items)} + delivery ${delivery > 0 ? money(delivery) : 'free'}) · ${paymentLabel(order.paymentMode)}</p>
+           <p>Order value: <b>${money(items + delivery)}</b> (items ${money(items)} + delivery ${delivery > 0 ? money(delivery) : 'free'}) · ${paymentLabel(order.paymentMode, order.paymentStatus)}</p>
            <p><b>Deliver to</b><br/>
            ${escapeHtml(order.customer.name ?? 'Customer')}${order.customer.mobile ? ` · ${escapeHtml(order.customer.mobile)}` : ''}<br/>
            ${escapeHtml(address)}</p>
@@ -352,6 +356,52 @@ export class EmailService {
   }
 
   /** The Mint+ team recorded a refund for a cancelled part of an online-paid order. */
+  /** The Mint+ team confirmed (SUCCESS) or rejected (FAILED) a customer's UPI payment. Tells the
+   * customer, and tells every seller still handling a part of the order whether to ship. */
+  async notifyPaymentStatus(orderId: string, status: 'SUCCESS' | 'FAILED'): Promise<{ title: string; body: string } | null> {
+    const order = await this.loadOrderForEmail(orderId);
+    if (!order) return null;
+    const orderLabel = order.orderNumber ?? order.id.slice(0, 8);
+    const amount = money(Number(order.orderAmount));
+    const greeting = order.customer.name ? `Hi ${escapeHtml(order.customer.name)},` : 'Hi,';
+    const active = order.vendorOrders.filter((vo) => vo.status !== 'CANCELLED' && vo.status !== 'DELIVERED');
+    const ok = status === 'SUCCESS';
+
+    await Promise.all([
+      this.send(
+        [order.customer.email],
+        ok ? `Payment received · Order ${orderLabel}` : `We couldn't confirm your payment · Order ${orderLabel}`,
+        ok
+          ? `<p>${greeting}</p>
+             <p>We've received your UPI payment of <b>${amount}</b> for order <b>${escapeHtml(orderLabel)}</b>. Thank you!</p>
+             <p>${active.length > 1 ? 'The sellers will now ship your items, and we' : 'The seller will now ship your items, and we'}'ll email you when they're on the way.</p>
+             <p style="margin-top:16px">${button(this.orderPageUrl(order.id), 'Track your order')}</p>`
+          : `<p>${greeting}</p>
+             <p>We couldn't find your UPI payment of <b>${amount}</b> for order <b>${escapeHtml(orderLabel)}</b>${order.paymentRef ? ` (reference ${escapeHtml(order.paymentRef)})` : ''}, so the order is on hold and won't be shipped yet.</p>
+             <p>If money was taken from your account, please contact us using the details below with a screenshot of the payment, and we'll sort it out.</p>`,
+      ),
+      ...active.map((vo) => {
+        const to = vo.vendor.email?.trim().toLowerCase();
+        if (!to) return Promise.resolve();
+        return this.send(
+          [to],
+          ok ? `Payment received: please ship order ${orderLabel}` : `Payment not received: don't ship order ${orderLabel}`,
+          `<p>Hello ${escapeHtml(vo.vendor.name)},</p>
+           ${ok
+             ? `<p>Mint+ has received the customer's UPI payment for order <b>${escapeHtml(orderLabel)}</b>. <b>Please ship your items now</b> and mark them Shipped in the seller portal.</p>`
+             : `<p>Mint+ could not confirm the customer's UPI payment for order <b>${escapeHtml(orderLabel)}</b>. <b>Please don't ship these items.</b> We'll email you again if the payment is found.</p>`}
+           ${this.itemsHtml(vo.items)}
+           <p style="margin-top:16px">${button(this.sellerOrdersUrl(), 'Open the seller portal')}</p>`,
+          undefined,
+          this.vendorCc().filter((e) => e !== to),
+        );
+      }),
+    ]);
+    return ok
+      ? { title: 'Payment received', body: `We've received your payment for order ${orderLabel}. Your items will be shipped soon.` }
+      : { title: 'Payment not confirmed', body: `We couldn't confirm your UPI payment for order ${orderLabel}. Please contact us.` };
+  }
+
   async notifyRefund(vendorOrderId: string): Promise<void> {
     const vo = await this.prisma.vendorOrder.findUnique({
       where: { id: vendorOrderId },
@@ -690,8 +740,19 @@ function wrapEmailTemplate(preheader: string, bodyHtml: string, brand: EmailBran
 const money = (n: number) =>
   `₹${n.toLocaleString('en-IN', Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-function paymentLabel(mode: string) {
-  return mode === 'COD' ? 'Cash on delivery' : mode === 'UPI' ? 'Paid by UPI' : mode;
+function paymentLabel(mode: string, status?: string) {
+  if (mode === 'COD') return 'Cash on delivery';
+  if (mode === 'UPI') {
+    if (!status || status === 'SUCCESS') return 'Paid by UPI';
+    if (status === 'FAILED') return 'UPI payment not received';
+    return 'UPI (payment being confirmed)';
+  }
+  return mode;
+}
+
+/** A UPI order whose payment the Mint+ team hasn't confirmed yet: sellers must not ship it. */
+function upiUnconfirmed(order: { paymentMode: string; paymentStatus: string }) {
+  return order.paymentMode === 'UPI' && order.paymentStatus !== 'SUCCESS';
 }
 
 function addressText(a: { houseNo: string | null; addressLine: string; landmark: string | null; city: string | null; district: string | null; state: string | null; pincode: string | null } | null) {

@@ -61,7 +61,7 @@ export class OrdersController {
   @Get(':id/upi-payment')
   async getUpiPayment(@CurrentCustomer() customer: Customer, @Param('id') id: string) {
     const order = await this.ordersService.getOne(customer.id, id);
-    return this.ordersService.getUpiPaymentDetails(order.id, order.orderAmount);
+    return this.ordersService.getUpiPaymentDetails(order.paymentRef ?? order.id.slice(0, 8).toUpperCase(), order.orderAmount);
   }
 
   /** Resolves this order's items against the current catalog (today's price/availability) so the

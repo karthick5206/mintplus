@@ -67,6 +67,8 @@ export interface AdminOrder {
   rewardsUsed: number;
   couponAmount: number;
   paymentStatus: PaymentStatus;
+  /** UPI only: the reference the customer's payment note carries ("MintPlus MP1A2B3C4D"). */
+  paymentRef?: string | null;
   orderStatus: OrderStatus;
   invoiceUrl: string | null;
   cancelReason: string | null;
