@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { VendorStatus } from '@prisma/client';
 import { AdminJwtAuthGuard } from '../auth/guards/admin-jwt-auth.guard.js';
 import { AdminVendorsService } from './admin-vendors.service.js';
 import { UpsertVendorDto } from './dto/upsert-vendor.dto.js';
+import { CreateSellerLoginDto, SetSellerPasswordDto } from './dto/seller-login.dto.js';
 
 @ApiTags('admin-vendors')
 @ApiBearerAuth()
@@ -40,5 +41,26 @@ export class AdminVendorsController {
   @Post(':id/suspend')
   suspend(@Param('id') id: string) {
     return this.adminVendorsService.setStatus(id, VendorStatus.SUSPENDED);
+  }
+
+  /** Seller-portal logins for this vendor. */
+  @Get(':id/logins')
+  listLogins(@Param('id') id: string) {
+    return this.adminVendorsService.listLogins(id);
+  }
+
+  @Post(':id/logins')
+  createLogin(@Param('id') id: string, @Body() dto: CreateSellerLoginDto) {
+    return this.adminVendorsService.createLogin(id, dto);
+  }
+
+  @Patch(':id/logins/:loginId/password')
+  setLoginPassword(@Param('id') id: string, @Param('loginId') loginId: string, @Body() dto: SetSellerPasswordDto) {
+    return this.adminVendorsService.setLoginPassword(id, loginId, dto.password);
+  }
+
+  @Delete(':id/logins/:loginId')
+  deleteLogin(@Param('id') id: string, @Param('loginId') loginId: string) {
+    return this.adminVendorsService.deleteLogin(id, loginId);
   }
 }

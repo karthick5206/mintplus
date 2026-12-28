@@ -10,5 +10,6 @@ import { AdminOrdersService } from './admin-orders.service.js';
   imports: [AdminAuthModule, EmailModule, InvoicesModule, PushModule],
   controllers: [AdminOrdersController],
   providers: [AdminOrdersService],
+  exports: [AdminOrdersService],
 })
 export class AdminOrdersModule {}

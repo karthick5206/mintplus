@@ -119,6 +119,8 @@ export interface Product {
   imageUrls: string[];
   isTopSelling: boolean;
   isActive: boolean;
+  approvalStatus?: ProductApproval;
+  approvalNote?: string | null;
   stockQuantity: number;
   lowStockThreshold: number | null;
   averageRating: number | null;
@@ -158,9 +160,24 @@ export interface Vendor {
   status: VendorStatus;
   showGst: boolean;
   showDelivery: boolean;
+  slug: string | null;
+  logoUrl: string | null;
+  tagline: string | null;
+  about: string | null;
+  instagram: string | null;
+  whatsapp: string | null;
   createdAt: string;
-  _count?: { products: number; categories: number };
+  _count?: { products: number; categories: number; sellerLogins?: number };
 }
+
+export interface SellerLogin {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+}
+
+export type ProductApproval = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface Supplier {
   id: string;

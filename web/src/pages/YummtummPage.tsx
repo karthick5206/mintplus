@@ -10,6 +10,10 @@ import ProductCard from '../components/ProductCard';
  * whichever vendor owns the most of these category names is treated as Yummtumm.
  */
 const CATEGORY_COPY: Record<string, { blurb: string; fallbackImage: string }> = {
+  fruitcakes: {
+    blurb: "Eggless, alcohol-free fruit cake, packed with cherries, almonds and pecans.",
+    fallbackImage: "/yummtumm/fruit-cake-loaf.jpg",
+  },
   cookies: {
     blurb: 'Classic cookies baked fresh, perfect for snacking, sharing and gifting.',
     fallbackImage: '/yummtumm/mark.svg',
@@ -23,7 +27,7 @@ const CATEGORY_COPY: Record<string, { blurb: string; fallbackImage: string }> = 
     fallbackImage: '/yummtumm/fruit-cake-closeup.jpg',
   },
 };
-const CATEGORY_ORDER = ['cookies', 'cup cakes', 'tea cakes'];
+const CATEGORY_ORDER = ["fruitcakes", "cookies", "cup cakes", "tea cakes"];
 
 const WHY = [
   { title: 'Baked to order', text: 'Every order is baked fresh for you, not pulled from a shelf.', icon: 'oven' },
@@ -33,7 +37,7 @@ const WHY = [
 ] as const;
 
 const STEPS = [
-  { num: '1', title: 'Pick your treats', text: 'Browse cookies, cup cakes and tea cakes below.' },
+  { num: '1', title: 'Pick your treats', text: 'Browse fruitcakes, cookies, cup cakes and tea cakes below.' },
   { num: '2', title: 'Add to cart', text: 'Mix and match. Add a note for gifts or celebrations.' },
   { num: '3', title: 'Pay your way', text: 'Cash on delivery, UPI or online payment.' },
   { num: '4', title: 'Enjoy', text: 'Freshly baked and delivered to your door.' },
@@ -98,7 +102,7 @@ export default function YummtummPage() {
   const [products, setProducts] = useState<Record<string, Product[]>>({});
 
   useEffect(() => {
-    document.title = 'Yummtumm Delights – Cookies, Cup cakes & Tea cakes | MintPlus';
+    document.title = 'Yummtumm Delights – Eggless Cakes, Cookies & Cup cakes | MintPlus';
     (async () => {
       try {
         const cats = pickYummtummCategories(await api.get<Category[]>('catalog/categories'));
@@ -118,23 +122,44 @@ export default function YummtummPage() {
     })();
   }, []);
 
-  const teaCakes = categories.find((c) => c.name.trim().toLowerCase() === 'tea cakes');
+  const teaCakes =
+    categories.find((c) => c.name.trim().toLowerCase() === "fruitcakes") ??
+    categories.find((c) => c.name.trim().toLowerCase() === "tea cakes");
   const hasProducts = Object.values(products).some((p) => p.length > 0);
 
   return (
     <div className="space-y-12 font-yt-body text-yt-cocoa sm:space-y-16">
       {/* Hero */}
-      <section className="overflow-hidden rounded-3xl bg-yt-cocoa">
-        <div className="grid items-center md:grid-cols-2">
-          <div className="space-y-5 p-7 sm:p-10">
-            <img src="/yummtumm/logo-on-dark.svg" alt="Yummtumm Delights" className="h-14 w-auto sm:h-16" />
-            <h1 className="font-yt-display text-4xl font-semibold leading-tight text-yt-cream sm:text-5xl">
-              Homemade cookies &amp; cakes, <span className="text-yt-pink">baked fresh to order</span>
+      <section className="relative overflow-hidden rounded-3xl bg-yt-cocoa text-yt-cream">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 15% 20%, rgba(244,166,188,.35) 0, transparent 40%), radial-gradient(circle at 85% 80%, rgba(232,122,54,.35) 0, transparent 45%)',
+          }}
+          aria-hidden="true"
+        />
+        <div className="relative grid items-center gap-8 p-6 sm:p-10 md:grid-cols-[1fr_minmax(0,440px)] md:gap-10">
+          <div className="space-y-5">
+            <img src="/yummtumm/logo-on-dark.svg" alt="Yummtumm Delights" className="h-12 w-auto sm:h-14" />
+            <span className="inline-block rounded-full bg-yt-pink/25 px-3 py-1 text-sm font-bold text-yt-pink">
+              Homemade · Eggless · 100% vegetarian
+            </span>
+            <h1 className="font-yt-display text-4xl font-semibold leading-tight sm:text-5xl">
+              Homemade bakes, <span className="text-yt-pink">baked fresh to order</span>
             </h1>
-            <p className="max-w-md text-base font-medium text-[#e8d6c8] sm:text-lg">
-              Cookies, cup cakes and tea cakes, baked fresh and delivered through MintPlus.
+            <p className="max-w-lg text-base font-medium text-[#e8d6c8] sm:text-lg">
+              Cookies, cup cakes, tea cakes and fruit cake packed with fruit and nuts. No egg, no alcohol,
+              delivered across Chennai by MintPlus.
             </p>
-            <div className="flex flex-wrap gap-3">
+            <ul className="flex flex-wrap gap-2 text-sm font-bold">
+              {['No egg', 'No alcohol', 'No maida', 'No white sugar', '100% vegetarian'].map((t) => (
+                <li key={t} className="rounded-full border border-yt-cream/30 px-3 py-1">
+                  ✓ {t}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-3 pt-1">
               <a
                 href="#shop"
                 className="rounded-full bg-yt-tangerine-dark px-6 py-3 font-bold text-white transition hover:bg-[#9a4415]"
@@ -143,16 +168,17 @@ export default function YummtummPage() {
               </a>
               <Link
                 to="/contact-us"
-                className="rounded-full border-2 border-yt-cream/60 px-6 py-3 font-bold text-yt-cream transition hover:bg-yt-cream hover:text-yt-cocoa"
+                className="rounded-full border-2 border-yt-cream/50 px-6 py-3 font-bold text-yt-cream transition hover:bg-yt-cream hover:text-yt-cocoa"
               >
-                Custom orders
+                Custom order
               </Link>
             </div>
           </div>
+
           <img
             src="/yummtumm/fruit-cake-loaf.jpg"
             alt="Fruit cake loaf with cherries, almonds and pecans, fresh from the oven"
-            className="h-64 w-full object-cover sm:h-80 md:h-full md:min-h-[420px]"
+            className="order-first mx-auto aspect-[4/3] w-full max-w-[440px] rounded-3xl object-cover shadow-xl md:order-none"
           />
         </div>
       </section>
@@ -161,9 +187,9 @@ export default function YummtummPage() {
       <section id="shop" className="scroll-mt-24 space-y-5">
         <div>
           <h2 className="font-yt-display text-3xl font-semibold">Shop the bakery</h2>
-          <p className="mt-1 text-yt-muted">Three ways to make someone's day.</p>
+          <p className="mt-1 text-yt-muted">Something for every celebration.</p>
         </div>
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {(categories.length
             ? categories
             : CATEGORY_ORDER.map((k) => ({ id: '', name: k[0].toUpperCase() + k.slice(1), imageUrl: null }) as Category)
@@ -202,25 +228,25 @@ export default function YummtummPage() {
         </div>
       </section>
 
-      {/* Christmas special */}
+      {/* Fruit cake */}
       <section className="overflow-hidden rounded-3xl bg-yt-sand">
         <div className="grid items-center gap-0 md:grid-cols-[2fr_3fr]">
           <img
-            src="/yummtumm/christmas-cakes.jpg"
-            alt="A tray of fruit cakes under a decorated Christmas tree"
+            src="/yummtumm/fruit-cake-closeup.jpg"
+            alt="Close-up of a fruit cake slice with cherries, almonds and pecans"
             className="h-80 w-full object-cover md:h-full md:max-h-[520px]"
           />
           <div className="space-y-4 p-7 sm:p-10">
             <span className="inline-block rounded-full bg-yt-pink/30 px-3 py-1 text-sm font-bold text-yt-cocoa">
-              Christmas special
+              Bestseller
             </span>
-            <h2 className="font-yt-display text-3xl font-semibold sm:text-4xl">Fruit cakes for the festive season</h2>
+            <h2 className="font-yt-display text-3xl font-semibold sm:text-4xl">Fruit cake, packed with goodness</h2>
             <p className="text-lg font-medium text-yt-muted">
-              Golden loaf cakes packed with glacé cherries, almonds, pecans and raisins. Share one with family, or
-              gift a box to friends this Christmas.
+              Eggless, alcohol-free loaf cakes packed with glacé cherries, almonds, pecans and raisins. Share one with family, or
+              gift a box to friends.
             </p>
             <ul className="grid gap-2 font-bold sm:grid-cols-2">
-              {['Loaded with fruit & nuts', 'Baked fresh to order', 'Ready to gift', 'Perfect with tea or coffee'].map(
+              {['Loaded with fruit & nuts', 'No egg, no alcohol', 'Ready to gift', 'Perfect with tea or coffee'].map(
                 (t) => (
                   <li key={t} className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 flex-none rounded-full bg-yt-tangerine" aria-hidden="true" />
@@ -234,7 +260,7 @@ export default function YummtummPage() {
                 to={teaCakes ? `/category/${teaCakes.id}` : '/contact-us'}
                 className="inline-block rounded-full bg-yt-cocoa px-6 py-3 font-bold text-yt-cream transition hover:bg-black"
               >
-                {teaCakes ? 'Order fruit cakes' : 'Ask about fruit cakes'}
+                {teaCakes ? 'Order fruit cake' : 'Ask about fruit cake'}
               </Link>
             </div>
           </div>
@@ -264,7 +290,7 @@ export default function YummtummPage() {
             <section className="rounded-2xl border-2 border-dashed border-yt-cookie bg-yt-cream p-8 text-center">
               <h2 className="font-yt-display text-2xl font-semibold">Fresh batches coming soon</h2>
               <p className="mx-auto mt-2 max-w-md font-medium text-yt-muted">
-                Our cookies, cup cakes and tea cakes will appear here shortly. Want something now? Send us a custom
+                Our fruitcakes, cookies, cup cakes and tea cakes will appear here shortly. Want something now? Send us a custom
                 order request.
               </p>
               <Link
@@ -289,28 +315,6 @@ export default function YummtummPage() {
               <p className="text-sm font-medium text-yt-muted">{w.text}</p>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* Gallery */}
-      <section className="space-y-5">
-        <h2 className="font-yt-display text-3xl font-semibold">Fresh from our oven</h2>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <img
-            src="/yummtumm/fruit-cake-loaf.jpg"
-            alt="Fruit cake loaves cooling in paper moulds"
-            className="col-span-2 h-56 w-full rounded-2xl object-cover sm:h-72"
-          />
-          <img
-            src="/yummtumm/fruit-cake-closeup.jpg"
-            alt="Close-up of a fruit cake topped with cherries and almonds"
-            className="h-56 w-full rounded-2xl object-cover sm:h-72"
-          />
-          <img
-            src="/yummtumm/christmas-cakes.jpg"
-            alt="Fruit cakes on a tray by the Christmas tree"
-            className="h-56 w-full rounded-2xl object-cover sm:h-72"
-          />
         </div>
       </section>
 

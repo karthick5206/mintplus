@@ -56,6 +56,16 @@ export class EmailService {
     );
   }
 
+  async sendSellerPasswordReset(toEmail: string, resetLink: string): Promise<void> {
+    await this.send(
+      [toEmail],
+      'Reset your Mint+ Seller password',
+      `<p>A password reset was requested for your Mint+ seller account.</p>
+       <p style="margin:16px 0"><a href="${resetLink}" style="background:#db261f;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600">Reset password</a></p>
+       <p style="color:#6b7280;font-size:12px">This link expires in 30 minutes. If you didn't request this, you can ignore this email -- your password won't change.</p>`,
+    );
+  }
+
   async sendWelcomeEmail(toEmail: string, name: string): Promise<void> {
     await this.send(
       [toEmail],
@@ -124,6 +134,62 @@ export class EmailService {
          <p><a href="${invoiceLink}" style="color:#db261f">View invoice</a></p>`,
       ),
     ]);
+  }
+
+  /** One email per seller in the order, to the seller's registered email, listing only that
+   * seller's items plus the delivery details they need to fulfil it. CC goes to the Mint+ team
+   * (VENDOR_ORDER_CC, comma-separated). A seller with no email on file gets nothing -- the team
+   * still sees the order through the normal admin email. */
+  async notifyVendorsOfOrder(orderId: string): Promise<void> {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        customer: { select: { name: true, email: true, mobile: true } },
+        address: true,
+        vendorOrders: { include: { vendor: { select: { name: true, email: true } }, items: true } },
+      },
+    });
+    if (!order) return;
+
+    const cc = this.config
+      .get<string>('VENDOR_ORDER_CC', 'parthanbdl@gmail.com,mintplus.circle@gmail.com')
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    const sellerPortal = `${this.config.get<string>('SELLER_PORTAL_URL', 'https://seller.mintplus.co.in')}/seller/orders`;
+    const appBaseUrl = this.config.get<string>('APP_BASE_URL', 'http://localhost:3000');
+    const orderLabel = order.orderNumber ?? order.id.slice(0, 8);
+    const a = order.address;
+    const addressText = [a.houseNo, a.addressLine, a.landmark, a.city, a.district, a.state, a.pincode]
+      .filter(Boolean)
+      .join(', ');
+    const money = (n: number) => `Rs ${n.toFixed(2)}`;
+
+    await Promise.all(
+      order.vendorOrders.map((vo) => {
+        const to = vo.vendor.email?.trim().toLowerCase();
+        if (!to) return Promise.resolve();
+        const itemsHtml = orderItemsHtml(
+          vo.items.map((i) => ({ productName: i.units ? `${i.productNameSnapshot} (${i.units})` : i.productNameSnapshot, quantity: i.quantity, productLogo: i.productLogoSnapshot })),
+          appBaseUrl,
+        );
+        const total = Number(vo.subtotal) + Number(vo.gstTotal) + Number(vo.deliveryTotal);
+        return this.send(
+          [to],
+          `New Mint+ order #${orderLabel} for ${vo.vendor.name}`,
+          `<p>Hello ${escapeHtml(vo.vendor.name)},</p>
+           <p>You have a new order on Mint+. Please accept it in the seller portal and get it ready.</p>
+           ${itemsHtml}
+           <p><b>Your order value: ${money(total)}</b> · Payment: ${escapeHtml(order.paymentMode)}</p>
+           <p style="margin-top:14px"><b>Deliver to</b><br/>
+           ${escapeHtml(order.customer.name ?? 'Customer')}${order.customer.mobile ? ` · ${escapeHtml(order.customer.mobile)}` : ''}<br/>
+           ${escapeHtml(addressText)}</p>
+           <p style="margin-top:16px"><a href="${sellerPortal}" style="color:#0369a1;font-weight:bold">Open your orders in the seller portal</a></p>`,
+          undefined,
+          cc.filter((e) => e !== to),
+        );
+      }),
+    );
   }
 
   async notifyOrderStatusChanged(customerEmail: string, orderId: string, status: string): Promise<void> {
@@ -228,7 +294,12 @@ export class EmailService {
   }
 
   private async sendToAdmins(subject: string, html: string): Promise<void> {
-    const admins = await this.prisma.adminUser.findMany({ select: { email: true } });
+    // Seller (VENDOR) logins live in the same table but must never receive store-wide mail
+    // (every order and customer) -- they get only their own orders via notifyVendorsOfOrder.
+    const admins = await this.prisma.adminUser.findMany({
+      where: { role: { not: 'VENDOR' } },
+      select: { email: true },
+    });
     if (admins.length === 0) return;
     await this.send(
       admins.map((a) => a.email),
@@ -237,7 +308,13 @@ export class EmailService {
     );
   }
 
-  private async send(toEmails: string[], subject: string, bodyHtml: string, attachments?: EmailAttachment[]): Promise<void> {
+  private async send(
+    toEmails: string[],
+    subject: string,
+    bodyHtml: string,
+    attachments?: EmailAttachment[],
+    ccEmails: string[] = [],
+  ): Promise<void> {
     const token = this.config.get<string>('ZEPTOMAIL_TOKEN');
     const fromAddress = this.config.get<string>('ZEPTOMAIL_FROM_EMAIL');
     if (!token || !fromAddress) {
@@ -258,6 +335,7 @@ export class EmailService {
     const body = {
       from: { address: fromAddress, name: this.config.get<string>('ZEPTOMAIL_FROM_NAME', brand.businessName) },
       to: toEmails.map((email) => ({ email_address: { address: email } })),
+      ...(ccEmails.length ? { cc: ccEmails.map((email) => ({ email_address: { address: email } })) } : {}),
       subject,
       htmlbody: wrapEmailTemplate(subject, bodyHtml, brand),
       ...(attachments?.length
@@ -287,7 +365,9 @@ export class EmailService {
         this.logger.error(`ZeptoMail send failed (${response.status}): ${text}`);
         return;
       }
-      this.logger.log(`Email "${subject}" sent to ${toEmails.join(', ')} via ZeptoMail`);
+      this.logger.log(
+        `Email "${subject}" sent to ${toEmails.join(', ')}${ccEmails.length ? ` (cc ${ccEmails.join(', ')})` : ''} via ZeptoMail`,
+      );
     } catch (error) {
       // Never let an email-provider outage block auth/order flows.
       this.logger.error(`ZeptoMail request threw: ${(error as Error).message}`);

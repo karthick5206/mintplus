@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { AdminRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { EmailService } from '../../email/email.service.js';
 import { signToken, verifyToken } from '../../common/signed-token.util.js';
@@ -29,6 +30,9 @@ export class AdminAuthService {
     if (!matches) {
       throw new UnauthorizedException('Invalid email or password');
     }
+    if (admin.role === AdminRole.VENDOR) {
+      throw new UnauthorizedException('This is a seller account. Sign in at the seller portal instead.');
+    }
 
     const payload: AdminJwtPayload = { sub: admin.id, email: admin.email, role: admin.role };
     const accessToken = await this.jwt.signAsync(payload, {
@@ -47,7 +51,7 @@ export class AdminAuthService {
    * addresses have an admin account. */
   async forgotPassword(email: string): Promise<void> {
     const admin = await this.prisma.adminUser.findUnique({ where: { email } });
-    if (!admin) return;
+    if (!admin || admin.role === AdminRole.VENDOR) return;
 
     const secret = this.config.getOrThrow<string>('ADMIN_JWT_SECRET');
     const token = signToken(admin.id, secret, RESET_TOKEN_TTL_MS);

@@ -146,3 +146,16 @@ export interface Order {
   vendorOrders: VendorOrder[];
   upiPayment?: UpiPaymentDetails;
 }
+
+/** Public seller profile from GET catalog/vendors (only approved sellers with a shop page). */
+export interface Vendor {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  tagline: string | null;
+  about: string | null;
+  instagram: string | null;
+  whatsapp: string | null;
+  productCount: number;
+}

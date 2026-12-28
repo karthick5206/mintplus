@@ -1,17 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-brand-50: #fef2f1;
-  --color-brand-100: #fde3e1;
-  --color-brand-400: #e6534a;
-  --color-brand-500: #db261f;
-  --color-brand-600: #c31f19;
-  --color-brand-700: #a11812;
+  /* 2026-12 redesign: blue from the Mint+ logo tile is the brand and action colour (white text on
+     brand-500 is 5.9:1). Red moved to "offer" and is used only for discounts and the cart badge. */
+  --color-brand-50: #eef6fb;
+  --color-brand-100: #d8ebf6;
+  --color-brand-400: #2f8fc8;
+  --color-brand-500: #0369a1;
+  --color-brand-600: #075985;
+  --color-brand-700: #0a4a72;
+  --color-logo: #0a5c96;
+  --color-logo-ring: #7cc4f0;
 
-  --color-accent-500: #0382c7;
-  --color-accent-600: #026da5;
+  --color-offer-50: #fde7e5;
+  --color-offer-500: #c8251d;
+  --color-offer-600: #a81e17;
+
+  --color-save-50: #e7f5ec;
+  --color-save-700: #15703a;
+
+  --color-accent-500: #0369a1;
+  --color-accent-600: #075985;
 
   /* Yummtumm Delights seller page (/yummtumm). Fonts are SIL OFL, files in public/yummtumm. */
   --font-yt-display: "Fredoka", "Inter", system-ui, sans-serif;

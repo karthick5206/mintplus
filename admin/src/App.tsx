@@ -19,6 +19,17 @@ import ReturnsPage from './pages/ReturnsPage';
 import ReportsPage from './pages/ReportsPage';
 import InvoicesPage from './pages/InvoicesPage';
 import ReviewsPage from './pages/ReviewsPage';
+import {
+  SellerAuthProvider,
+  SellerForgotPasswordPage,
+  SellerLoginPage,
+  SellerProtected,
+  SellerResetPasswordPage,
+} from './pages/seller/SellerAuth';
+import SellerLayout from './pages/seller/SellerLayout';
+import SellerDashboardPage from './pages/seller/SellerDashboardPage';
+import SellerProductsPage from './pages/seller/SellerProductsPage';
+import SellerOrdersPage from './pages/seller/SellerOrdersPage';
 
 export default function App() {
   return (
@@ -50,6 +61,31 @@ export default function App() {
             <Route path="/invoices" element={<InvoicesPage />} />
             <Route path="/reviews" element={<ReviewsPage />} />
           </Route>
+          {/* Seller portal: each vendor's own login, products and orders. */}
+          <Route
+            path="/seller/*"
+            element={
+              <SellerAuthProvider>
+                <Routes>
+                  <Route path="login" element={<SellerLoginPage />} />
+                  <Route path="forgot-password" element={<SellerForgotPasswordPage />} />
+                  <Route path="reset-password" element={<SellerResetPasswordPage />} />
+                  <Route
+                    element={
+                      <SellerProtected>
+                        <SellerLayout />
+                      </SellerProtected>
+                    }
+                  >
+                    <Route index element={<SellerDashboardPage />} />
+                    <Route path="products" element={<SellerProductsPage />} />
+                    <Route path="orders" element={<SellerOrdersPage />} />
+                  </Route>
+                  <Route path="*" element={<Navigate to="/seller" replace />} />
+                </Routes>
+              </SellerAuthProvider>
+            }
+          />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </AuthProvider>

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.mintplus.shared.network.dto.AddressDto
 import com.mintplus.shared.viewmodel.CheckoutViewModel
 import com.mintplus.shared.viewmodel.PaymentMode
+import com.mintplus.ui.components.rememberShowGst
 import com.mintplus.ui.components.formatRupees
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.PrimaryButton
@@ -261,16 +262,25 @@ private fun CouponSuggestionRow(name: String, code: String, discount: Double, de
 
 @Composable
 private fun OrderSummaryCard(uiState: com.mintplus.shared.viewmodel.CheckoutUiState) {
+    val showGst = rememberShowGst()
     Card(
         shape = MaterialTheme.shapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 5.dp),
     ) {
         Column(modifier = Modifier.padding(MintSpacing.md), verticalArrangement = Arrangement.spacedBy(MintSpacing.xs)) {
             val preview = uiState.preview
-            SummaryRow("Subtotal", preview?.subtotal ?: 0.0)
-            if (uiState.couponAmount > 0) SummaryRow("Coupon discount", -uiState.couponAmount)
-            SummaryRow("Taxable value", preview?.taxableTotal ?: 0.0)
-            SummaryRow("GST", preview?.gstTotal ?: 0.0)
+            if (showGst) {
+                SummaryRow("Subtotal", preview?.subtotal ?: 0.0)
+                if (uiState.couponAmount > 0) SummaryRow("Coupon discount", -uiState.couponAmount)
+                SummaryRow("Taxable value", preview?.taxableTotal ?: 0.0)
+                SummaryRow("GST", preview?.gstTotal ?: 0.0)
+            } else {
+                // GST display is off: items at their final price, no tax lines. Item total minus
+                // coupon plus delivery still adds up to the server's order amount.
+                val coupon = ((preview?.subtotal ?: 0.0) - (preview?.taxableTotal ?: 0.0)).coerceAtLeast(0.0)
+                SummaryRow("Item total", (preview?.taxableTotal ?: 0.0) + (preview?.gstTotal ?: 0.0) + coupon)
+                if (coupon > 0) SummaryRow("Coupon discount", -coupon)
+            }
             SummaryRow("Delivery", preview?.deliveryTotal ?: 0.0)
             SummaryRow("Total", preview?.orderAmount ?: 0.0, emphasize = true)
         }

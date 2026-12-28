@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.mintplus.shared.domain.CartLineItem
 import com.mintplus.shared.domain.CartSummary
 import com.mintplus.shared.viewmodel.CartViewModel
+import com.mintplus.ui.components.rememberShowGst
 import com.mintplus.ui.components.AddToCartControl
 import com.mintplus.ui.components.EmptyState
 import com.mintplus.ui.components.NetworkImage
@@ -70,6 +71,7 @@ fun CartScreen(
     viewModel: CartViewModel = koinViewModel(),
 ) {
     val cart by viewModel.cartSummary.collectAsState()
+    val showGst = rememberShowGst()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -103,7 +105,7 @@ fun CartScreen(
         },
         bottomBar = {
             if (cart.items.isNotEmpty()) {
-                CheckoutBar(total = cart.grandTotal, onCheckout = onCheckout)
+                CheckoutBar(total = cart.grandTotal, showGst = showGst, onCheckout = onCheckout)
             }
         },
     ) { padding ->
@@ -133,7 +135,7 @@ fun CartScreen(
                         onRemove = { viewModel.remove(item.productId) },
                     )
                 }
-                item { BillSummary(cart) }
+                item { BillSummary(cart, showGst) }
             }
         }
     }
@@ -234,7 +236,7 @@ private fun CartItemRow(
 }
 
 @Composable
-private fun BillSummary(cart: CartSummary) {
+private fun BillSummary(cart: CartSummary, showGst: Boolean) {
     val extended = LocalMintExtendedColors.current
     Surface(
         shape = MaterialTheme.shapes.medium,
@@ -244,8 +246,13 @@ private fun BillSummary(cart: CartSummary) {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Bill details", style = MaterialTheme.typography.titleMedium)
-            BillRow("Item total (before GST)", formatRupees(cart.subtotal))
-            BillRow("GST", formatRupees(cart.gstTotal))
+            if (showGst) {
+                BillRow("Item total (before GST)", formatRupees(cart.subtotal))
+                BillRow("GST", formatRupees(cart.gstTotal))
+            } else {
+                // GST display is off: show the same final item prices as the list, no tax line.
+                BillRow("Item total", formatRupees(cart.subtotal + cart.gstTotal))
+            }
             if (cart.deliveryTotal > 0) {
                 BillRow("Delivery", formatRupees(cart.deliveryTotal))
             } else {
@@ -275,7 +282,7 @@ private fun BillRow(label: String, value: String, valueColor: Color = MaterialTh
 
 /** Sticky bar: grand total on the left, checkout on the right. */
 @Composable
-private fun CheckoutBar(total: Double, onCheckout: () -> Unit) {
+private fun CheckoutBar(total: Double, showGst: Boolean, onCheckout: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 12.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -283,7 +290,7 @@ private fun CheckoutBar(total: Double, onCheckout: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(formatRupees(total), style = MaterialTheme.typography.titleLarge)
-                Text("Total incl. GST", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (showGst) "Total incl. GST" else "Total", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             PrimaryButton(text = "Checkout", onClick = onCheckout, modifier = Modifier.weight(1.3f))
         }

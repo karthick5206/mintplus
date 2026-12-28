@@ -7,6 +7,8 @@ const COLORS: Record<string, string> = {
   PENDING: 'bg-slate-100 text-slate-700',
   SUCCESS: 'bg-green-50 text-green-700',
   FAILED: 'bg-red-50 text-red-700',
+  APPROVED: 'bg-green-50 text-green-700',
+  REJECTED: 'bg-red-50 text-red-700',
 };
 
 export default function Badge({ value }: { value: string }) {

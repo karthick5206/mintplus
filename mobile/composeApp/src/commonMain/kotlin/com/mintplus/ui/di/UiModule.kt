@@ -15,6 +15,7 @@ import com.mintplus.shared.viewmodel.ProductDetailViewModel
 import com.mintplus.shared.viewmodel.ProductListViewModel
 import com.mintplus.shared.viewmodel.ProfileViewModel
 import com.mintplus.shared.viewmodel.WishlistViewModel
+import com.mintplus.shared.viewmodel.StoreViewModel
 import org.koin.dsl.module
 
 val uiModule = module {
@@ -30,6 +31,7 @@ val uiModule = module {
     factory { AddEditAddressViewModel(get()) }
     factory { WishlistViewModel(get()) }
     factory { CategoryListViewModel(get()) }
+    factory { (slug: String) -> StoreViewModel(get(), slug) }
     factory { OrdersListViewModel(get(), get()) }
     factory { (orderId: String) -> OrderDetailViewModel(get(), get(), orderId) }
     factory { (orderId: String?) -> ContactViewModel(get(), get(), orderId) }

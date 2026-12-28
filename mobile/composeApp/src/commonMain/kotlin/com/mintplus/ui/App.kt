@@ -17,6 +17,7 @@ import com.mintplus.ui.navigation.isTabRoot
 import com.mintplus.ui.navigation.rememberNavigator
 import com.mintplus.ui.platform.rememberShareTextLauncher
 import com.mintplus.ui.platform.rememberUrlOpener
+import com.mintplus.ui.screens.store.StoreScreen
 import com.mintplus.ui.screens.account.AccountScreen
 import com.mintplus.ui.screens.account.AddEditAddressScreen
 import com.mintplus.ui.screens.account.AddressListScreen
@@ -156,6 +157,15 @@ fun App() {
                             onCategoryClick = { category -> navigator.push(Screen.ProductList(category.id, category.name)) },
                             onProductClick = { productId -> navigator.push(Screen.ProductDetail(productId)) },
                             onSeeAllCategories = { navigator.push(Screen.CategoryList) },
+                            onSellerClick = { vendor -> vendor.slug?.let { navigator.push(Screen.Store(it, vendor.name)) } },
+                        )
+
+                        is Screen.Store -> StoreScreen(
+                            slug = screen.slug,
+                            title = screen.title,
+                            onBack = { navigator.pop() },
+                            onProductClick = { productId -> navigator.push(Screen.ProductDetail(productId)) },
+                            openUrl = openUrl,
                         )
 
                         is Screen.Search -> SearchScreen(

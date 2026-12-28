@@ -42,6 +42,15 @@ enum OrderStatus {
 enum AdminRole {
   ADMIN
   STAFF
+  /// A seller's own login: signs in to the seller portal only and sees only its vendor's data.
+  VENDOR
+}
+
+/// New products added by a seller start PENDING (and inactive) until Mint+ approves them.
+enum ProductApproval {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum VendorStatus {
@@ -84,8 +93,14 @@ model AdminUser {
   passwordHash String
   name         String
   role         AdminRole @default(STAFF)
+  /// Set only for role VENDOR: the vendor this seller login belongs to.
+  vendorId     String?   @map("vendor_id")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+
+  vendor Vendor? @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
 
   @@map("admin_users")
 }
@@ -183,12 +198,21 @@ model Vendor {
   status          VendorStatus @default(APPROVED)
   showGst         Boolean      @default(true) @map("show_gst")
   showDelivery    Boolean      @default(true) @map("show_delivery")
+  // Public shop profile (mintplus.co.in/store/<slug> and the app's seller row). A vendor without
+  // a slug has no public shop page and is left out of the seller list.
+  slug            String?      @unique
+  logoUrl         String?      @map("logo_url")
+  tagline         String?
+  about           String?
+  instagram       String?
+  whatsapp        String?
   createdAt       DateTime     @default(now()) @map("created_at")
 
   categories     Category[]
   products       Product[]
   vendorOrders   VendorOrder[]
   purchaseOrders PurchaseOrder[]
+  sellerLogins   AdminUser[]
 
   @@map("vendors")
 }
@@ -238,6 +262,9 @@ model Product {
   imageUrls      String[] @map("image_urls")
   isTopSelling   Boolean  @default(false) @map("is_top_selling")
   isActive       Boolean  @default(true) @map("is_active")
+  approvalStatus ProductApproval @default(APPROVED) @map("approval_status")
+  /// Reason shown to the seller when a product is rejected.
+  approvalNote   String?  @map("approval_note")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 

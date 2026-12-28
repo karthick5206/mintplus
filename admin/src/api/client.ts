@@ -32,7 +32,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (response.status === 401) {
     setToken(null);
-    window.location.href = '/login';
+    // The seller portal lives in this app too; never bounce a seller to the admin sign-in.
+    if (!window.location.pathname.startsWith('/seller')) window.location.href = '/login';
     throw new ApiError('Unauthorized', 401);
   }
 

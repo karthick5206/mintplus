@@ -4,6 +4,8 @@ import { api, resolveImageUrl } from '../api/client';
 import type { Order, OrderItem, ReorderResult } from '../api/types';
 import { useCart } from '../context/CartContext';
 import Badge from '../components/Badge';
+import { formatRupees } from '../utils/money';
+import { useShowGst } from '../utils/useShowGst';
 
 function OrderItemRow({ item }: { item: OrderItem }) {
   const image = resolveImageUrl(item.productLogo);
@@ -18,12 +20,13 @@ function OrderItemRow({ item }: { item: OrderItem }) {
           Qty {item.quantity} {item.units ? `· ${item.units}` : ''}
         </p>
       </div>
-      <p className="font-semibold text-slate-800">₹{(item.price * item.quantity).toFixed(2)}</p>
+      <p className="font-semibold text-slate-800">{formatRupees((item.price * item.quantity))}</p>
     </div>
   );
 }
 
 export default function OrderDetailPage() {
+  const showGst = useShowGst();
   const { id } = useParams();
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -101,7 +104,7 @@ export default function OrderDetailPage() {
         <div className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           {order.cancelReason && <p>{order.cancelReason}</p>}
           <p className="mt-1 font-semibold">
-            Refund amount: ₹{(order.paymentStatus === 'SUCCESS' ? order.orderAmount : 0).toFixed(2)}
+            Refund amount: {formatRupees((order.paymentStatus === 'SUCCESS' ? order.orderAmount : 0))}
             {order.paymentStatus !== 'SUCCESS' &&
               ' (Cash on delivery — no payment was collected, so no refund is applicable.)'}
           </p>
@@ -134,23 +137,25 @@ export default function OrderDetailPage() {
 
       <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
         <div className="space-y-1.5 text-sm">
-          <div className="flex justify-between text-slate-600">
+          {showGst && (
+            <div className="flex justify-between text-slate-600">
             <span>GST</span>
-            <span>₹{order.gstTotal.toFixed(2)}</span>
+            <span>{formatRupees(order.gstTotal)}</span>
           </div>
+          )}
           <div className="flex justify-between text-slate-600">
             <span>Delivery</span>
-            <span>₹{order.deliveryTotal.toFixed(2)}</span>
+            <span>{formatRupees(order.deliveryTotal)}</span>
           </div>
           {order.couponAmount > 0 && (
             <div className="flex justify-between text-green-700">
               <span>Coupon discount</span>
-              <span>−₹{order.couponAmount.toFixed(2)}</span>
+              <span>−{formatRupees(order.couponAmount)}</span>
             </div>
           )}
           <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-900">
             <span>Total ({order.paymentMode})</span>
-            <span>₹{order.orderAmount.toFixed(2)}</span>
+            <span>{formatRupees(order.orderAmount)}</span>
           </div>
         </div>
       </div>

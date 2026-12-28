@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { StockMovementReason } from '@prisma/client';
+import { ProductApproval, StockMovementReason } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { recordStockMovement } from '../../common/stock.util.js';
 import { EmailService } from '../../email/email.service.js';
@@ -18,14 +18,16 @@ export class AdminProductsService {
     private readonly stockAlertsService: StockAlertsService,
   ) {}
 
-  async list(page = 1, limit = 50) {
+  async list(page = 1, limit = 50, approval?: ProductApproval) {
+    const where = approval ? { approvalStatus: approval } : {};
     const [items, total] = await Promise.all([
       this.prisma.product.findMany({
+        where,
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      this.prisma.product.count(),
+      this.prisma.product.count({ where }),
     ]);
     return { items: items.map(toAdminProductResponse), page, limit, total };
   }
@@ -42,8 +44,39 @@ export class AdminProductsService {
   }
 
   async update(id: string, dto: Partial<UpsertProductDto>) {
+    const existing = await this.assertExists(id);
+    // An admin switching a seller's pending/rejected product on is an approval.
+    const approval =
+      dto.isActive === true && existing.approvalStatus !== ProductApproval.APPROVED
+        ? { approvalStatus: ProductApproval.APPROVED, approvalNote: null }
+        : {};
+    const product = await this.prisma.product.update({ where: { id }, data: { ...dto, ...approval } });
+    return toAdminProductResponse(product);
+  }
+
+  pendingCount() {
+    return this.prisma.product
+      .count({ where: { approvalStatus: ProductApproval.PENDING } })
+      .then((count) => ({ count }));
+  }
+
+  /** Publishes a seller's product on the storefront. */
+  async approve(id: string) {
     await this.assertExists(id);
-    const product = await this.prisma.product.update({ where: { id }, data: dto });
+    const product = await this.prisma.product.update({
+      where: { id },
+      data: { approvalStatus: ProductApproval.APPROVED, approvalNote: null, isActive: true },
+    });
+    return toAdminProductResponse(product);
+  }
+
+  /** Keeps the product off the storefront; the note tells the seller what to fix. */
+  async reject(id: string, note: string) {
+    await this.assertExists(id);
+    const product = await this.prisma.product.update({
+      where: { id },
+      data: { approvalStatus: ProductApproval.REJECTED, approvalNote: note, isActive: false },
+    });
     return toAdminProductResponse(product);
   }
 

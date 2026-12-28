@@ -6,10 +6,12 @@ export default function ImageUploadField({
   label,
   value,
   onChange,
+  upload = uploadImage,
 }: {
   label: string;
   value: string;
   onChange: (url: string) => void;
+  upload?: (file: File) => Promise<{ url: string }>;
 }) {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +25,7 @@ export default function ImageUploadField({
     setError(null);
     setIsUploading(true);
     try {
-      const { url } = await uploadImage(file);
+      const { url } = await upload(file);
       onChange(url);
     } catch {
       setError('Upload failed. Try a smaller PNG/JPEG/WEBP file (max 5MB).');

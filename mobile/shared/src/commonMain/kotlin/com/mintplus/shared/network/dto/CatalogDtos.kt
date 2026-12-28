@@ -15,6 +15,7 @@ data class CategoryDto(
 data class ProductDto(
     val id: String,
     val vendorId: String,
+    val vendorName: String? = null,
     val categoryId: String,
     val name: String,
     val description: String? = null,
@@ -48,4 +49,19 @@ data class ProductPageDto(
     val page: Int,
     val limit: Int,
     val total: Int,
+)
+
+/** A seller's public shop profile (GET catalog/vendors). Every field past id/name is optional so
+ * an older or partial backend response still parses. */
+@Serializable
+data class VendorDto(
+    val id: String,
+    val name: String,
+    val slug: String? = null,
+    val logoUrl: String? = null,
+    val tagline: String? = null,
+    val about: String? = null,
+    val instagram: String? = null,
+    val whatsapp: String? = null,
+    val productCount: Int = 0,
 )

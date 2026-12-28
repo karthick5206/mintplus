@@ -46,6 +46,12 @@ import androidx.compose.ui.unit.dp
 import com.mintplus.shared.network.dto.BannerDto
 import com.mintplus.shared.network.dto.CategoryDto
 import com.mintplus.shared.network.dto.ProductDto
+import com.mintplus.shared.network.dto.VendorDto
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import com.mintplus.shared.viewmodel.HomeViewModel
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.FullScreenLoading
@@ -64,6 +70,7 @@ fun HomeScreen(
     onCategoryClick: (CategoryDto) -> Unit,
     onProductClick: (String) -> Unit,
     onSeeAllCategories: () -> Unit,
+    onSellerClick: (VendorDto) -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -79,7 +86,10 @@ fun HomeScreen(
             else -> HomeContent(
                 banners = uiState.banners,
                 categories = uiState.categories,
+                vendors = uiState.vendors,
                 topSelling = uiState.topSelling,
+                newArrivals = uiState.newArrivals,
+                onSellerClick = onSellerClick,
                 onCategoryClick = onCategoryClick,
                 onProductClick = onProductClick,
                 onSeeAllCategories = onSeeAllCategories,
@@ -100,7 +110,7 @@ private fun HomeHeader(onSearchClick: () -> Unit) {
             ) {
                 MintLogo(markSize = 34.dp)
                 Text(
-                    "Groceries & essentials,\ndelivered to your door",
+                    "Shop local makers,\ndelivered to your door",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.End,
@@ -124,7 +134,7 @@ private fun HomeHeader(onSearchClick: () -> Unit) {
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
-                        "Search oils, pulses, bakes…",
+                        "Search products or sellers",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 10.dp),
@@ -140,7 +150,10 @@ private fun HomeHeader(onSearchClick: () -> Unit) {
 private fun HomeContent(
     banners: List<BannerDto>,
     categories: List<CategoryDto>,
+    vendors: List<VendorDto>,
     topSelling: List<ProductDto>,
+    newArrivals: List<ProductDto>,
+    onSellerClick: (VendorDto) -> Unit,
     onCategoryClick: (CategoryDto) -> Unit,
     onProductClick: (String) -> Unit,
     onSeeAllCategories: () -> Unit,
@@ -159,6 +172,13 @@ private fun HomeContent(
                     HomeBannerCarousel(banners = banners)
                 }
 
+                if (vendors.isNotEmpty()) {
+                    Column {
+                        SectionHeader(title = "Shop by seller")
+                        SellerRail(vendors, onSellerClick)
+                    }
+                }
+
                 Column {
                     SectionHeader(title = "Shop by category", actionLabel = "See all", onAction = onSeeAllCategories)
                     CategoryRail(categories, onCategoryClick)
@@ -171,6 +191,73 @@ private fun HomeContent(
         }
         items(topSelling, key = { it.id }) { product ->
             ProductCard(product = product, onClick = { onProductClick(product.id) })
+        }
+        if (newArrivals.isNotEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                SectionHeader(title = "New on Mint+", modifier = Modifier.padding(top = 10.dp))
+            }
+            items(newArrivals, key = { "new-" + it.id }) { product ->
+                ProductCard(product = product, onClick = { onProductClick(product.id) })
+            }
+        }
+    }
+}
+
+private val StoryRing = Brush.sweepGradient(listOf(Color(0xFF0369A1), Color(0xFF7CC4F0), Color(0xFF0369A1)))
+
+/** Story-style round seller logos; each opens that seller's shop. */
+@Composable
+private fun SellerRail(vendors: List<VendorDto>, onSellerClick: (VendorDto) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        items(vendors, key = { it.id }) { vendor ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .width(80.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onSellerClick(vendor) },
+            ) {
+                SellerAvatar(vendor, size = 72)
+                Text(
+                    text = vendor.name,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SellerAvatar(vendor: VendorDto, size: Int) {
+    Box(
+        modifier = Modifier
+            .size(size.dp)
+            .border(2.5.dp, StoryRing, CircleShape)
+            .padding(4.dp)
+            .clip(CircleShape)
+            .background(Color.White),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (vendor.logoUrl.isNullOrBlank()) {
+            Text(
+                vendor.name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() },
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                color = Color(0xFF0A5C96),
+            )
+        } else {
+            NetworkImage(
+                url = vendor.logoUrl,
+                contentDescription = vendor.name,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize().background(Color.White).padding(6.dp),
+            )
         }
     }
 }
@@ -221,7 +308,7 @@ private val TRUST_ITEMS = listOf(
     TrustItem(Icons.Outlined.Verified, "Quality\nchecked"),
     TrustItem(Icons.Outlined.LocalShipping, "Doorstep\ndelivery"),
     TrustItem(Icons.Outlined.Payments, "Cash or UPI\non delivery"),
-    TrustItem(Icons.Outlined.ReceiptLong, "GST\ninvoice"),
+    TrustItem(Icons.Outlined.ReceiptLong, "Bill with\nevery order"),
 )
 
 @Composable

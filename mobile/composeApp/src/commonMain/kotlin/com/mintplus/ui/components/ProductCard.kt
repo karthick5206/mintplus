@@ -114,6 +114,16 @@ fun ProductCard(product: ProductDto, modifier: Modifier = Modifier, onClick: () 
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
+            product.vendorName?.takeIf { it.isNotBlank() && !it.equals("Mintplus", ignoreCase = true) }?.let {
+                Text(
+                    "by ${it}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = if (product.units.isNullOrBlank()) 8.dp else 2.dp),
+                )
+            }
             Text(
                 text = product.name,
                 style = MaterialTheme.typography.titleSmall,

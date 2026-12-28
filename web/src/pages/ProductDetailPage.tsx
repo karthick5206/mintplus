@@ -4,7 +4,8 @@ import { api, ApiError, resolveImageUrl } from '../api/client';
 import type { Product } from '../api/types';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { priceWithTax, taxRate } from '../utils/pricing';
+import { shopperPrice, taxRate } from "../utils/pricing";
+import { formatRupees } from "../utils/money";
 import ImageLightbox from '../components/ImageLightbox';
 import ProductReviews from '../components/ProductReviews';
 import { StarRating } from '../components/StarRating';
@@ -71,10 +72,8 @@ export default function ProductDetailPage() {
     .map((url) => resolveImageUrl(url))
     .filter((url): url is string => Boolean(url));
   const image = images[activeImage];
-  const discountPercent =
-    product.mrp > product.price && product.mrp > 0
-      ? Math.round(((product.mrp - product.price) / product.mrp) * 100)
-      : 0;
+  const price = shopperPrice(product);
+  const discountPercent = price.savePercent;
 
   return (
     <div>
@@ -85,12 +84,12 @@ export default function ProductDetailPage() {
           onClick={() => image && setLightboxOpen(true)}
         >
           {image ? (
-            <img src={image} alt={product.name} className="h-full w-full cursor-zoom-in object-cover" />
+            <img src={image} alt={product.name} className="h-full w-full cursor-zoom-in object-contain p-4" />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-slate-300">No image</div>
           )}
           {discountPercent > 0 && (
-            <span className="absolute left-3 top-3 rounded bg-green-600 px-2 py-1 text-xs font-bold text-white">
+            <span className="absolute left-3 top-3 rounded-md bg-offer-500 px-2 py-1 text-xs font-extrabold text-white">
               {discountPercent}% OFF
             </span>
           )}
@@ -136,16 +135,20 @@ export default function ProductDetailPage() {
         )}
 
         <div className="mt-4 flex items-baseline gap-3">
-          <span className="text-3xl font-extrabold text-brand-500">₹{product.price.toFixed(2)}</span>
-          {product.mrp > product.price && (
-            <span className="text-lg text-slate-400 line-through">₹{product.mrp.toFixed(2)}</span>
+          <span className="text-3xl font-extrabold text-slate-900">{formatRupees(price.pay)}</span>
+          {price.mrp !== null && (
+            <span className="text-base text-slate-500 line-through">MRP {formatRupees(price.mrp)}</span>
           )}
         </div>
-        {taxRate(product) > 0 && (
-          <p className="mt-1 text-sm text-slate-500">
-            ₹{priceWithTax(product).toFixed(2)} incl. GST ({taxRate(product)}%)
-          </p>
-        )}
+        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+          {price.savePercent > 0 && (
+            <span className="rounded-md bg-save-50 px-2 py-1 font-bold text-save-700">
+              You save {formatRupees(price.saveAmount)} ({price.savePercent}%)
+            </span>
+          )}
+          <span className="text-slate-500">{taxRate(product) > 0 ? "Inclusive of all taxes" : "No GST on this item"}</span>
+          {product.deliveryCost <= 0 && <span className="font-semibold text-save-700">· Free delivery</span>}
+        </div>
 
         {product.lowStock && (
           <p className="mt-2 text-sm font-medium text-amber-600">
@@ -183,7 +186,7 @@ export default function ProductDetailPage() {
         {product.description && <p className="mt-4 text-sm leading-relaxed text-slate-600">{product.description}</p>}
 
         <div className="mt-6 flex items-center gap-4">
-          <div className="flex items-center rounded-lg border border-slate-300">
+          <div className="flex items-center rounded-xl border border-slate-300">
             <button
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               className="px-3 py-2 text-lg text-slate-600 hover:bg-slate-50"
@@ -204,9 +207,9 @@ export default function ProductDetailPage() {
               setAdded(true);
               setTimeout(() => setAdded(false), 1500);
             }}
-            className="flex-1 rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600"
+            className="flex-1 rounded-xl bg-brand-500 py-3 font-bold text-white hover:bg-brand-600"
           >
-            {added ? 'Added ✓' : 'Add to cart'}
+            {added ? "Added ✓" : `Add to cart · ${formatRupees(price.pay * quantity)}`}
           </button>
         </div>
       </div>

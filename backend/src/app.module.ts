@@ -32,6 +32,7 @@ import { AdminInvoicesModule } from './admin/invoices/admin-invoices.module.js';
 import { AdminReviewsModule } from './admin/reviews/admin-reviews.module.js';
 import { InvoicesModule } from './invoices/invoices.module.js';
 import { ContactModule } from './contact/contact.module.js';
+import { SellerModule } from './seller/seller.module.js';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { ContactModule } from './contact/contact.module.js';
     AdminReviewsModule,
     InvoicesModule,
     ContactModule,
+    SellerModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -141,7 +141,7 @@ fun OrderDetailScreen(orderId: String, onBack: () -> Unit, onNeedHelp: () -> Uni
 
                     Card(shape = MaterialTheme.shapes.medium, elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, pressedElevation = 5.dp)) {
                         Column(modifier = Modifier.padding(MintSpacing.md), verticalArrangement = Arrangement.spacedBy(MintSpacing.xs)) {
-                            SummaryLine("GST", order.gstTotal)
+                            if (order.showGst) SummaryLine("GST", order.gstTotal)
                             SummaryLine("Delivery", order.deliveryTotal)
                             if (order.couponAmount > 0) SummaryLine("Coupon discount", -order.couponAmount)
                             HorizontalDivider(modifier = Modifier.padding(vertical = MintSpacing.xs))

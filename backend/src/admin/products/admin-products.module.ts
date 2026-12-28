@@ -9,5 +9,6 @@ import { AdminProductsService } from './admin-products.service.js';
   imports: [AdminAuthModule, EmailModule, StockAlertsModule],
   controllers: [AdminProductsController],
   providers: [AdminProductsService],
+  exports: [AdminProductsService],
 })
 export class AdminProductsModule {}

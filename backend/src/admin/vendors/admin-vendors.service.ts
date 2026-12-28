@@ -1,7 +1,12 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { VendorStatus } from '@prisma/client';
+import { AdminRole, VendorStatus } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { UpsertVendorDto } from './dto/upsert-vendor.dto.js';
+import type { CreateSellerLoginDto } from './dto/seller-login.dto.js';
+
+const BCRYPT_ROUNDS = 10;
+const LOGIN_SELECT = { id: true, name: true, email: true, createdAt: true } as const;
 
 @Injectable()
 export class AdminVendorsService {
@@ -9,7 +14,7 @@ export class AdminVendorsService {
 
   list() {
     return this.prisma.vendor.findMany({
-      include: { _count: { select: { products: true, categories: true } } },
+      include: { _count: { select: { products: true, categories: true, sellerLogins: true } } },
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -47,6 +52,58 @@ export class AdminVendorsService {
   async setStatus(id: string, status: VendorStatus) {
     await this.assertExists(id);
     return this.prisma.vendor.update({ where: { id }, data: { status } });
+  }
+
+  async listLogins(vendorId: string) {
+    await this.assertExists(vendorId);
+    return this.prisma.adminUser.findMany({
+      where: { vendorId, role: AdminRole.VENDOR },
+      select: LOGIN_SELECT,
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  async createLogin(vendorId: string, dto: CreateSellerLoginDto) {
+    await this.assertExists(vendorId);
+    const email = dto.email.trim().toLowerCase();
+    const existing = await this.prisma.adminUser.findUnique({ where: { email } });
+    if (existing) {
+      throw new ConflictException('This email already has a Mint+ admin or seller login');
+    }
+    return this.prisma.adminUser.create({
+      data: {
+        name: dto.name.trim(),
+        email,
+        passwordHash: await bcrypt.hash(dto.password, BCRYPT_ROUNDS),
+        role: AdminRole.VENDOR,
+        vendorId,
+      },
+      select: LOGIN_SELECT,
+    });
+  }
+
+  async setLoginPassword(vendorId: string, loginId: string, password: string) {
+    await this.assertLogin(vendorId, loginId);
+    await this.prisma.adminUser.update({
+      where: { id: loginId },
+      data: { passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS) },
+    });
+    return { success: true };
+  }
+
+  async deleteLogin(vendorId: string, loginId: string) {
+    await this.assertLogin(vendorId, loginId);
+    await this.prisma.adminUser.delete({ where: { id: loginId } });
+    return { success: true };
+  }
+
+  /** Only ever touches VENDOR logins of this vendor, never a Mint+ admin account. */
+  private async assertLogin(vendorId: string, loginId: string) {
+    const login = await this.prisma.adminUser.findFirst({ where: { id: loginId, vendorId, role: AdminRole.VENDOR } });
+    if (!login) {
+      throw new NotFoundException('Seller login not found');
+    }
+    return login;
   }
 
   private async assertExists(id: string) {

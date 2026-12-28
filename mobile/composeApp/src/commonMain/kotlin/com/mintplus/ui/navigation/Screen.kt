@@ -19,6 +19,7 @@ sealed interface Screen {
     data object CategoryList : Screen
     data class ProductList(val categoryId: String?, val title: String) : Screen
     data class ProductDetail(val productId: String) : Screen
+    data class Store(val slug: String, val title: String) : Screen
     data object Cart : Screen
     data object Checkout : Screen
     data class OrderConfirmation(val orderId: String) : Screen

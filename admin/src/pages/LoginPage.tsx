@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../api/client';
+import PasswordInput from '../components/PasswordInput';
 import LogoMark from '../components/LogoMark';
 
 export default function LoginPage() {
@@ -45,8 +46,7 @@ export default function LoginPage() {
         />
 
         <label className="mb-1 block text-sm font-medium text-slate-700">Password</label>
-        <input
-          type="password"
+        <PasswordInput
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}

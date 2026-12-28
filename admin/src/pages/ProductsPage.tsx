@@ -49,16 +49,21 @@ export default function ProductsPage() {
   const [adjustQuantity, setAdjustQuantity] = useState('');
   const [adjustReason, setAdjustReason] = useState('');
   const [isSavingAdjustment, setIsSavingAdjustment] = useState(false);
+  // "Waiting for approval" tab: products sellers added through the seller portal.
+  const [showPendingOnly, setShowPendingOnly] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
 
-  async function load() {
+  async function load(pendingOnly = showPendingOnly) {
     setIsLoading(true);
     try {
-      const [productsResult, categoriesResult, vendorsResult] = await Promise.all([
-        api.get<Paginated<Product>>('admin/products'),
+      const [productsResult, categoriesResult, vendorsResult, pending] = await Promise.all([
+        api.get<Paginated<Product>>(pendingOnly ? 'admin/products?approval=PENDING&limit=200' : 'admin/products'),
         api.get<Category[]>('admin/categories'),
         api.get<Vendor[]>('admin/vendors'),
+        api.get<{ count: number }>('admin/products/pending-count'),
       ]);
       setProducts(productsResult.items);
+      setPendingCount(pending.count);
       setCategories(categoriesResult);
       setVendors(vendorsResult);
     } catch {
@@ -71,6 +76,14 @@ export default function ProductsPage() {
   useEffect(() => {
     load();
   }, []);
+
+  // "Add product" home-screen shortcut of the installed Mint+ Admin app opens /products?new=1.
+  useEffect(() => {
+    if (isLoading || !new URLSearchParams(window.location.search).has('new')) return;
+    window.history.replaceState(null, '', '/products');
+    openCreate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading]);
 
   function openCreate() {
     setEditing(null);
@@ -147,6 +160,28 @@ export default function ProductsPage() {
     }
   }
 
+  async function approve(product: Product) {
+    setError(null);
+    try {
+      await api.post(`admin/products/${product.id}/approve`);
+      await load();
+    } catch {
+      setError('Failed to approve product');
+    }
+  }
+
+  async function reject(product: Product) {
+    const note = prompt(`What should ${vendorName(product.vendorId)} fix in "${product.name}"? The seller will see this.`);
+    if (!note || note.trim().length < 3) return;
+    setError(null);
+    try {
+      await api.post(`admin/products/${product.id}/reject`, { note: note.trim() });
+      await load();
+    } catch {
+      setError('Failed to reject product');
+    }
+  }
+
   async function deactivate(id: string) {
     if (!confirm('Deactivate this product?')) return;
     await api.delete(`admin/products/${id}`);
@@ -218,6 +253,30 @@ export default function ProductsPage() {
         >
           Add product
         </button>
+      </div>
+
+      <div className="mb-4 flex gap-2">
+        {[
+          [false, 'All products'],
+          [true, `Waiting for approval (${pendingCount})`],
+        ].map(([pending, text]) => (
+          <button
+            key={String(pending)}
+            onClick={() => {
+              setShowPendingOnly(pending as boolean);
+              load(pending as boolean);
+            }}
+            className={`rounded-full border px-3 py-1 text-xs font-medium ${
+              showPendingOnly === pending
+                ? 'border-red-600 bg-red-50 text-red-700'
+                : pending && pendingCount > 0
+                  ? 'border-amber-300 bg-amber-50 text-amber-800'
+                  : 'border-slate-200 bg-white text-slate-600'
+            }`}
+          >
+            {text as string}
+          </button>
+        ))}
       </div>
 
       {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
@@ -298,7 +357,13 @@ export default function ProductsPage() {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      {product.isActive ? (
+                      {product.approvalStatus === 'PENDING' ? (
+                        <span className="text-xs font-medium text-amber-600">Awaiting approval</span>
+                      ) : product.approvalStatus === 'REJECTED' ? (
+                        <span className="text-xs text-red-500" title={product.approvalNote ?? ''}>
+                          Sent back
+                        </span>
+                      ) : product.isActive ? (
                         <span className="text-xs text-green-600">Active</span>
                       ) : (
                         <span className="text-xs text-red-500">Inactive</span>
@@ -306,6 +371,18 @@ export default function ProductsPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-3 text-xs font-medium">
+                        {product.approvalStatus && product.approvalStatus !== 'APPROVED' && (
+                          <>
+                            <button onClick={() => approve(product)} className="text-green-700 hover:underline">
+                              Approve
+                            </button>
+                            {product.approvalStatus === 'PENDING' && (
+                              <button onClick={() => reject(product)} className="text-amber-700 hover:underline">
+                                Send back
+                              </button>
+                            )}
+                          </>
+                        )}
                         <button onClick={() => openEdit(product)} className="text-slate-600 hover:underline">
                           Edit
                         </button>

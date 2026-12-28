@@ -4,6 +4,8 @@ import { api, ApiError } from '../api/client';
 import type { Address, Order, PaymentMode, UpiPaymentDetails } from '../api/types';
 import { useCart } from '../context/CartContext';
 import AddressForm from '../components/AddressForm';
+import { formatRupees } from '../utils/money';
+import { useShowGst } from '../utils/useShowGst';
 
 interface PreviewCoupon {
   code: string;
@@ -30,6 +32,7 @@ interface OrderPreview {
 }
 
 export default function CheckoutPage() {
+  const showGst = useShowGst();
   const { items, clear, totals } = useCart();
   const navigate = useNavigate();
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -263,7 +266,7 @@ export default function CheckoutPage() {
                       {s.name} <span className="font-mono text-xs text-slate-500">({s.code})</span>
                     </p>
                     <p className="text-xs text-slate-500">
-                      Save ₹{s.discount.toFixed(2)}
+                      Save {formatRupees(s.discount)}
                       {s.description ? ` · ${s.description}` : ''}
                     </p>
                   </div>
@@ -292,7 +295,7 @@ export default function CheckoutPage() {
           {couponError && <p className="mt-2 text-xs text-red-600">{couponError}</p>}
           {preview?.coupon && (
             <p className="mt-2 text-xs text-green-700">
-              {preview.coupon.name} applied: −₹{preview.coupon.offerAmount.toFixed(2)}
+              {preview.coupon.name} applied: −{formatRupees(preview.coupon.offerAmount)}
             </p>
           )}
         </section>
@@ -301,31 +304,55 @@ export default function CheckoutPage() {
       <div className="h-fit rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="mb-3 text-sm font-semibold text-slate-700">Order summary</h2>
         <div className="space-y-1.5 text-sm">
-          <div className="flex justify-between text-slate-600">
-            <span>Subtotal</span>
-            <span>₹{(preview?.subtotal ?? 0).toFixed(2)}</span>
-          </div>
-          {preview?.coupon && (
-            <div className="flex justify-between text-green-700">
-              <span>Coupon discount</span>
-              <span>−₹{preview.coupon.offerAmount.toFixed(2)}</span>
-            </div>
+          {showGst ? (
+            <>
+              <div className="flex justify-between text-slate-600">
+                <span>Subtotal</span>
+                <span>{formatRupees((preview?.subtotal ?? 0))}</span>
+              </div>
+              {preview?.coupon && (
+                <div className="flex justify-between text-green-700">
+                  <span>Coupon discount</span>
+                  <span>−{formatRupees(preview.coupon.offerAmount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-slate-600">
+                <span>Taxable value</span>
+                <span>{formatRupees((preview?.taxableTotal ?? 0))}</span>
+              </div>
+              <div className="flex justify-between text-slate-600">
+                <span>GST</span>
+                <span>{formatRupees((preview?.gstTotal ?? 0))}</span>
+              </div>
+            </>
+          ) : (
+            // GST display is off: final item prices, no tax lines. Item total - coupon + delivery
+            // still equals the server's order amount.
+            (() => {
+              const coupon = Math.max(0, (preview?.subtotal ?? 0) - (preview?.taxableTotal ?? 0));
+              return (
+                <>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Item total</span>
+                    <span>{formatRupees((preview?.taxableTotal ?? 0) + (preview?.gstTotal ?? 0) + coupon)}</span>
+                  </div>
+                  {coupon > 0 && (
+                    <div className="flex justify-between text-green-700">
+                      <span>Coupon discount</span>
+                      <span>−{formatRupees(coupon)}</span>
+                    </div>
+                  )}
+                </>
+              );
+            })()
           )}
           <div className="flex justify-between text-slate-600">
-            <span>Taxable value</span>
-            <span>₹{(preview?.taxableTotal ?? 0).toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between text-slate-600">
-            <span>GST</span>
-            <span>₹{(preview?.gstTotal ?? 0).toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between text-slate-600">
             <span>Delivery</span>
-            <span>₹{(preview?.deliveryTotal ?? 0).toFixed(2)}</span>
+            <span>{formatRupees((preview?.deliveryTotal ?? 0))}</span>
           </div>
           <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-900">
             <span>Total</span>
-            <span>₹{(preview?.orderAmount ?? 0).toFixed(2)}</span>
+            <span>{formatRupees((preview?.orderAmount ?? 0))}</span>
           </div>
         </div>
         {error && <p className="mt-3 text-xs text-red-600">{error}</p>}

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PaymentMode, PaymentStatus, OrderStatus, StockMovementReason, type OrderItem, type Prisma } from '@prisma/client';
 import type { Customer } from '@prisma/client';
@@ -22,6 +22,8 @@ type ResolvedLine = OrderLineInput & { productId: string; quantity: number; vend
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly couponsService: CouponsService,
@@ -229,6 +231,10 @@ export class OrdersService {
         quantity: item.quantity,
         productLogo: item.productLogoSnapshot,
       })),
+    });
+
+    await this.emailService.notifyVendorsOfOrder(order.id).catch((error) => {
+      this.logger.error(`Seller order email failed for ${order.id}: ${(error as Error).message}`);
     });
 
     if (dto.paymentMode === PaymentMode.ONLINE) {

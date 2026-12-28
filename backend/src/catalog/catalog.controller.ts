@@ -23,6 +23,16 @@ export class CatalogController {
     return this.catalogService.getProduct(id);
   }
 
+  @Get('vendors')
+  listVendors() {
+    return this.catalogService.listVendors();
+  }
+
+  @Get('vendors/:slug')
+  getVendor(@Param('slug') slug: string) {
+    return this.catalogService.getVendor(slug);
+  }
+
   @Get('banners')
   listBanners() {
     return this.catalogService.listBanners();

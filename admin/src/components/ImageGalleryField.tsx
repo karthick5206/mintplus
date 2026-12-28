@@ -6,10 +6,12 @@ export default function ImageGalleryField({
   label,
   values,
   onChange,
+  upload = uploadImages,
 }: {
   label: string;
   values: string[];
   onChange: (urls: string[]) => void;
+  upload?: (files: File[]) => Promise<{ urls: string[] }>;
 }) {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +25,7 @@ export default function ImageGalleryField({
     setError(null);
     setIsUploading(true);
     try {
-      const { urls } = await uploadImages(files);
+      const { urls } = await upload(files);
       onChange([...values, ...urls]);
     } catch {
       setError('Upload failed. Try smaller PNG/JPEG/WEBP files (max 5MB each, up to 10 at a time).');

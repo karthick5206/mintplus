@@ -21,6 +21,7 @@ import RefundPolicyPage from './pages/RefundPolicyPage';
 import DeleteAccountPage from './pages/DeleteAccountPage';
 import ContactUsPage from './pages/ContactUsPage';
 import YummtummPage from './pages/YummtummPage';
+import StorePage from './pages/StorePage';
 import SigninPage from './pages/auth/SigninPage';
 import SignupPage from './pages/auth/SignupPage';
 import OtpPage from './pages/auth/OtpPage';
@@ -43,6 +44,7 @@ export default function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/yummtumm" element={<YummtummPage />} />
+              <Route path="/store/:slug" element={<StorePage />} />
               <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
               <Route path="/terms-and-conditions" element={<TermsPage />} />
               <Route path="/refund-policy" element={<RefundPolicyPage />} />

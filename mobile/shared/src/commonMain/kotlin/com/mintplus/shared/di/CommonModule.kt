@@ -5,6 +5,7 @@ import com.mintplus.shared.cache.MintDatabase
 import com.mintplus.shared.data.AuthRepository
 import com.mintplus.shared.data.CartRepository
 import com.mintplus.shared.data.SessionStore
+import com.mintplus.shared.data.ShopConfigRepository
 import com.mintplus.shared.network.AccountApi
 import com.mintplus.shared.network.AddressApi
 import com.mintplus.shared.network.AuthApi
@@ -43,6 +44,7 @@ val commonModule = module {
 
     single { MintDatabase(get<DatabaseDriverFactory>().createDriver()) }
     single { CartRepository(get()) }
+    single { ShopConfigRepository(get()) }
     single { AuthRepository(get(), get(), get(), get(), get(), get()) }
     single { PaymentLauncher() }
 }

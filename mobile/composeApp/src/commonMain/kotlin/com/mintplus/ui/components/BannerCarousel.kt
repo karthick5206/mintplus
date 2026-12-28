@@ -47,7 +47,7 @@ fun HomeBannerCarousel(banners: List<BannerDto>, modifier: Modifier = Modifier) 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(2.25f)
+                    .aspectRatio(3f) // banners are 1800x600; any other ratio crops the seller logo at the edge
                     .clip(MaterialTheme.shapes.medium),
             ) {
                 NetworkImage(

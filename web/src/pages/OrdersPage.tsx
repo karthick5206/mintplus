@@ -4,6 +4,7 @@ import { api } from '../api/client';
 import type { Order, ReorderResult } from '../api/types';
 import { useCart } from '../context/CartContext';
 import Badge from '../components/Badge';
+import { formatRupees } from '../utils/money';
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -56,7 +57,7 @@ export default function OrdersPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
-                  <p className="font-semibold text-slate-800">₹{order.orderAmount.toFixed(2)}</p>
+                  <p className="font-semibold text-slate-800">{formatRupees(order.orderAmount)}</p>
                   <Badge value={order.orderStatus} />
                 </div>
               </Link>

@@ -10,6 +10,11 @@ export class ListProductsQuery {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @IsString()
+  vendorId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
   @Type(() => Boolean)
   @IsBoolean()
   topSelling?: boolean;

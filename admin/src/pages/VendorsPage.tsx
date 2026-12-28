@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import type { Vendor } from '../api/types';
 import Modal from '../components/Modal';
+import SellerLoginsModal from '../components/SellerLoginsModal';
+import ImageUploadField from '../components/ImageUploadField';
 
 const EMPTY_FORM = {
   name: '',
@@ -12,6 +14,12 @@ const EMPTY_FORM = {
   businessAddress: '',
   showGst: true,
   showDelivery: true,
+  slug: '',
+  logoUrl: '',
+  tagline: '',
+  about: '',
+  instagram: '',
+  whatsapp: '',
 };
 
 export default function VendorsPage() {
@@ -21,6 +29,7 @@ export default function VendorsPage() {
   const [editing, setEditing] = useState<Vendor | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [loginsFor, setLoginsFor] = useState<Vendor | null>(null);
 
   async function load() {
     setIsLoading(true);
@@ -54,6 +63,12 @@ export default function VendorsPage() {
       businessAddress: vendor.businessAddress ?? '',
       showGst: vendor.showGst,
       showDelivery: vendor.showDelivery,
+      slug: vendor.slug ?? '',
+      logoUrl: vendor.logoUrl ?? '',
+      tagline: vendor.tagline ?? '',
+      about: vendor.about ?? '',
+      instagram: vendor.instagram ?? '',
+      whatsapp: vendor.whatsapp ?? '',
     });
     setShowForm(true);
   }
@@ -86,6 +101,13 @@ export default function VendorsPage() {
       businessAddress: form.businessAddress || undefined,
       showGst: form.showGst,
       showDelivery: form.showDelivery,
+      // Shop profile: an emptied field is sent as null so it is actually cleared.
+      slug: form.slug.trim().toLowerCase() || null,
+      logoUrl: form.logoUrl || null,
+      tagline: form.tagline.trim() || null,
+      about: form.about.trim() || null,
+      instagram: form.instagram.trim().replace(/^@/, '') || null,
+      whatsapp: form.whatsapp.replace(/\D/g, '').slice(-10) || null,
     };
     try {
       if (editing) {
@@ -171,6 +193,9 @@ export default function VendorsPage() {
                       <button onClick={() => openEdit(vendor)} className="text-slate-600 hover:underline">
                         Edit
                       </button>
+                      <button onClick={() => setLoginsFor(vendor)} className="whitespace-nowrap text-blue-700 hover:underline">
+                        Seller logins ({vendor._count?.sellerLogins ?? 0})
+                      </button>
                       {vendor.status !== 'APPROVED' && (
                         <button onClick={() => setStatus(vendor.id, 'approve')} className="text-green-700 hover:underline">
                           Approve
@@ -189,6 +214,16 @@ export default function VendorsPage() {
           </tbody>
         </table>
       </div>
+
+      {loginsFor && (
+        <SellerLoginsModal
+          vendor={loginsFor}
+          onClose={() => {
+            setLoginsFor(null);
+            load();
+          }}
+        />
+      )}
 
       {showForm && (
         <Modal title={editing ? 'Edit vendor' : 'Add vendor'} onClose={() => setShowForm(false)}>
@@ -245,6 +280,59 @@ export default function VendorsPage() {
                 rows={2}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
+            </div>
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="text-sm font-semibold text-slate-800">Shop page</p>
+              <p className="text-xs text-slate-500">Shown on the website at mintplus.co.in/store/&lt;link name&gt; and in the app's seller row. Leave the link name empty to keep the seller off the list.</p>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700">Link name</label>
+              <input
+                value={form.slug}
+                onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                placeholder="sripad"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <p className="mt-1 text-xs text-slate-500">Lowercase letters, numbers and dashes only.</p>
+            </div>
+              <ImageUploadField label="Logo" value={form.logoUrl} onChange={(url) => setForm({ ...form, logoUrl: url })} />
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700">Tagline</label>
+              <input
+                value={form.tagline}
+                onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+                placeholder="Prepared in small batches, with love and care"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700">About the seller</label>
+              <textarea
+                value={form.about}
+                onChange={(e) => setForm({ ...form, about: e.target.value })}
+                rows={3}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700">Instagram</label>
+              <input
+                value={form.instagram}
+                onChange={(e) => setForm({ ...form, instagram: e.target.value })}
+                placeholder="sripadfoods"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <p className="mt-1 text-xs text-slate-500">Handle only, without @.</p>
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-slate-700">WhatsApp number</label>
+              <input
+                value={form.whatsapp}
+                onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
+                placeholder="7200514157"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <p className="mt-1 text-xs text-slate-500">10-digit mobile number for the WhatsApp button.</p>
+            </div>
             </div>
             <div className="flex gap-4">
               <label className="flex items-center gap-2 text-sm text-slate-700">

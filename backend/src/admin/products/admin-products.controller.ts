@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseEnumPipe,
   ParseIntPipe,
   Patch,
   Post,
@@ -11,10 +12,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ProductApproval } from '@prisma/client';
 import { AdminJwtAuthGuard } from '../auth/guards/admin-jwt-auth.guard.js';
 import { AdminProductsService } from './admin-products.service.js';
 import { UpsertProductDto } from './dto/upsert-product.dto.js';
 import { AdjustStockDto } from './dto/adjust-stock.dto.js';
+import { RejectProductDto } from './dto/reject-product.dto.js';
 
 @ApiTags('admin-products')
 @ApiBearerAuth()
@@ -27,8 +30,25 @@ export class AdminProductsController {
   list(
     @Query('page', new ParseIntPipe({ optional: true })) page = 1,
     @Query('limit', new ParseIntPipe({ optional: true })) limit = 50,
+    @Query('approval', new ParseEnumPipe(ProductApproval, { optional: true })) approval?: ProductApproval,
   ) {
-    return this.adminProductsService.list(page, limit);
+    return this.adminProductsService.list(page, limit, approval);
+  }
+
+  /** How many seller-submitted products are waiting for review (for the sidebar badge). */
+  @Get('pending-count')
+  pendingCount() {
+    return this.adminProductsService.pendingCount();
+  }
+
+  @Post(':id/approve')
+  approve(@Param('id') id: string) {
+    return this.adminProductsService.approve(id);
+  }
+
+  @Post(':id/reject')
+  reject(@Param('id') id: string, @Body() dto: RejectProductDto) {
+    return this.adminProductsService.reject(id, dto.note);
   }
 
   @Post()

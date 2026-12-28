@@ -21,6 +21,8 @@ export function toAdminProductResponse(product: Product) {
     imageUrls: product.imageUrls,
     isTopSelling: product.isTopSelling,
     isActive: product.isActive,
+    approvalStatus: product.approvalStatus,
+    approvalNote: product.approvalNote,
     stockQuantity: product.stockQuantity,
     lowStockThreshold: product.lowStockThreshold,
     averageRating: product.averageRating != null ? toNumber(product.averageRating) : null,

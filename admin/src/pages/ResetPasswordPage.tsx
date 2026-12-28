@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
+import PasswordInput from '../components/PasswordInput';
 import LogoMark from '../components/LogoMark';
 
 export default function ResetPasswordPage() {
@@ -64,8 +65,7 @@ export default function ResetPasswordPage() {
             <p className="mb-6 text-center text-sm text-slate-500">Choose a new password for this admin account.</p>
             <form onSubmit={handleSubmit}>
               <label className="mb-1 block text-sm font-medium text-slate-700">New password</label>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 minLength={8}
                 value={newPassword}
@@ -74,8 +74,7 @@ export default function ResetPasswordPage() {
               />
 
               <label className="mb-1 block text-sm font-medium text-slate-700">Confirm new password</label>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 minLength={8}
                 value={confirmPassword}
