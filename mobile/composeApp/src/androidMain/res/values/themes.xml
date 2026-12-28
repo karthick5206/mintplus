@@ -3,4 +3,13 @@
         <item name="android:statusBarColor">@android:color/white</item>
         <item name="android:windowBackground">@android:color/white</item>
     </style>
+
+    <!-- Launch screen shown by Android while the app starts: Mint+ blue with the logo, so it hands
+         over to the in-app splash (same blue) with no white flash. Replaced by Theme.MintPlus as
+         soon as MainActivity calls installSplashScreen(). -->
+    <style name="Theme.MintPlus.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/mint_splash_blue</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.MintPlus</item>
+    </style>
 </resources>

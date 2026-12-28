@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import com.mintplus.ui.App
 
@@ -16,6 +17,8 @@ class MainActivity : FragmentActivity() {
     private val requestNotificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Must run before super.onCreate: shows the blue launch screen, then switches to Theme.MintPlus.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         setContent {
             App()
