@@ -42,7 +42,7 @@ function round2(value: number): number {
 export function computeOrderTotals(
   lines: OrderLineInput[],
   couponAmount: number,
-  options: { showDelivery: boolean },
+  options: { showDelivery: boolean; extraDelivery?: number },
 ): OrderTotals {
   const subtotal = round2(lines.reduce((sum, line) => sum + line.price * line.quantity, 0));
   const clampedCoupon = Math.min(Math.max(0, couponAmount), subtotal);
@@ -66,7 +66,11 @@ export function computeOrderTotals(
   });
 
   const gstTotal = round2(prorated.reduce((sum, line) => sum + line.taxAmount, 0));
-  const deliveryTotal = round2(lines.reduce((sum, line) => sum + line.deliveryCost * line.quantity, 0));
+  // extraDelivery is the seller-level delivery rule charges (see delivery-rule.util.ts); lines of a
+  // seller with a rule carry deliveryCost 0, so nothing is counted twice.
+  const deliveryTotal = round2(
+    lines.reduce((sum, line) => sum + line.deliveryCost * line.quantity, 0) + (options.extraDelivery ?? 0),
+  );
   const taxableTotal = Math.max(0, round2(subtotal - clampedCoupon));
   // GST is always part of what the customer is charged -- a product's price is entered
   // tax-inclusive, so the tax portion is baked into the total regardless of whether a vendor's

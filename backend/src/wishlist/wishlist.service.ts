@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { toProductResponse } from '../catalog/catalog.mapper.js';
+import { PRODUCT_VENDOR_INCLUDE, toProductResponse } from '../catalog/catalog.mapper.js';
 
 @Injectable()
 export class WishlistService {
@@ -9,7 +9,7 @@ export class WishlistService {
   async list(customerId: string) {
     const items = await this.prisma.wishlistItem.findMany({
       where: { customerId },
-      include: { product: true },
+      include: { product: { include: PRODUCT_VENDOR_INCLUDE } },
       orderBy: { createdAt: 'desc' },
     });
     return items.map((item) => toProductResponse(item.product));

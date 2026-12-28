@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
+import { shortfallText, type MinOrderShortfall } from '../utils/minOrder';
 import type { Address, Order, PaymentMode, UpiPaymentDetails } from '../api/types';
 import { useCart } from '../context/CartContext';
 import AddressForm from '../components/AddressForm';
@@ -28,6 +29,8 @@ interface OrderPreview {
   gstTotal: number;
   deliveryTotal: number;
   orderAmount: number;
+  /** Sellers below their minimum order: the order can't be placed until this is empty. */
+  minOrderShortfalls?: MinOrderShortfall[];
   coupon: PreviewCoupon | null;
 }
 
@@ -73,6 +76,8 @@ export default function CheckoutPage() {
       .post<OrderPreview>('orders/preview', {
         items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
         couponCode: appliedCode ?? undefined,
+        // Seller delivery rules depend on the address (inside/outside Tamil Nadu).
+        addressId: selectedAddressId ?? undefined,
       })
       .then((result) => {
         if (!cancelled) setPreview(result);
@@ -83,7 +88,7 @@ export default function CheckoutPage() {
     return () => {
       cancelled = true;
     };
-  }, [items, appliedCode]);
+  }, [items, appliedCode, selectedAddressId]);
 
   // Suggested offers the customer is actually eligible for right now, best discount first --
   // shown so they don't have to already know a code to get a discount.
@@ -113,6 +118,7 @@ export default function CheckoutPage() {
       await api.post<OrderPreview>('orders/preview', {
         items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
         couponCode: code,
+        addressId: selectedAddressId ?? undefined,
       });
       setAppliedCode(code);
       setCouponCode(code);
@@ -136,6 +142,7 @@ export default function CheckoutPage() {
         const result = await api.post<{ upiPayment: UpiPaymentDetails }>('orders/upi-preview', {
           items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
           couponCode: appliedCode ?? undefined,
+          addressId: selectedAddressId ?? undefined,
         });
         setUpiPending(result.upiPayment);
       } catch (e) {
@@ -388,13 +395,20 @@ export default function CheckoutPage() {
             </button>
           </div>
         ) : (
+          <>
+          {(preview?.minOrderShortfalls ?? []).map((s) => (
+            <p key={s.vendorId} className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+              {shortfallText(s, formatRupees)}
+            </p>
+          ))}
           <button
             onClick={placeOrder}
-            disabled={isPlacing || isStartingUpi || items.length === 0}
+            disabled={isPlacing || isStartingUpi || items.length === 0 || (preview?.minOrderShortfalls?.length ?? 0) > 0}
             className="mt-4 w-full rounded-lg bg-brand-500 py-3 font-semibold text-white hover:bg-brand-600 disabled:opacity-50"
           >
             {isStartingUpi ? 'Loading UPI details…' : isPlacing ? 'Placing order…' : 'Place order'}
           </button>
+          </>
         )}
       </div>
     </div>

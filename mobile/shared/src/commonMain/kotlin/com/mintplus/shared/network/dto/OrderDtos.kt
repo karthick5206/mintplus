@@ -23,6 +23,9 @@ data class UpdateOrderStatusRequest(
 data class PreviewOrderRequest(
     val items: List<OrderItemInputDto>,
     val couponCode: String? = null,
+    // The chosen delivery address, so the server can apply seller delivery rules
+    // (inside/outside Tamil Nadu). Without it the server assumes Tamil Nadu.
+    val addressId: String? = null,
 )
 
 @Serializable
@@ -42,7 +45,19 @@ data class OrderPreviewDto(
     val deliveryTotal: Double,
     val orderAmount: Double,
     val coupon: OrderPreviewCouponDto? = null,
+    // Sellers below their minimum order; non-empty means the server will refuse the order.
+    val minOrderShortfalls: List<MinOrderShortfallDto> = emptyList(),
 )
+
+@Serializable
+data class MinOrderShortfallDto(
+    val vendorId: String,
+    val vendorName: String,
+    val minOrderAmount: Double,
+    val itemsValue: Double,
+) {
+    val amountShort: Double get() = (minOrderAmount - itemsValue).coerceAtLeast(0.0)
+}
 
 @Serializable
 data class OrderItemDto(

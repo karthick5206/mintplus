@@ -1,5 +1,5 @@
 import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { VendorStatus } from '@prisma/client';
 
 export class UpsertVendorDto {
@@ -82,4 +82,39 @@ export class UpsertVendorDto {
   @IsOptional()
   @Matches(/^[6-9][0-9]{9}$/, { message: 'whatsapp must be a 10-digit mobile number' })
   whatsapp?: string;
+
+  /** Seller delivery rule -- see common/delivery-rule.dto.ts. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  deliveryRuleEnabled?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10000)
+  deliveryCharge?: number;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1000000)
+  freeDeliveryAbove?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10000)
+  outsideTnCharge?: number;
+
+  /** Smallest order a customer can place from this seller; null = no minimum. */
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(1000000)
+  minOrderAmount?: number | null;
 }

@@ -1,5 +1,21 @@
 import type { Category, Product } from '@prisma/client';
 import { toNumber } from '../common/decimal.mapper.js';
+import { deliveryWording, minOrderOf, type VendorDeliveryRule } from '../orders/delivery-rule.util.js';
+
+/** What product queries include of the vendor: its name, plus its delivery rule so each product
+ * can carry the seller's delivery wording. */
+export const PRODUCT_VENDOR_INCLUDE = {
+  vendor: {
+    select: {
+      name: true,
+      deliveryRuleEnabled: true,
+      deliveryCharge: true,
+      freeDeliveryAbove: true,
+      outsideTnCharge: true,
+      minOrderAmount: true,
+    },
+  },
+} as const;
 
 export function toCategoryResponse(category: Category & { _count?: { products: number } }) {
   return {
@@ -11,7 +27,9 @@ export function toCategoryResponse(category: Category & { _count?: { products: n
   };
 }
 
-export function toProductResponse(product: Product & { vendor?: { name: string } }) {
+export function toProductResponse(product: Product & { vendor?: { name: string } & Partial<VendorDeliveryRule> }) {
+  const vendor = product.vendor;
+  const wording = deliveryWording(vendor ? (vendor as VendorDeliveryRule) : null);
   return {
     id: product.id,
     vendorId: product.vendorId,
@@ -26,6 +44,12 @@ export function toProductResponse(product: Product & { vendor?: { name: string }
     sgst: toNumber(product.sgst),
     igst: toNumber(product.igst),
     deliveryCost: toNumber(product.deliveryCost),
+    // Seller delivery rule wording (null = no rule; use deliveryCost). deliveryNote is short, for
+    // product cards; deliveryInfo is the full rule, for the product page.
+    deliveryNote: wording.deliveryNote,
+    deliveryInfo: wording.deliveryInfo,
+    // The seller's minimum order (its items' total), null = none. Clients block checkout below it.
+    minOrderAmount: minOrderOf(vendor as VendorDeliveryRule | undefined),
     units: product.units,
     logoUrl: product.logoUrl,
     imageUrls: product.imageUrls,

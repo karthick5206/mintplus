@@ -206,6 +206,15 @@ model Vendor {
   about           String?
   instagram       String?
   whatsapp        String?
+  // Seller-level delivery rule. When enabled it replaces the per-product delivery cost: one charge
+  // per seller per order, free above a limit inside Tamil Nadu, a courier charge outside it.
+  deliveryRuleEnabled Boolean  @default(false) @map("delivery_rule_enabled")
+  deliveryCharge      Decimal  @default(0) @map("delivery_charge") @db.Decimal(10, 2)
+  freeDeliveryAbove   Decimal? @map("free_delivery_above") @db.Decimal(10, 2)
+  outsideTnCharge     Decimal  @default(0) @map("outside_tn_charge") @db.Decimal(10, 2)
+  // Smallest order (this seller's items) a customer can place; null = no minimum. Independent of
+  // the delivery rule.
+  minOrderAmount      Decimal? @map("min_order_amount") @db.Decimal(10, 2)
   createdAt       DateTime     @default(now()) @map("created_at")
 
   categories     Category[]

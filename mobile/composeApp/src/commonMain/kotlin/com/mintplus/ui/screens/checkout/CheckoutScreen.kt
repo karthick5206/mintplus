@@ -37,6 +37,7 @@ import com.mintplus.ui.components.rememberShowGst
 import com.mintplus.ui.components.formatRupees
 import com.mintplus.ui.components.ErrorMessage
 import com.mintplus.ui.components.PrimaryButton
+import com.mintplus.ui.components.MinOrderWarning
 import com.mintplus.ui.components.SecondaryButton
 import com.mintplus.ui.components.SectionHeader
 import com.mintplus.ui.components.SelectableOptionCard
@@ -182,6 +183,11 @@ fun CheckoutScreen(
 
             OrderSummaryCard(uiState)
 
+            // Server-checked: a seller below its minimum order blocks placing the order.
+            uiState.minOrderShortfalls.forEach { s ->
+                MinOrderWarning(s.vendorName, s.minOrderAmount, s.amountShort)
+            }
+
             uiState.errorMessage?.let { ErrorMessage(it) }
 
             val ctaText = when {
@@ -192,7 +198,8 @@ fun CheckoutScreen(
             PrimaryButton(
                 text = ctaText,
                 isLoading = uiState.isPlacingOrder || uiState.isStartingUpiPayment,
-                enabled = uiState.selectedAddressId != null && uiState.cart.items.isNotEmpty(),
+                enabled = uiState.selectedAddressId != null && uiState.cart.items.isNotEmpty() &&
+                    uiState.minOrderShortfalls.isEmpty(),
                 onClick = { viewModel.placeOrder {} },
             )
             if (uiState.paymentMode == PaymentMode.UPI && uiState.upiPayment != null) {

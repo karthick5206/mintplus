@@ -158,12 +158,25 @@ fun ProductCard(product: ProductDto, modifier: Modifier = Modifier, onClick: () 
                     onDecrement = { cartViewModel.decrementQuantity(product.id, inCart) },
                 )
             }
-            Text(
-                if (product.deliveryCost <= 0.0) "Free delivery" else "+ ${formatRupees(product.deliveryCost)} delivery",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (product.deliveryCost <= 0.0) extended.success else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            val deliveryNote = product.deliveryNote
+            if (deliveryNote != null) {
+                // Seller delivery rule (e.g. "Free delivery above ₹1,000 in TN").
+                Text(
+                    deliveryNote,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            } else {
+                Text(
+                    if (product.deliveryCost <= 0.0) "Free delivery" else "+ ${formatRupees(product.deliveryCost)} delivery",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (product.deliveryCost <= 0.0) extended.success else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
     }
 }

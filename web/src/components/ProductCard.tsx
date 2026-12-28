@@ -52,9 +52,15 @@ export default function ProductCard({ product }: { product: Product }) {
           onChange={(q) => setQuantity(product.id, q)}
         />
       </div>
-      <p className={`px-0.5 pt-1.5 text-[11px] font-semibold ${product.deliveryCost > 0 ? 'text-slate-500' : 'text-save-700'}`}>
-        {product.deliveryCost > 0 ? `+ ${formatRupees(product.deliveryCost)} delivery` : 'Free delivery'}
-      </p>
+      {product.deliveryNote ? (
+        <p className="truncate px-0.5 pt-1.5 text-[11px] font-semibold text-slate-500" title={product.deliveryInfo ?? undefined}>
+          {product.deliveryNote}
+        </p>
+      ) : (
+        <p className={`px-0.5 pt-1.5 text-[11px] font-semibold ${product.deliveryCost > 0 ? 'text-slate-500' : 'text-save-700'}`}>
+          {product.deliveryCost > 0 ? `+ ${formatRupees(product.deliveryCost)} delivery` : 'Free delivery'}
+        </p>
+      )}
     </div>
   );
 }

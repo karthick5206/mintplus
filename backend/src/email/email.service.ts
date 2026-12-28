@@ -1,15 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { OtpPurpose } from '@prisma/client';
+import type { OrderStatus, OtpPurpose } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { InvoiceService } from '../invoices/invoice.service.js';
 
 const ZEPTOMAIL_SEND_URL = 'https://api.zeptomail.in/v1.1/email';
 
 const SUBJECT_BY_PURPOSE: Record<OtpPurpose, string> = {
-  SIGNUP: 'Verify your MintPlus account',
-  LOGIN: 'Your MintPlus sign-in code',
-  RESET_PASSWORD: 'Reset your MintPlus password',
+  SIGNUP: 'Verify your Mint+ account',
+  LOGIN: 'Your Mint+ sign-in code',
+  RESET_PASSWORD: 'Reset your Mint+ password',
 };
 
 export interface OrderEmailSummary {
@@ -40,7 +40,7 @@ export class EmailService {
     await this.send(
       [toEmail],
       SUBJECT_BY_PURPOSE[purpose],
-      `<p>Your MintPlus verification code is:</p>
+      `<p>Your Mint+ verification code is:</p>
        <p style="font-size:28px;font-weight:bold;letter-spacing:4px">${code}</p>
        <p>This code expires in 5 minutes. If you didn't request this, you can ignore this email.</p>`,
     );
@@ -49,7 +49,7 @@ export class EmailService {
   async sendAdminPasswordReset(toEmail: string, resetLink: string): Promise<void> {
     await this.send(
       [toEmail],
-      'Reset your MintPlus Admin password',
+      'Reset your Mint+ Admin password',
       `<p>A password reset was requested for this CRM account.</p>
        <p style="margin:16px 0"><a href="${resetLink}" style="background:#db261f;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600">Reset password</a></p>
        <p style="color:#6b7280;font-size:12px">This link expires in 30 minutes. If you didn't request this, you can ignore this email -- your password won't change.</p>`,
@@ -69,10 +69,10 @@ export class EmailService {
   async sendWelcomeEmail(toEmail: string, name: string): Promise<void> {
     await this.send(
       [toEmail],
-      'Welcome to MintPlus!',
+      'Welcome to Mint+',
       `<p>Hi ${escapeHtml(name)},</p>
-       <p>Welcome to MintPlus! Your account has been created with <b>${escapeHtml(toEmail)}</b>.</p>
-       <p>Verify your email with the code we just sent you, then start browsing fresh groceries delivered fast.</p>`,
+       <p>Welcome to Mint+! Your account has been created with <b>${escapeHtml(toEmail)}</b>.</p>
+       <p>Verify your email with the code we just sent you, then explore homemade foods, wood-pressed oils and more from local makers, delivered to your door.</p>`,
     );
   }
 
@@ -91,9 +91,9 @@ export class EmailService {
     await Promise.all([
       this.send(
         [toEmail],
-        'Your MintPlus account has been deleted',
+        'Your Mint+ account has been deleted',
         `<p>Hi ${greeting},</p>
-         <p>As requested, your MintPlus account and personal data -- profile, saved addresses, and wishlist -- have been permanently deleted.</p>
+         <p>As requested, your Mint+ account and personal data -- profile, saved addresses, and wishlist -- have been permanently deleted.</p>
          <p>Your past orders are kept for tax and accounting records, as required by law, but are no longer linked to any personal profile.</p>
          <p>If this wasn't you, or you'd like to shop with us again, you're welcome to create a new account at any time using this email address.</p>
          <p style="margin-top:16px;color:#6b6864;font-size:13px">This is a one-time confirmation -- you won't receive further emails from this account.</p>`,
@@ -106,135 +106,261 @@ export class EmailService {
     ]);
   }
 
-  async notifyOrderPlaced(customerEmail: string, order: OrderEmailSummary): Promise<void> {
-    const invoiceHtml = await this.invoiceService.renderEmailFragment(order.id).catch((error) => {
-      this.logger.error(`Failed to render invoice for order ${order.id}: ${(error as Error).message}`);
+  /** Customer confirmation (with invoice) plus the admin copy. Items are grouped by seller when
+   * the order spans sellers, since each seller packs and delivers its own part separately. */
+  async notifyOrderPlaced(customerEmail: string, summary: OrderEmailSummary): Promise<void> {
+    const order = await this.loadOrderForEmail(summary.id);
+    const invoiceHtml = await this.invoiceService.renderEmailFragment(summary.id).catch((error) => {
+      this.logger.error(`Failed to render invoice for order ${summary.id}: ${(error as Error).message}`);
       return null;
     });
-    const invoiceLink = this.invoiceService.mintLink(order.id);
-    const appBaseUrl = this.config.get<string>('APP_BASE_URL', 'http://localhost:3000');
-    const itemsHtml = orderItemsHtml(order.items, appBaseUrl);
+    const invoiceLink = this.invoiceService.mintLink(summary.id);
+    const orderLabel = summary.orderNumber ?? summary.id.slice(0, 8);
+    const multi = (order?.vendorOrders.length ?? 0) > 1;
+    const itemsHtml = order ? this.itemsBySellerHtml(order.vendorOrders) : orderItemsHtml(summary.items, this.appBaseUrl());
+    const greeting = order?.customer.name ? `Hi ${escapeHtml(order.customer.name)},` : 'Hi,';
+    const address = order ? addressText(order.address) : '';
 
-    const orderLabel = order.orderNumber ?? order.id.slice(0, 8);
     await Promise.all([
       this.send(
         [customerEmail],
-        `Order confirmed - #${orderLabel}`,
-        `<p>Thanks for your order! Here's what's on the way:</p>
+        `Order confirmed: ${orderLabel}`,
+        `<p>${greeting}</p>
+         <p>Thank you for shopping on Mint+. Your order <b>${escapeHtml(orderLabel)}</b> is confirmed.</p>
+         ${multi ? `<p>Your order comes from <b>${order!.vendorOrders.length} sellers</b>. Each seller packs and delivers their items separately, and we'll email you as each one is on its way.</p>` : ''}
          ${itemsHtml}
-         ${invoiceHtml ?? `<p><b>Total: Rs ${order.orderAmount.toFixed(2)}</b> (${order.paymentMode})</p>`}
-         <p style="margin-top:16px"><a href="${invoiceLink}" style="color:#db261f">View / download invoice</a></p>
-         <p>We'll email you again when your order status changes.</p>`,
+         ${invoiceHtml ?? `<p><b>Total: ${money(summary.orderAmount)}</b> · ${paymentLabel(summary.paymentMode)}</p>`}
+         ${address ? `<p style="margin-top:14px"><b>Delivering to</b><br/>${escapeHtml(address)}</p>` : ''}
+         <p style="margin-top:16px">${button(this.orderPageUrl(summary.id), 'Track your order')}
+         &nbsp; <a href="${invoiceLink}" style="color:#0a5c96">View / download invoice</a></p>`,
       ),
       this.sendToAdmins(
-        `New order placed - #${orderLabel}`,
-        `<p>New order from <b>${escapeHtml(customerEmail)}</b>:</p>
+        `New order ${orderLabel} · ${money(summary.orderAmount)}`,
+        `<p>New order from <b>${escapeHtml(order?.customer.name ?? customerEmail)}</b> (${escapeHtml(customerEmail)}${order?.customer.mobile ? `, ${escapeHtml(order.customer.mobile)}` : ''}).</p>
          ${itemsHtml}
-         <p><b>Total: Rs ${order.orderAmount.toFixed(2)}</b> (${order.paymentMode})</p>
-         <p><a href="${invoiceLink}" style="color:#db261f">View invoice</a></p>`,
+         <p><b>Total: ${money(summary.orderAmount)}</b> · ${paymentLabel(summary.paymentMode)}</p>
+         ${address ? `<p><b>Deliver to:</b> ${escapeHtml(address)}</p>` : ''}
+         <p><a href="${invoiceLink}" style="color:#0a5c96">View invoice</a></p>`,
       ),
     ]);
   }
 
   /** One email per seller in the order, to the seller's registered email, listing only that
-   * seller's items plus the delivery details they need to fulfil it. CC goes to the Mint+ team
-   * (VENDOR_ORDER_CC, comma-separated). A seller with no email on file gets nothing -- the team
-   * still sees the order through the normal admin email. */
+   * seller's items, their delivery charge and the delivery details they need to fulfil it. CC
+   * goes to the Mint+ team (VENDOR_ORDER_CC). A seller with no email on file gets nothing. */
   async notifyVendorsOfOrder(orderId: string): Promise<void> {
-    const order = await this.prisma.order.findUnique({
-      where: { id: orderId },
-      include: {
-        customer: { select: { name: true, email: true, mobile: true } },
-        address: true,
-        vendorOrders: { include: { vendor: { select: { name: true, email: true } }, items: true } },
-      },
-    });
+    const order = await this.loadOrderForEmail(orderId);
     if (!order) return;
-
-    const cc = this.config
-      .get<string>('VENDOR_ORDER_CC', 'parthanbdl@gmail.com,mintplus.circle@gmail.com')
-      .split(',')
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean);
-    const sellerPortal = `${this.config.get<string>('SELLER_PORTAL_URL', 'https://seller.mintplus.co.in')}/seller/orders`;
-    const appBaseUrl = this.config.get<string>('APP_BASE_URL', 'http://localhost:3000');
     const orderLabel = order.orderNumber ?? order.id.slice(0, 8);
-    const a = order.address;
-    const addressText = [a.houseNo, a.addressLine, a.landmark, a.city, a.district, a.state, a.pincode]
-      .filter(Boolean)
-      .join(', ');
-    const money = (n: number) => `Rs ${n.toFixed(2)}`;
+    const address = addressText(order.address);
 
     await Promise.all(
       order.vendorOrders.map((vo) => {
         const to = vo.vendor.email?.trim().toLowerCase();
         if (!to) return Promise.resolve();
-        const itemsHtml = orderItemsHtml(
-          vo.items.map((i) => ({ productName: i.units ? `${i.productNameSnapshot} (${i.units})` : i.productNameSnapshot, quantity: i.quantity, productLogo: i.productLogoSnapshot })),
-          appBaseUrl,
-        );
-        const total = Number(vo.subtotal) + Number(vo.gstTotal) + Number(vo.deliveryTotal);
+        const items = Number(vo.subtotal) + Number(vo.gstTotal);
+        const delivery = Number(vo.deliveryTotal);
         return this.send(
           [to],
-          `New Mint+ order #${orderLabel} for ${vo.vendor.name}`,
+          `New order ${orderLabel} for ${vo.vendor.name}`,
           `<p>Hello ${escapeHtml(vo.vendor.name)},</p>
-           <p>You have a new order on Mint+. Please accept it in the seller portal and get it ready.</p>
-           ${itemsHtml}
-           <p><b>Your order value: ${money(total)}</b> · Payment: ${escapeHtml(order.paymentMode)}</p>
+           <p>You have a new Mint+ order. Please <b>accept it in the seller portal</b>, pack it and update the status as you ship and deliver.
+           The customer is notified at each step.</p>
+           ${this.itemsHtml(vo.items)}
+           <table role="presentation" style="border-collapse:collapse;font-size:14px">
+             <tr><td style="padding:2px 16px 2px 0">Items</td><td style="text-align:right">${money(items)}</td></tr>
+             <tr><td style="padding:2px 16px 2px 0">Delivery</td><td style="text-align:right">${delivery > 0 ? money(delivery) : 'Free'}</td></tr>
+             <tr><td style="padding:4px 16px 2px 0;font-weight:700">Order value</td><td style="text-align:right;font-weight:700">${money(items + delivery)}</td></tr>
+           </table>
+           <p style="margin-top:6px">Payment: ${paymentLabel(order.paymentMode)}</p>
            <p style="margin-top:14px"><b>Deliver to</b><br/>
            ${escapeHtml(order.customer.name ?? 'Customer')}${order.customer.mobile ? ` · ${escapeHtml(order.customer.mobile)}` : ''}<br/>
-           ${escapeHtml(addressText)}</p>
-           <p style="margin-top:16px"><a href="${sellerPortal}" style="color:#0369a1;font-weight:bold">Open your orders in the seller portal</a></p>`,
+           ${escapeHtml(address)}</p>
+           <p style="margin-top:16px">${button(this.sellerOrdersUrl(), 'Open the order in the seller portal')}</p>`,
           undefined,
-          cc.filter((e) => e !== to),
+          this.vendorCc().filter((e) => e !== to),
         );
       }),
     );
   }
 
-  async notifyOrderStatusChanged(customerEmail: string, orderId: string, status: string): Promise<void> {
+  /** A seller's part of an order moved on (accepted, shipped, delivered). Tells the customer which
+   * seller and which items, using the real order number, and returns the matching app
+   * notification text. When the change was made by the Mint+ team rather than the seller, the
+   * seller is told too, so they aren't surprised. */
+  async notifyVendorOrderStatus(
+    vendorOrderId: string,
+    status: OrderStatus,
+    changedBy: 'seller' | 'admin',
+  ): Promise<{ title: string; body: string } | null> {
+    const vo = await this.prisma.vendorOrder.findUnique({
+      where: { id: vendorOrderId },
+      include: { vendor: { select: { name: true, email: true } }, items: true, order: { select: { id: true } } },
+    });
+    if (!vo) return null;
+    const order = await this.loadOrderForEmail(vo.order.id);
+    if (!order) return null;
+    const orderLabel = order.orderNumber ?? order.id.slice(0, 8);
+    const seller = vo.vendor.name;
+    const text = STATUS_TEXT[status];
+    const multi = order.vendorOrders.filter((v) => v.status !== 'CANCELLED').length > 1;
+    const greeting = order.customer.name ? `Hi ${escapeHtml(order.customer.name)},` : 'Hi,';
+
     await Promise.all([
       this.send(
-        [customerEmail],
-        `Order update - #${orderId.slice(0, 8)}`,
-        `<p>Your order <b>#${orderId.slice(0, 8)}</b> is now <b>${escapeHtml(status)}</b>.</p>`,
+        [order.customer.email],
+        `${text.subject(seller)} · Order ${orderLabel}`,
+        `<p>${greeting}</p>
+         <p>${escapeHtml(text.line(seller))}</p>
+         ${this.itemsHtml(vo.items)}
+         ${multi ? `<p style="color:#6b6864;font-size:13px">These are the items from ${escapeHtml(seller)} in your order ${escapeHtml(orderLabel)}. Items from other sellers are packed and delivered separately, and you'll get an update for each.</p>` : ''}
+         <p style="margin-top:16px">${button(this.orderPageUrl(order.id), 'View your order')}</p>`,
       ),
       this.sendToAdmins(
-        `Order status changed - #${orderId.slice(0, 8)}`,
-        `<p>Order <b>#${orderId.slice(0, 8)}</b> for ${escapeHtml(customerEmail)} is now <b>${escapeHtml(status)}</b>.</p>`,
+        `${seller}: order ${orderLabel} is ${STATUS_LABEL[status]}`,
+        `<p><b>${escapeHtml(seller)}</b>'s part of order <b>${escapeHtml(orderLabel)}</b> (${escapeHtml(order.customer.name ?? order.customer.email)}) is now <b>${STATUS_LABEL[status]}</b>${changedBy === 'admin' ? ', changed by the Mint+ team' : ''}.</p>`,
       ),
+      changedBy === 'admin' && vo.vendor.email
+        ? this.send(
+            [vo.vendor.email],
+            `Order ${orderLabel} marked ${STATUS_LABEL[status]} by Mint+`,
+            `<p>Hello ${escapeHtml(seller)},</p>
+             <p>The Mint+ team has marked your part of order <b>${escapeHtml(orderLabel)}</b> as <b>${STATUS_LABEL[status]}</b>.</p>
+             ${this.itemsHtml(vo.items)}
+             <p>${button(this.sellerOrdersUrl(), 'Open the seller portal')}</p>`,
+          )
+        : Promise.resolve(),
     ]);
+    return { title: text.pushTitle, body: text.line(seller).replace(/\.$/, '') + ` (order ${orderLabel}).` };
   }
 
-  async notifyOrderCancelled(
-    customerEmail: string,
+  /** Some or all of an order's seller parts were cancelled. The customer is told exactly which
+   * items are cancelled (and, for a partial cancellation, that the rest continues), each
+   * affected seller is told not to ship, and the admins get a copy. Returns the app notification. */
+  async notifyCancellation(
     orderId: string,
+    vendorOrderIds: string[],
     reason: string,
-    orderNumber?: string | null,
-  ): Promise<void> {
-    const invoiceHtml = await this.invoiceService.renderEmailFragment(orderId).catch((error) => {
-      this.logger.error(`Failed to render cancelled invoice for order ${orderId}: ${(error as Error).message}`);
-      return null;
-    });
+    cancelledBy: 'customer' | 'admin',
+  ): Promise<{ title: string; body: string } | null> {
+    const order = await this.loadOrderForEmail(orderId);
+    if (!order) return null;
+    const orderLabel = order.orderNumber ?? order.id.slice(0, 8);
+    const cancelled = order.vendorOrders.filter((vo) => vendorOrderIds.includes(vo.id));
+    if (cancelled.length === 0) return null;
+    const remaining = order.vendorOrders.filter((vo) => vo.status !== 'CANCELLED');
+    const whole = remaining.length === 0;
+    const sellers = cancelled.map((vo) => vo.vendor.name).join(', ');
+    const paid = order.paymentStatus === 'SUCCESS';
+    const greeting = order.customer.name ? `Hi ${escapeHtml(order.customer.name)},` : 'Hi,';
+    const reasonLine = cancelledBy === 'customer' ? '' : ` Reason: ${escapeHtml(reason)}`;
     const invoiceLink = this.invoiceService.mintLink(orderId);
-    const orderLabel = orderNumber ?? orderId.slice(0, 8);
+    const invoiceHtml = whole
+      ? await this.invoiceService.renderEmailFragment(orderId).catch(() => null)
+      : null;
 
     await Promise.all([
       this.send(
-        [customerEmail],
-        `Order cancelled - #${orderLabel}`,
-        `<p>Your order <b>#${orderLabel}</b> has been cancelled.</p>
-         <p>Reason: ${escapeHtml(reason)}</p>
+        [order.customer.email],
+        whole ? `Order cancelled: ${orderLabel}` : `Some items cancelled · Order ${orderLabel}`,
+        `<p>${greeting}</p>
+         ${whole
+           ? `<p>${cancelledBy === 'customer' ? 'As you asked, your' : 'Your'} order <b>${escapeHtml(orderLabel)}</b> has been cancelled.${reasonLine}</p>`
+           : `<p>${cancelledBy === 'customer' ? 'As you asked, the' : 'The'} items from <b>${escapeHtml(sellers)}</b> in your order <b>${escapeHtml(orderLabel)}</b> have been cancelled.${reasonLine}</p>`}
+         ${this.itemsBySellerHtml(cancelled)}
+         ${whole ? '' : `<p>The rest of your order is not affected and will be delivered as planned.</p>`}
+         ${paid ? `<p>You paid for this order online. The Mint+ team will contact you about the refund for the cancelled items.</p>` : ''}
          ${invoiceHtml ?? ''}
-         <p style="margin-top:16px"><a href="${invoiceLink}" style="color:#db261f">View cancelled invoice</a></p>`,
+         <p style="margin-top:16px">${button(this.orderPageUrl(orderId), 'View your order')}
+         ${whole ? `&nbsp; <a href="${invoiceLink}" style="color:#0a5c96">View cancelled invoice</a>` : ''}</p>`,
       ),
+      ...cancelled.map((vo) => {
+        const to = vo.vendor.email?.trim().toLowerCase();
+        if (!to) return Promise.resolve();
+        return this.send(
+          [to],
+          `Cancelled: order ${orderLabel} · please don't ship`,
+          `<p>Hello ${escapeHtml(vo.vendor.name)},</p>
+           <p>Your part of order <b>${escapeHtml(orderLabel)}</b> has been cancelled ${cancelledBy === 'customer' ? 'by the customer' : 'by the Mint+ team'}. <b>Please don't pack or ship these items.</b> Their stock has been added back to your products.</p>
+           ${cancelledBy === 'admin' ? `<p>Reason: ${escapeHtml(reason)}</p>` : ''}
+           ${this.itemsHtml(vo.items)}
+           <p>${button(this.sellerOrdersUrl(), 'Open the seller portal')}</p>`,
+          undefined,
+          this.vendorCc().filter((e) => e !== to),
+        );
+      }),
       this.sendToAdmins(
-        `Order cancelled - #${orderLabel}`,
-        `<p>Order <b>#${orderLabel}</b> for ${escapeHtml(customerEmail)} was cancelled.</p>
+        whole ? `Order cancelled: ${orderLabel}` : `Partly cancelled: ${orderLabel} (${sellers})`,
+        `<p>${whole ? 'Order' : `${escapeHtml(sellers)}'s part of order`} <b>${escapeHtml(orderLabel)}</b> for ${escapeHtml(order.customer.name ?? order.customer.email)} was cancelled ${cancelledBy === 'customer' ? 'by the customer' : 'by the Mint+ team'}.</p>
          <p>Reason: ${escapeHtml(reason)}</p>
-         <p><a href="${invoiceLink}" style="color:#db261f">View cancelled invoice</a></p>`,
+         ${paid ? '<p><b>This order was paid online: a refund is needed for the cancelled items.</b></p>' : ''}
+         <p><a href="${invoiceLink}" style="color:#0a5c96">View invoice</a></p>`,
       ),
     ]);
+    return whole
+      ? { title: 'Order cancelled', body: `Your order ${orderLabel} has been cancelled.` }
+      : { title: 'Some items cancelled', body: `Items from ${sellers} in your order ${orderLabel} have been cancelled. The rest of your order continues.` };
+  }
+
+  private async loadOrderForEmail(orderId: string) {
+    return this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        customer: { select: { name: true, email: true, mobile: true } },
+        address: true,
+        vendorOrders: {
+          include: { vendor: { select: { name: true, email: true } }, items: true },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+  }
+
+  private itemsHtml(items: { productNameSnapshot: string; units: string | null; quantity: number; productLogoSnapshot: string | null }[]) {
+    return orderItemsHtml(
+      items.map((i) => ({
+        productName:
+          i.units && !i.productNameSnapshot.toLowerCase().includes(i.units.toLowerCase())
+            ? `${i.productNameSnapshot} (${i.units})`
+            : i.productNameSnapshot,
+        quantity: i.quantity,
+        productLogo: i.productLogoSnapshot,
+      })),
+      this.appBaseUrl(),
+    );
+  }
+
+  /** Items grouped under "Sold by <seller>" headings when there is more than one seller. */
+  private itemsBySellerHtml(
+    vendorOrders: { vendor: { name: string }; items: Parameters<EmailService['itemsHtml']>[0] }[],
+  ) {
+    if (vendorOrders.length === 1) return this.itemsHtml(vendorOrders[0].items);
+    return vendorOrders
+      .map(
+        (vo) =>
+          `<p style="margin:14px 0 0;font-weight:700;color:#0a5c96">Sold by ${escapeHtml(vo.vendor.name)}</p>${this.itemsHtml(vo.items)}`,
+      )
+      .join('');
+  }
+
+  private appBaseUrl() {
+    return this.config.get<string>('APP_BASE_URL', 'http://localhost:3000');
+  }
+
+  private orderPageUrl(orderId: string) {
+    return `${this.config.get<string>('STOREFRONT_URL', 'https://mintplus.co.in')}/orders/${orderId}`;
+  }
+
+  private sellerOrdersUrl() {
+    return `${this.config.get<string>('SELLER_PORTAL_URL', 'https://seller.mintplus.co.in')}/seller/orders`;
+  }
+
+  private vendorCc() {
+    return this.config
+      .get<string>('VENDOR_ORDER_CC', 'parthanbdl@gmail.com,mintplus.circle@gmail.com')
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
   }
 
   /** Storefront/landing-page "Contact us" form submissions -- always goes to a single fixed
@@ -481,3 +607,55 @@ function wrapEmailTemplate(preheader: string, bodyHtml: string, brand: EmailBran
 </body>
 </html>`;
 }
+
+const money = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+
+function paymentLabel(mode: string) {
+  return mode === 'COD' ? 'Cash on delivery' : mode === 'UPI' ? 'Paid by UPI' : mode;
+}
+
+function addressText(a: { houseNo: string | null; addressLine: string; landmark: string | null; city: string | null; district: string | null; state: string | null; pincode: string | null } | null) {
+  if (!a) return '';
+  return [a.houseNo, a.addressLine, a.landmark, a.city, a.district, a.state, a.pincode].filter(Boolean).join(', ');
+}
+
+function button(href: string, label: string) {
+  return `<a href="${href}" style="display:inline-block;background:#0a5c96;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${escapeHtml(label)}</a>`;
+}
+
+const STATUS_LABEL: Record<OrderStatus, string> = {
+  PLACED: 'Placed',
+  CONFIRMED: 'Accepted',
+  SHIPPED: 'Shipped',
+  DELIVERED: 'Delivered',
+  CANCELLED: 'Cancelled',
+};
+
+/** Customer-facing wording for each step of a seller's part of an order. */
+const STATUS_TEXT: Record<OrderStatus, { subject: (seller: string) => string; line: (seller: string) => string; pushTitle: string }> = {
+  PLACED: {
+    subject: (s) => `Update from ${s}`,
+    line: (s) => `Your order from ${s} is placed and waiting for the seller to accept it.`,
+    pushTitle: 'Order update',
+  },
+  CONFIRMED: {
+    subject: (s) => `${s} accepted your order`,
+    line: (s) => `${s} has accepted your order and is getting it ready.`,
+    pushTitle: 'Order accepted',
+  },
+  SHIPPED: {
+    subject: (s) => `On the way from ${s}`,
+    line: (s) => `Your items from ${s} have been shipped and are on the way.`,
+    pushTitle: 'Order on the way',
+  },
+  DELIVERED: {
+    subject: (s) => `Delivered: your items from ${s}`,
+    line: (s) => `Your items from ${s} have been delivered. We hope you enjoy them!`,
+    pushTitle: 'Order delivered',
+  },
+  CANCELLED: {
+    subject: (s) => `Items from ${s} cancelled`,
+    line: (s) => `Your items from ${s} have been cancelled.`,
+    pushTitle: 'Order cancelled',
+  },
+};

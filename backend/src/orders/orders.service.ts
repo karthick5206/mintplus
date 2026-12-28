@@ -8,8 +8,10 @@ import { toNumber } from '../common/decimal.mapper.js';
 import { recordStockMovement, type StockMovementResult } from '../common/stock.util.js';
 import { CouponsService } from '../coupons/coupons.service.js';
 import { EmailService } from '../email/email.service.js';
-import { toProductResponse } from '../catalog/catalog.mapper.js';
+import { PRODUCT_VENDOR_INCLUDE, toProductResponse } from '../catalog/catalog.mapper.js';
 import { computeOrderTotals, type OrderLineInput } from './order-totals.util.js';
+import { rollupOrderStatus } from './vendor-order.util.js';
+import { DELIVERY_RULE_SELECT, isInsideTamilNadu, minOrderOf, ruleDeliveryCharge } from './delivery-rule.util.js';
 import { financialYearLabel, formatOrderNumber } from './order-number.util.js';
 import { toOrderResponse } from './orders.mapper.js';
 import { PAYMENT_GATEWAY, type PaymentGateway } from './payment/payment-gateway.interface.js';
@@ -73,12 +75,51 @@ export class OrdersService {
     return { showGst, showDelivery };
   }
 
+  /** Applies each seller's delivery rule (if it has one) to the resolved lines: a rule seller's
+   * lines get deliveryCost 0 and the seller's one charge for the order goes into ruleCharges,
+   * based on what the customer pays for that seller's items and whether the address is inside
+   * Tamil Nadu. Sellers without a rule keep charging per product. */
+  private async applyDeliveryRules(
+    lines: ResolvedLine[],
+    address: { state?: string | null; pincode?: string | null } | null,
+  ) {
+    const vendorIds = [...new Set(lines.map((l) => l.vendorId))];
+    const vendors = await this.prisma.vendor.findMany({
+      where: { id: { in: vendorIds } },
+      select: { id: true, name: true, ...DELIVERY_RULE_SELECT },
+    });
+    const insideTn = isInsideTamilNadu(address);
+    const ruleCharges = new Map<string, number>();
+    // Sellers whose items in this cart come to less than their minimum order.
+    const minOrderShortfalls: { vendorId: string; vendorName: string; minOrderAmount: number; itemsValue: number }[] = [];
+    for (const vendor of vendors) {
+      const raw = lines
+        .filter((l) => l.vendorId === vendor.id)
+        .reduce((sum, l) => sum + l.price * l.quantity * (1 + (l.cgst + l.sgst + l.igst) / 100), 0);
+      const itemsValue = Math.round(raw * 100) / 100;
+      const min = minOrderOf(vendor);
+      if (min != null && itemsValue < min) {
+        minOrderShortfalls.push({ vendorId: vendor.id, vendorName: vendor.name, minOrderAmount: min, itemsValue });
+      }
+      if (vendor.deliveryRuleEnabled) ruleCharges.set(vendor.id, ruleDeliveryCharge(vendor, itemsValue, insideTn));
+    }
+    const adjusted = lines.map((l) => (ruleCharges.has(l.vendorId) ? { ...l, deliveryCost: 0 } : l));
+    const extraDelivery = [...ruleCharges.values()].reduce((a, b) => a + b, 0);
+    return { lines: adjusted, ruleCharges, extraDelivery, minOrderShortfalls };
+  }
+
   /** Preview-only: validates a coupon and returns the exact totals an order would charge,
    * without creating anything. Used by the checkout screen so what the customer sees always
    * matches what create() will actually charge -- both call the same calculator. */
   async preview(customer: Customer, dto: PreviewOrderDto) {
-    const { lines } = await this.resolveLines(dto.items);
-    const { showDelivery } = await this.resolveDisplayFlags([...new Set(lines.map((l) => l.vendorId))]);
+    const { lines: rawLines } = await this.resolveLines(dto.items);
+    const { showDelivery } = await this.resolveDisplayFlags([...new Set(rawLines.map((l) => l.vendorId))]);
+    // The delivery address decides the seller delivery rules (inside/outside Tamil Nadu); before
+    // one is picked the preview assumes Tamil Nadu.
+    const address = dto.addressId
+      ? await this.prisma.address.findFirst({ where: { id: dto.addressId, customerId: customer.id } })
+      : null;
+    const { lines, extraDelivery, minOrderShortfalls } = await this.applyDeliveryRules(rawLines, address);
 
     const rawSubtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
 
@@ -87,13 +128,15 @@ export class OrdersService {
       coupon = await this.couponsService.check(dto.couponCode, customer.id, rawSubtotal);
     }
 
-    const totals = computeOrderTotals(lines, coupon?.offerAmount ?? 0, { showDelivery });
+    const totals = computeOrderTotals(lines, coupon?.offerAmount ?? 0, { showDelivery, extraDelivery });
     return {
       subtotal: totals.subtotal,
       taxableTotal: totals.taxableTotal,
       gstTotal: totals.gstTotal,
       deliveryTotal: totals.deliveryTotal,
       orderAmount: totals.orderAmount,
+      // Non-empty = the order can't be placed yet (create() rejects it); clients show why.
+      minOrderShortfalls,
       coupon: coupon ? { code: coupon.code, name: coupon.name, offerAmount: coupon.offerAmount } : null,
     };
   }
@@ -106,7 +149,14 @@ export class OrdersService {
       throw new BadRequestException('Address does not belong to this customer');
     }
 
-    const { lines, productById } = await this.resolveLines(dto.items);
+    const { lines: rawLines, productById } = await this.resolveLines(dto.items);
+    const { lines, ruleCharges, extraDelivery, minOrderShortfalls } = await this.applyDeliveryRules(rawLines, address);
+    if (minOrderShortfalls.length > 0) {
+      const s = minOrderShortfalls[0];
+      throw new BadRequestException(
+        `Minimum order from ${s.vendorName} is ₹${s.minOrderAmount.toLocaleString('en-IN')}. Please add ₹${(Math.round((s.minOrderAmount - s.itemsValue) * 100) / 100).toLocaleString('en-IN')} more from this seller.`,
+      );
+    }
     const vendorIds = [...new Set(lines.map((l) => l.vendorId))];
     const { showGst, showDelivery } = await this.resolveDisplayFlags(vendorIds);
     const rawSubtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
@@ -121,7 +171,7 @@ export class OrdersService {
         couponAmount = coupon.offerAmount;
       }
 
-      const totals = computeOrderTotals(lines, couponAmount, { showDelivery });
+      const totals = computeOrderTotals(lines, couponAmount, { showDelivery, extraDelivery });
 
       // Atomic within this transaction: the upsert's increment is a single locked row update, so
       // two orders created at the same instant still get distinct, gapless sequence numbers.
@@ -170,7 +220,8 @@ export class OrdersService {
             status: OrderStatus.PLACED,
             subtotal: indices.reduce((sum, i) => sum + totals.lines[i].lineAmount, 0),
             gstTotal: indices.reduce((sum, i) => sum + totals.lines[i].taxAmount, 0),
-            deliveryTotal: indices.reduce((sum, i) => sum + lines[i].deliveryCost * lines[i].quantity, 0),
+            deliveryTotal:
+              ruleCharges.get(vendorId) ?? indices.reduce((sum, i) => sum + lines[i].deliveryCost * lines[i].quantity, 0),
           },
         });
 
@@ -193,7 +244,8 @@ export class OrdersService {
               price: product.price,
               mrp: product.mrp,
               offerAmount: product.offerAmount,
-              deliveryCost: product.deliveryCost,
+              // A rule seller's charge is per order (on the VendorOrder), not per item.
+              deliveryCost: ruleCharges.has(vendorId) ? 0 : product.deliveryCost,
             },
           });
           createdItems.push(item);
@@ -290,13 +342,24 @@ export class OrdersService {
       return toOrderResponse(order);
     }
 
+    // A customer can only cancel the parts of an order that haven't left the seller yet; parts
+    // already shipped or delivered carry on.
+    const cancellable = order.vendorOrders.filter(
+      (vo) => vo.status === OrderStatus.PLACED || vo.status === OrderStatus.CONFIRMED,
+    );
+    if (cancellable.length === 0) {
+      throw new BadRequestException(
+        'This order has already been shipped, so it can no longer be cancelled. Please contact us for help.',
+      );
+    }
+    const cancelIds = cancellable.map((vo) => vo.id);
+
     const updated = await this.prisma.$transaction(async (tx) => {
       const vendorOrders = await tx.vendorOrder.findMany({
-        where: { orderId: order.id },
+        where: { id: { in: cancelIds } },
         include: { items: true },
       });
       for (const vendorOrder of vendorOrders) {
-        if (vendorOrder.status === OrderStatus.CANCELLED) continue;
         await tx.vendorOrder.update({
           where: { id: vendorOrder.id },
           data: { status: OrderStatus.CANCELLED, cancelReason: 'Cancelled by customer', cancelledAt: new Date() },
@@ -311,14 +374,22 @@ export class OrdersService {
           });
         }
       }
+      const all = await tx.vendorOrder.findMany({ where: { orderId: order.id }, select: { status: true } });
+      const status = rollupOrderStatus(all.map((vo) => vo.status));
       return tx.order.update({
         where: { id: order.id },
-        data: { orderStatus: OrderStatus.CANCELLED, cancelReason: 'Cancelled by customer', cancelledAt: new Date() },
-        include: { items: true },
+        data: {
+          orderStatus: status,
+          cancelReason: 'Cancelled by customer',
+          ...(status === OrderStatus.CANCELLED ? { cancelledAt: new Date() } : {}),
+        },
+        include: { items: true, vendorOrders: { include: { items: true, vendor: { select: { id: true, name: true } } } } },
       });
     });
 
-    await this.emailService.notifyOrderCancelled(customer.email, order.id, 'Cancelled by customer', updated.orderNumber);
+    await this.emailService
+      .notifyCancellation(order.id, cancelIds, 'Cancelled by customer', 'customer')
+      .catch((error) => this.logger.error(`Cancellation emails failed for order ${order.id}: ${(error as Error).message}`));
 
     return toOrderResponse(updated);
   }
@@ -346,7 +417,7 @@ export class OrdersService {
     const order = await this.assertOwnership(customerId, id);
 
     const productIds = [...new Set(order.items.map((item) => item.productId))];
-    const products = await this.prisma.product.findMany({ where: { id: { in: productIds }, isActive: true } });
+    const products = await this.prisma.product.findMany({ where: { id: { in: productIds }, isActive: true }, include: PRODUCT_VENDOR_INCLUDE });
     const productById = new Map(products.map((p) => [p.id, p]));
 
     const items: { product: ReturnType<typeof toProductResponse>; quantity: number }[] = [];

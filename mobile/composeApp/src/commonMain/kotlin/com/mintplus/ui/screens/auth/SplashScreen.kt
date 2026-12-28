@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /** Keep in sync with composeApp's android { defaultConfig { versionName } }. */
-private const val APP_VERSION = "9.2.1"
+private const val APP_VERSION = "9.2.2"
 
 /** Long enough for the logo animation to land, short enough not to feel like a wait. */
 private const val MIN_SPLASH_MS = 1300L

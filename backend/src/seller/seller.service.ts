@@ -13,6 +13,7 @@ import { AdminOrdersService } from '../admin/orders/admin-orders.service.js';
 import { AdminAuthService } from '../admin/auth/admin-auth.service.js';
 import type { AdjustStockDto } from '../admin/products/dto/adjust-stock.dto.js';
 import type { SellerUser } from './seller-jwt.strategy.js';
+import type { DeliveryRuleDto } from '../common/delivery-rule.dto.js';
 import type { SellerProductDto, SellerUpdateProductDto } from './dto/seller-product.dto.js';
 
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -116,8 +117,29 @@ export class SellerService {
         gstin: vendor.gstin,
         businessAddress: vendor.businessAddress,
         showGst: vendor.showGst,
+        deliveryRule: {
+          deliveryRuleEnabled: vendor.deliveryRuleEnabled,
+          deliveryCharge: toNumber(vendor.deliveryCharge),
+          freeDeliveryAbove: vendor.freeDeliveryAbove == null ? null : toNumber(vendor.freeDeliveryAbove),
+          outsideTnCharge: toNumber(vendor.outsideTnCharge),
+          minOrderAmount: vendor.minOrderAmount == null ? null : toNumber(vendor.minOrderAmount),
+        },
       },
     };
+  }
+
+  async updateDeliveryRule(seller: SellerUser, dto: DeliveryRuleDto) {
+    await this.prisma.vendor.update({
+      where: { id: seller.vendorId },
+      data: {
+        deliveryRuleEnabled: dto.deliveryRuleEnabled,
+        deliveryCharge: dto.deliveryCharge,
+        freeDeliveryAbove: dto.freeDeliveryAbove ?? null,
+        outsideTnCharge: dto.outsideTnCharge,
+        minOrderAmount: dto.minOrderAmount && dto.minOrderAmount > 0 ? dto.minOrderAmount : null,
+      },
+    });
+    return this.me(seller);
   }
 
   /** Sellers set to "GST hidden" (not GST registered) sell at fixed prices: whatever GST rate
@@ -265,7 +287,7 @@ export class SellerService {
     if (STATUS_RANK[status] <= STATUS_RANK[vo.status]) {
       throw new BadRequestException(`This order is already ${vo.status.toLowerCase()}`);
     }
-    await this.adminOrders.updateVendorOrderStatus(vo.orderId, vo.id, status);
+    await this.adminOrders.updateVendorOrderStatus(vo.orderId, vo.id, status, 'seller');
     return this.getOrder(seller, vendorOrderId);
   }
 

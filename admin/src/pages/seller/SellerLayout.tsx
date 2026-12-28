@@ -7,6 +7,7 @@ const NAV = [
   { to: '/seller', label: 'Dashboard', end: true },
   { to: '/seller/products', label: 'Products', end: false },
   { to: '/seller/orders', label: 'Orders', end: false },
+  { to: '/seller/delivery', label: 'Delivery', end: false },
 ];
 
 /** Shell for the seller portal: one top bar with the vendor's name and a tab row that works the

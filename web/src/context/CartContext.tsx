@@ -10,6 +10,8 @@ interface CartTotals {
   subtotal: number;
   gstTotal: number;
   deliveryTotal: number;
+  /** True when some item's seller has a delivery rule: delivery is added at checkout. */
+  deliveryAtCheckout: boolean;
   grandTotal: number;
   itemCount: number;
 }
@@ -39,17 +41,22 @@ function computeTotals(items: CartItem[]): CartTotals {
   let subtotal = 0;
   let gstTotal = 0;
   let deliveryTotal = 0;
+  let deliveryAtCheckout = false;
   for (const { product, quantity } of items) {
     const lineAmount = product.price * quantity;
     const taxRate = product.cgst + product.sgst + product.igst;
     subtotal += lineAmount;
     gstTotal += (lineAmount * taxRate) / 100;
-    deliveryTotal += product.deliveryCost * quantity;
+    // A seller with a delivery rule charges once per order, depending on the address, so the
+    // server works it out at checkout.
+    if (product.deliveryNote) deliveryAtCheckout = true;
+    else deliveryTotal += product.deliveryCost * quantity;
   }
   return {
     subtotal,
     gstTotal,
     deliveryTotal,
+    deliveryAtCheckout,
     grandTotal: subtotal + gstTotal + deliveryTotal,
     itemCount: items.reduce((n, i) => n + i.quantity, 0),
   };

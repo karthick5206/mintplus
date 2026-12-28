@@ -166,6 +166,12 @@ export interface Vendor {
   about: string | null;
   instagram: string | null;
   whatsapp: string | null;
+  /** Seller delivery rule. Decimals may arrive as strings from the API. */
+  deliveryRuleEnabled?: boolean;
+  deliveryCharge?: number | string;
+  freeDeliveryAbove?: number | string | null;
+  outsideTnCharge?: number | string;
+  minOrderAmount?: number | string | null;
   createdAt: string;
   _count?: { products: number; categories: number; sellerLogins?: number };
 }

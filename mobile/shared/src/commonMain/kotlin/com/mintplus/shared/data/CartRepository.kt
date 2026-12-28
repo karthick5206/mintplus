@@ -9,6 +9,8 @@ import com.mintplus.shared.network.dto.ProductDto
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 class CartRepository(
@@ -17,13 +19,37 @@ class CartRepository(
 ) {
     private val queries = database.cartQueries
 
+    /** Seller and minimum order per product, kept in memory: the cart table has no columns for
+     * them and has no migrations. Items restored after an app restart lack it until re-added, and
+     * the server still enforces the minimum at checkout. */
+    private val sellerByProduct = MutableStateFlow<Map<String, SellerMin>>(emptyMap())
+
+    private data class SellerMin(val vendorId: String, val vendorName: String?, val minOrderAmount: Double?)
+
     val cartSummary: Flow<CartSummary> =
         queries.selectAll()
             .asFlow()
             .mapToList(dispatcher)
-            .map { rows -> CartSummary(rows.map { it.toDomain() }) }
+            .map { rows -> rows.map { it.toDomain() } }
+            .combine(sellerByProduct) { items, sellers ->
+                CartSummary(
+                    items.map { item ->
+                        val s = sellers[item.productId] ?: return@map item
+                        item.copy(vendorId = s.vendorId, vendorName = s.vendorName, minOrderAmount = s.minOrderAmount)
+                    },
+                )
+            }
+
+    /** Updates the remembered seller details from fresh product data (e.g. a product list load). */
+    fun rememberSellers(products: List<ProductDto>) {
+        if (products.isEmpty()) return
+        sellerByProduct.value = sellerByProduct.value + products.associate {
+            it.id to SellerMin(it.vendorId, it.vendorName, it.minOrderAmount)
+        }
+    }
 
     suspend fun addOrIncrement(product: ProductDto, quantity: Int = 1) {
+        rememberSellers(listOf(product))
         val existing = queries.selectByProductId(product.id).executeAsOneOrNull()
         val newQuantity = (existing?.quantity?.toInt() ?: 0) + quantity
         queries.upsertItem(
@@ -36,7 +62,9 @@ class CartRepository(
             cgst = product.cgst,
             sgst = product.sgst,
             igst = product.igst,
-            deliveryCost = product.deliveryCost,
+            // A seller with a delivery rule charges per order, worked out at checkout from the
+            // address; the cart table has no column for that, so it is marked with -1 here.
+            deliveryCost = if (product.deliveryNote != null) CartLineItem.DELIVERY_AT_CHECKOUT else product.deliveryCost,
             units = product.units,
         )
     }

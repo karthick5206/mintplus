@@ -77,7 +77,19 @@ export interface SellerInfo {
     businessAddress: string | null;
     /** false = not GST registered: fixed prices, no GST box in the product form. */
     showGst: boolean;
+    deliveryRule: DeliveryRule;
   };
+}
+
+/** The seller's delivery charges: one charge per order, free above a limit inside Tamil Nadu
+ * (freeDeliveryAbove null = never free), and a courier charge outside Tamil Nadu. */
+export interface DeliveryRule {
+  deliveryRuleEnabled: boolean;
+  deliveryCharge: number;
+  freeDeliveryAbove: number | null;
+  outsideTnCharge: number;
+  /** Smallest order a customer can place from this seller; null = no minimum. */
+  minOrderAmount: number | null;
 }
 
 export interface SellerOrder {

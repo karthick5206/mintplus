@@ -20,6 +20,12 @@ const EMPTY_FORM = {
   about: '',
   instagram: '',
   whatsapp: '',
+  // Seller delivery rule (default: ₹50 in Tamil Nadu, free above ₹1,000, ₹200 courier outside).
+  deliveryRuleEnabled: true,
+  deliveryCharge: '50',
+  freeDeliveryAbove: '1000',
+  outsideTnCharge: '200',
+  minOrderAmount: '',
 };
 
 export default function VendorsPage() {
@@ -69,6 +75,11 @@ export default function VendorsPage() {
       about: vendor.about ?? '',
       instagram: vendor.instagram ?? '',
       whatsapp: vendor.whatsapp ?? '',
+      deliveryRuleEnabled: vendor.deliveryRuleEnabled ?? false,
+      deliveryCharge: String(Number(vendor.deliveryCharge ?? 0)),
+      freeDeliveryAbove: vendor.freeDeliveryAbove == null ? '' : String(Number(vendor.freeDeliveryAbove)),
+      outsideTnCharge: String(Number(vendor.outsideTnCharge ?? 0)),
+      minOrderAmount: vendor.minOrderAmount == null ? '' : String(Number(vendor.minOrderAmount)),
     });
     setShowForm(true);
   }
@@ -108,6 +119,13 @@ export default function VendorsPage() {
       about: form.about.trim() || null,
       instagram: form.instagram.trim().replace(/^@/, '') || null,
       whatsapp: form.whatsapp.replace(/\D/g, '').slice(-10) || null,
+      deliveryRuleEnabled: form.deliveryRuleEnabled,
+      deliveryCharge: Number(form.deliveryCharge || 0),
+      // Blank = never free.
+      freeDeliveryAbove: form.freeDeliveryAbove.trim() === '' ? null : Number(form.freeDeliveryAbove),
+      outsideTnCharge: Number(form.outsideTnCharge || 0),
+      // Blank or 0 = no minimum order.
+      minOrderAmount: Number(form.minOrderAmount || 0) > 0 ? Number(form.minOrderAmount) : null,
     };
     try {
       if (editing) {
@@ -333,6 +351,40 @@ export default function VendorsPage() {
               />
               <p className="mt-1 text-xs text-slate-500">10-digit mobile number for the WhatsApp button.</p>
             </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 p-3">
+              <label className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={form.deliveryRuleEnabled}
+                  onChange={(e) => setForm({ ...form, deliveryRuleEnabled: e.target.checked })}
+                />
+                Delivery charges per order
+              </label>
+              <p className="mt-1 text-xs text-slate-500">
+                One charge per order from this seller, instead of the delivery cost on each product. The seller can also change this in the seller portal.
+              </p>
+              {form.deliveryRuleEnabled && (
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">Tamil Nadu (₹)</label>
+                    <input type="number" min={0} value={form.deliveryCharge} onChange={(e) => setForm({ ...form, deliveryCharge: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">Free in TN above (₹)</label>
+                    <input type="number" min={0} value={form.freeDeliveryAbove} onChange={(e) => setForm({ ...form, freeDeliveryAbove: e.target.value })} placeholder="Blank = never free" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-700">Outside Tamil Nadu (₹)</label>
+                    <input type="number" min={0} value={form.outsideTnCharge} onChange={(e) => setForm({ ...form, outsideTnCharge: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                </div>
+              )}
+              <div className="mt-3 sm:max-w-[33%]">
+                <label className="mb-1 block text-xs font-medium text-slate-700">Minimum order (₹)</label>
+                <input type="number" min={0} value={form.minOrderAmount} onChange={(e) => setForm({ ...form, minOrderAmount: e.target.value })} placeholder="Blank = no minimum" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <p className="mt-1 text-xs text-slate-500">Customers can't order less than this from the seller.</p>
+              </div>
             </div>
             <div className="flex gap-4">
               <label className="flex items-center gap-2 text-sm text-slate-700">

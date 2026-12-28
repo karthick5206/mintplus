@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { toCategoryResponse, toProductResponse } from './catalog.mapper.js';
+import { toCategoryResponse, toProductResponse, PRODUCT_VENDOR_INCLUDE } from './catalog.mapper.js';
 import type { ListProductsQuery } from './dto/list-products.query.js';
 
 const VENDOR_PUBLIC_SELECT = {
@@ -55,7 +55,7 @@ export class CatalogService {
     const [items, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
-        include: { vendor: { select: { name: true } } },
+        include: PRODUCT_VENDOR_INCLUDE,
         orderBy: { createdAt: 'desc' },
         skip: (query.page - 1) * query.limit,
         take: query.limit,
@@ -74,7 +74,7 @@ export class CatalogService {
   async getProduct(id: string) {
     const product = await this.prisma.product.findFirst({
       where: { id, isActive: true },
-      include: { vendor: { select: { name: true } } },
+      include: PRODUCT_VENDOR_INCLUDE,
     });
     if (!product) {
       throw new NotFoundException('Product not found');

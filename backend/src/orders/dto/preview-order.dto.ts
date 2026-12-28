@@ -15,4 +15,10 @@ export class PreviewOrderDto {
   @IsOptional()
   @IsString()
   couponCode?: string;
+
+  /** The chosen delivery address, so seller delivery rules can tell inside/outside Tamil Nadu. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  addressId?: string;
 }

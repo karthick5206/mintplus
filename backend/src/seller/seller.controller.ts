@@ -28,6 +28,7 @@ import { CurrentSeller, SellerJwtAuthGuard } from './seller-jwt.guard.js';
 import type { SellerUser } from './seller-jwt.strategy.js';
 import { SellerForgotPasswordDto, SellerLoginDto, SellerResetPasswordDto } from './dto/seller-auth.dto.js';
 import { SellerOrderStatusDto, SellerProductDto, SellerUpdateProductDto } from './dto/seller-product.dto.js';
+import { DeliveryRuleDto } from '../common/delivery-rule.dto.js';
 
 const UPLOAD_DIR = './uploads/products';
 
@@ -70,6 +71,13 @@ export class SellerAuthController {
 @Controller('seller')
 export class SellerController {
   constructor(private readonly seller: SellerService) {}
+
+  /** The seller's own delivery charges (one charge per order, free above a limit inside Tamil
+   * Nadu, a courier charge outside it). */
+  @Patch('delivery-rule')
+  updateDeliveryRule(@CurrentSeller() user: SellerUser, @Body() dto: DeliveryRuleDto) {
+    return this.seller.updateDeliveryRule(user, dto);
+  }
 
   @Get('dashboard')
   dashboard(@CurrentSeller() user: SellerUser) {

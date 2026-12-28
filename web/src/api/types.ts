@@ -20,6 +20,11 @@ export interface Product {
   sgst: number;
   igst: number;
   deliveryCost: number;
+  /** Seller delivery rule wording; null when the seller charges per product (deliveryCost). */
+  deliveryNote?: string | null;
+  deliveryInfo?: string | null;
+  /** The seller's minimum order (its items' total); null = no minimum. */
+  minOrderAmount?: number | null;
   units: string | null;
   logoUrl: string | null;
   imageUrls: string[];

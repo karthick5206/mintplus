@@ -7,6 +7,7 @@ import QuantityControl from '../components/QuantityControl';
 import { shopperPrice } from '../utils/pricing';
 import { formatRupees } from '../utils/money';
 import { useShowGst } from '../utils/useShowGst';
+import { cartMinOrderShortfalls, shortfallText } from '../utils/minOrder';
 
 export default function CartPage() {
   const showGst = useShowGst();
@@ -30,6 +31,7 @@ export default function CartPage() {
   }
 
   const totalSaving = items.reduce((sum, { product, quantity }) => sum + shopperPrice(product).saveAmount * quantity, 0);
+  const shortfalls = cartMinOrderShortfalls(items);
 
   function handleCheckout() {
     navigate(customer ? '/checkout' : '/signin', customer ? undefined : { state: { from: { pathname: '/checkout' } } });
@@ -83,7 +85,7 @@ export default function CartPage() {
                     {price.mrp !== null && (
                       <span className="ml-1.5 text-xs text-slate-500 line-through">{formatRupees(price.mrp * quantity)}</span>
                     )}
-                    {product.deliveryCost > 0 && (
+                    {!product.deliveryNote && product.deliveryCost > 0 && (
                       <p className="text-xs text-slate-500">+ {formatRupees(product.deliveryCost * quantity)} delivery</p>
                     )}
                   </div>
@@ -111,19 +113,27 @@ export default function CartPage() {
           ) : (
             <Row label="Item total" value={formatRupees(totals.subtotal + totals.gstTotal)} />
           )}
-          {totals.deliveryTotal > 0 ? (
+          {totals.deliveryAtCheckout ? (
+            <Row label="Delivery" value={totals.deliveryTotal > 0 ? `${formatRupees(totals.deliveryTotal)} + at checkout` : 'At checkout'} />
+          ) : totals.deliveryTotal > 0 ? (
             <Row label="Delivery" value={formatRupees(totals.deliveryTotal)} />
           ) : (
             <Row label="Delivery" value="FREE" valueClass="font-bold text-save-700" />
           )}
           <div className="mt-2 flex justify-between border-t border-slate-200 pt-3 text-base font-extrabold text-slate-900">
-            <span>To pay</span>
+            <span>{totals.deliveryAtCheckout ? 'Total (before delivery)' : 'To pay'}</span>
             <span>{formatRupees(totals.grandTotal)}</span>
           </div>
         </div>
+        {shortfalls.map((s) => (
+          <p key={s.vendorId} className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+            {shortfallText(s, formatRupees)}
+          </p>
+        ))}
         <button
           onClick={handleCheckout}
-          className="mt-4 w-full rounded-xl bg-brand-500 py-3 font-bold text-white hover:bg-brand-600"
+          disabled={shortfalls.length > 0}
+          className="mt-4 w-full rounded-xl bg-brand-500 py-3 font-bold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Checkout · {formatRupees(totals.grandTotal)}
         </button>

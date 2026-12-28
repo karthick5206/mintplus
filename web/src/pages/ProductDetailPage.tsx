@@ -147,8 +147,14 @@ export default function ProductDetailPage() {
             </span>
           )}
           <span className="text-slate-500">{taxRate(product) > 0 ? "Inclusive of all taxes" : "No GST on this item"}</span>
-          {product.deliveryCost <= 0 && <span className="font-semibold text-save-700">· Free delivery</span>}
+          {!product.deliveryInfo && product.deliveryCost <= 0 && <span className="font-semibold text-save-700">· Free delivery</span>}
         </div>
+        {product.deliveryInfo && (
+          <p className="mt-2 flex items-start gap-1.5 text-sm text-slate-600">
+            <svg viewBox="0 0 24 24" className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" /></svg>
+            <span>{product.deliveryInfo}</span>
+          </p>
+        )}
 
         {product.lowStock && (
           <p className="mt-2 text-sm font-medium text-amber-600">

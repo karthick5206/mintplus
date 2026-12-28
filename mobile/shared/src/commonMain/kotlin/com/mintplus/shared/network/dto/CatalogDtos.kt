@@ -26,6 +26,12 @@ data class ProductDto(
     val sgst: Double = 0.0,
     val igst: Double = 0.0,
     val deliveryCost: Double = 0.0,
+    // Seller delivery rule wording from the server; null when the seller has no rule and the
+    // per-product deliveryCost applies. deliveryNote is short (cards), deliveryInfo is the full rule.
+    val deliveryNote: String? = null,
+    val deliveryInfo: String? = null,
+    // The seller's minimum order (customer-paid value of its items in the cart); null = none.
+    val minOrderAmount: Double? = null,
     val units: String? = null,
     val logoUrl: String? = null,
     val imageUrls: List<String> = emptyList(),

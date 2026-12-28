@@ -8,6 +8,7 @@ import { recordStockMovement, type StockMovementResult } from '../../common/stoc
 import { EmailService } from '../../email/email.service.js';
 import { PushService } from '../../push/push.service.js';
 import type { OrderItemQuantityDto } from './dto/update-order-items.dto.js';
+import { DELIVERY_RULE_SELECT, isInsideTamilNadu, ruleDeliveryCharge } from '../../orders/delivery-rule.util.js';
 
 const LOCKED_STATUSES: OrderStatus[] = [OrderStatus.DELIVERED, OrderStatus.CANCELLED];
 
@@ -67,7 +68,12 @@ export class AdminOrdersService {
 
   /** Advances one vendor's slice of the order. The parent Order.orderStatus is a derived rollup,
    * recomputed here rather than set directly. */
-  async updateVendorOrderStatus(orderId: string, vendorOrderId: string, orderStatus: OrderStatus) {
+  async updateVendorOrderStatus(
+    orderId: string,
+    vendorOrderId: string,
+    orderStatus: OrderStatus,
+    changedBy: 'seller' | 'admin' = 'admin',
+  ) {
     const vendorOrder = await this.assertVendorOrderBelongsToOrder(orderId, vendorOrderId);
     if (LOCKED_STATUSES.includes(vendorOrder.status)) {
       throw new BadRequestException(`This vendor's part of the order is already ${vendorOrder.status.toLowerCase()} and can no longer be changed`);
@@ -82,12 +88,12 @@ export class AdminOrdersService {
       where: { id: orderId },
       include: { ...FULL_INCLUDE, customer: true },
     });
-    await this.emailService.notifyOrderStatusChanged(updated.customer.email, orderId, orderStatus);
-    await this.pushService.sendToCustomer(updated.customer.id, {
-      title: 'Order update',
-      body: `Your order #${orderId.slice(0, 8)} is now ${orderStatus}`,
-      data: { orderId, type: 'ORDER_STATUS' },
-    });
+    const push = await this.emailService
+      .notifyVendorOrderStatus(vendorOrderId, orderStatus, changedBy)
+      .catch(() => null);
+    if (push) {
+      await this.pushService.sendToCustomer(updated.customer.id, { ...push, data: { orderId, type: 'ORDER_STATUS' } });
+    }
     return this.toDetailResponse(updated);
   }
 
@@ -123,12 +129,10 @@ export class AdminOrdersService {
       where: { id: orderId },
       include: { ...FULL_INCLUDE, customer: true },
     });
-    await this.emailService.notifyOrderCancelled(updated.customer.email, orderId, reason, updated.orderNumber);
-    await this.pushService.sendToCustomer(updated.customer.id, {
-      title: 'Order cancelled',
-      body: `Your order #${updated.orderNumber ?? orderId.slice(0, 8)} has been cancelled`,
-      data: { orderId, type: 'ORDER_CANCELLED' },
-    });
+    const push = await this.emailService.notifyCancellation(orderId, [vendorOrderId], reason, 'admin').catch(() => null);
+    if (push) {
+      await this.pushService.sendToCustomer(updated.customer.id, { ...push, data: { orderId, type: 'ORDER_CANCELLED' } });
+    }
     return this.toDetailResponse(updated);
   }
 
@@ -149,9 +153,11 @@ export class AdminOrdersService {
       throw new BadRequestException('A delivered order cannot be cancelled');
     }
 
+    const cancelIds: string[] = [];
     await this.prisma.$transaction(async (tx) => {
       for (const vendorOrder of existing.vendorOrders) {
         if (vendorOrder.status === OrderStatus.CANCELLED || vendorOrder.status === OrderStatus.DELIVERED) continue;
+        cancelIds.push(vendorOrder.id);
         await tx.vendorOrder.update({
           where: { id: vendorOrder.id },
           data: { status: OrderStatus.CANCELLED, cancelReason: reason, cancelledAt: new Date() },
@@ -171,12 +177,10 @@ export class AdminOrdersService {
     });
 
     const updated = await this.prisma.order.findUniqueOrThrow({ where: { id }, include: FULL_INCLUDE });
-    await this.emailService.notifyOrderCancelled(existing.customer.email, id, reason, updated.orderNumber);
-    await this.pushService.sendToCustomer(existing.customer.id, {
-      title: 'Order cancelled',
-      body: `Your order #${updated.orderNumber ?? id.slice(0, 8)} has been cancelled`,
-      data: { orderId: id, type: 'ORDER_CANCELLED' },
-    });
+    const push = await this.emailService.notifyCancellation(id, cancelIds, reason, 'admin').catch(() => null);
+    if (push) {
+      await this.pushService.sendToCustomer(existing.customer.id, { ...push, data: { orderId: id, type: 'ORDER_CANCELLED' } });
+    }
     return this.toDetailResponse(updated);
   }
 
@@ -205,7 +209,11 @@ export class AdminOrdersService {
   async updateItems(id: string, itemUpdates: OrderItemQuantityDto[]) {
     const existing = await this.prisma.order.findUnique({
       where: { id },
-      include: { items: true, vendorOrders: true },
+      include: {
+        items: true,
+        address: true,
+        vendorOrders: { include: { vendor: { select: DELIVERY_RULE_SELECT } } },
+      },
     });
     if (!existing) {
       throw new NotFoundException('Order not found');
@@ -242,6 +250,24 @@ export class AdminOrdersService {
       subtotal += lineAmount;
       gstTotal += (lineAmount * taxRate) / 100;
       deliveryTotal += toNumber(item.deliveryCost) * quantity;
+    }
+
+    // Sellers with a delivery rule charge once per vendor order, worked out again from what is
+    // left of their items (their items carry deliveryCost 0, so nothing above counted them).
+    const insideTn = isInsideTamilNadu(existing.address);
+    const ruleDeliveryByVendorOrder = new Map<string, number>();
+    for (const vo of existing.vendorOrders) {
+      if (!vo.vendor.deliveryRuleEnabled || vo.status === OrderStatus.CANCELLED) continue;
+      const voItems = remaining.filter((item) => item.vendorOrderId === vo.id);
+      if (voItems.length === 0) continue;
+      const itemsValue = voItems.reduce((sum, item) => {
+        const quantity = updatesById.get(item.id) ?? item.quantity;
+        const rate = toNumber(item.cgst) + toNumber(item.sgst) + toNumber(item.igst);
+        return sum + toNumber(item.price) * quantity * (1 + rate / 100);
+      }, 0);
+      const charge = ruleDeliveryCharge(vo.vendor, Math.round(itemsValue * 100) / 100, insideTn);
+      ruleDeliveryByVendorOrder.set(vo.id, charge);
+      deliveryTotal += charge;
     }
 
     const couponAmount = toNumber(existing.couponAmount);
@@ -312,7 +338,11 @@ export class AdminOrdersService {
         }
         await tx.vendorOrder.update({
           where: { id: vendorOrderId },
-          data: { subtotal: voSubtotal, gstTotal: voGst, deliveryTotal: voDelivery },
+          data: {
+            subtotal: voSubtotal,
+            gstTotal: voGst,
+            deliveryTotal: ruleDeliveryByVendorOrder.get(vendorOrderId) ?? voDelivery,
+          },
         });
       }
 

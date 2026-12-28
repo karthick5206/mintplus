@@ -51,6 +51,7 @@ import com.mintplus.ui.components.EmptyState
 import com.mintplus.ui.components.NetworkImage
 import com.mintplus.ui.components.PrimaryButton
 import com.mintplus.ui.components.formatRupees
+import com.mintplus.ui.components.MinOrderWarning
 import com.mintplus.ui.theme.LocalMintExtendedColors
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -105,7 +106,14 @@ fun CartScreen(
         },
         bottomBar = {
             if (cart.items.isNotEmpty()) {
-                CheckoutBar(total = cart.grandTotal, showGst = showGst, onCheckout = onCheckout)
+                CheckoutBar(
+                    total = cart.grandTotal,
+                    showGst = showGst,
+                    deliveryAtCheckout = cart.hasDeliveryAtCheckout,
+                    // A seller below its minimum order blocks checkout until more is added.
+                    enabled = cart.minOrderShortfalls.isEmpty(),
+                    onCheckout = onCheckout,
+                )
             }
         },
     ) { padding ->
@@ -124,6 +132,9 @@ fun CartScreen(
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                cart.minOrderShortfalls.forEach { s ->
+                    item { MinOrderWarning(s.vendorName, s.minOrderAmount, s.amountShort) }
+                }
                 if (cart.totalSaving >= 1) {
                     item { SavingsBanner(cart.totalSaving) }
                 }
@@ -253,14 +264,23 @@ private fun BillSummary(cart: CartSummary, showGst: Boolean) {
                 // GST display is off: show the same final item prices as the list, no tax line.
                 BillRow("Item total", formatRupees(cart.subtotal + cart.gstTotal))
             }
-            if (cart.deliveryTotal > 0) {
+            if (cart.hasDeliveryAtCheckout) {
+                // Seller delivery rules depend on the address, so the charge is shown at checkout.
+                BillRow(
+                    "Delivery",
+                    if (cart.deliveryTotal > 0) "${formatRupees(cart.deliveryTotal)} + at checkout" else "At checkout",
+                )
+            } else if (cart.deliveryTotal > 0) {
                 BillRow("Delivery", formatRupees(cart.deliveryTotal))
             } else {
                 BillRow("Delivery", "FREE", valueColor = extended.success)
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("To pay", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (cart.hasDeliveryAtCheckout) "Total (before delivery)" else "To pay",
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 Text(formatRupees(cart.grandTotal), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
             }
             Text(
@@ -282,7 +302,7 @@ private fun BillRow(label: String, value: String, valueColor: Color = MaterialTh
 
 /** Sticky bar: grand total on the left, checkout on the right. */
 @Composable
-private fun CheckoutBar(total: Double, showGst: Boolean, onCheckout: () -> Unit) {
+private fun CheckoutBar(total: Double, showGst: Boolean, deliveryAtCheckout: Boolean, enabled: Boolean, onCheckout: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 12.dp) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -290,9 +310,9 @@ private fun CheckoutBar(total: Double, showGst: Boolean, onCheckout: () -> Unit)
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(formatRupees(total), style = MaterialTheme.typography.titleLarge)
-                Text(if (showGst) "Total incl. GST" else "Total", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (deliveryAtCheckout) "Before delivery" else if (showGst) "Total incl. GST" else "Total", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            PrimaryButton(text = "Checkout", onClick = onCheckout, modifier = Modifier.weight(1.3f))
+            PrimaryButton(text = "Checkout", onClick = onCheckout, enabled = enabled, modifier = Modifier.weight(1.3f))
         }
     }
 }

@@ -255,7 +255,27 @@ fun ProductDetailScreen(
 
                         PriceBlock(shopperPrice, product.taxRate)
 
-                        if (product.deliveryCost <= 0.0) {
+                        val deliveryInfo = product.deliveryInfo
+                        if (deliveryInfo != null) {
+                            // Seller delivery rule, in full.
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                modifier = Modifier.padding(top = MintSpacing.sm),
+                            ) {
+                                Icon(
+                                    Icons.Filled.LocalShipping,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp).padding(top = 1.dp),
+                                )
+                                Text(
+                                    deliveryInfo,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = MintSpacing.xs),
+                                )
+                            }
+                        } else if (product.deliveryCost <= 0.0) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(top = MintSpacing.sm),

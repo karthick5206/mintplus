@@ -48,6 +48,8 @@ data class CheckoutUiState(
 ) {
     val couponAmount: Double get() = preview?.coupon?.offerAmount ?: 0.0
     val grandTotal: Double get() = preview?.orderAmount ?: 0.0
+    /** Sellers below their minimum order, per the server; the order can't be placed while set. */
+    val minOrderShortfalls get() = preview?.minOrderShortfalls.orEmpty()
 }
 
 class CheckoutViewModel(
@@ -98,6 +100,7 @@ class CheckoutViewModel(
                     PreviewOrderRequest(
                         items = state.cart.items.map { OrderItemInputDto(it.productId, it.quantity) },
                         couponCode = state.appliedCouponCode,
+                        addressId = state.selectedAddressId,
                     ),
                 )
             }
@@ -113,13 +116,17 @@ class CheckoutViewModel(
                 .onSuccess { addresses ->
                     val defaultId = addresses.firstOrNull { it.isDefault }?.id ?: addresses.firstOrNull()?.id
                     _uiState.value = _uiState.value.copy(isLoading = false, addresses = addresses, selectedAddressId = defaultId)
+                    // Delivery depends on the address (seller delivery rules), so re-price for it.
+                    refreshPreview()
                 }
                 .onFailure { error -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = error.friendlyMessage()) }
         }
     }
 
     fun selectAddress(id: String) {
+        if (_uiState.value.selectedAddressId == id) return
         _uiState.value = _uiState.value.copy(selectedAddressId = id)
+        refreshPreview()
     }
 
     fun setPaymentMode(mode: PaymentMode) {
@@ -146,6 +153,7 @@ class CheckoutViewModel(
                     PreviewOrderRequest(
                         items = state.cart.items.map { OrderItemInputDto(it.productId, it.quantity) },
                         couponCode = code,
+                        addressId = state.selectedAddressId,
                     ),
                 )
             }
@@ -167,6 +175,12 @@ class CheckoutViewModel(
         val addressId = state.selectedAddressId
         if (addressId == null || state.cart.items.isEmpty()) {
             _uiState.value = state.copy(errorMessage = "Add an address and at least one item before checking out")
+            return
+        }
+
+        if (state.minOrderShortfalls.isNotEmpty()) {
+            val s = state.minOrderShortfalls.first()
+            _uiState.value = state.copy(errorMessage = "Minimum order from ${s.vendorName} is ₹${s.minOrderAmount.toInt()}. Please add more from this seller.")
             return
         }
 
@@ -231,6 +245,7 @@ class CheckoutViewModel(
                     PreviewOrderRequest(
                         items = state.cart.items.map { OrderItemInputDto(it.productId, it.quantity) },
                         couponCode = state.appliedCouponCode,
+                        addressId = state.selectedAddressId,
                     ),
                 )
             }
